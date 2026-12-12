@@ -1,0 +1,274 @@
+using System.Security.Cryptography;
+using MFFemulator.Game.Accounts;
+using MFFemulator.Infrastructure.Persistence;
+using MFFemulator.Infrastructure.Content;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace MFFemulator.Infrastructure.Accounts;
+
+public sealed class AccountAdministration(
+    IDbContextFactory<GameDbContext> contexts,
+    AccountTemplate template,
+    TimeProvider clock,
+    string backupDirectory) : IAccountAdministration, IDisposable
+{
+    // Administration writes, session creation and pre-reset backups share this process-local gate.
+    private readonly SemaphoreSlim mutationGate = new(1, 1);
+
+    public async Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Accounts.AsNoTracking().OrderBy(x => x.Id)
+            .Select(x => new AccountSummary(
+                x.Id, x.Label, x.TemplateId, x.CreatedAt, x.Generation,
+                x.Characters.Count, x.Items.Count,
+                db.ServerStates.Any(s => s.SelectedAccountId == x.Id)))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<long> CreateAsync(string label, CancellationToken cancellationToken = default)
+    {
+        label = NormalizeLabel(label);
+        await mutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            var now = clock.GetUtcNow().ToUnixTimeSeconds();
+            var account = new Account
+            {
+                Label = label,
+                TemplateId = template.Id,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+            ApplyTemplate(account, now);
+            db.Accounts.Add(account);
+            await db.SaveChangesAsync(cancellationToken);
+            var state = await db.ServerStates.SingleAsync(cancellationToken);
+            state.SelectedAccountId ??= account.Id;
+            AddEvent(db, account.Id, "create", template.Id);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return account.Id;
+        }
+        finally
+        {
+            mutationGate.Release();
+        }
+    }
+
+    public async Task RenameAsync(long accountId, string label, CancellationToken cancellationToken = default)
+    {
+        label = NormalizeLabel(label);
+        await mutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+            var account = await FindAsync(db, accountId, cancellationToken);
+            account.Label = label;
+            account.UpdatedAt = clock.GetUtcNow().ToUnixTimeSeconds();
+            AddEvent(db, accountId, "rename", label);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            mutationGate.Release();
+        }
+    }
+
+    public async Task SelectAsync(long accountId, CancellationToken cancellationToken = default)
+    {
+        await mutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+            await FindAsync(db, accountId, cancellationToken);
+            var state = await db.ServerStates.SingleAsync(cancellationToken);
+            state.SelectedAccountId = accountId;
+            AddEvent(db, accountId, "select", "next-login");
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            mutationGate.Release();
+        }
+    }
+
+    public async Task<string> ResetAsync(long accountId, CancellationToken cancellationToken = default)
+    {
+        await mutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+            var account = await db.Accounts.AsSplitQuery().Include(x => x.Balances).Include(x => x.Characters)
+                .Include(x => x.Items).Include(x => x.Progress)
+                .SingleOrDefaultAsync(x => x.Id == accountId, cancellationToken)
+                ?? throw new KeyNotFoundException("账号不存在。");
+            var backup = await BackupAsync(db, accountId, cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            db.RemoveRange(account.Balances);
+            db.RemoveRange(account.Characters);
+            db.RemoveRange(account.Items);
+            db.RemoveRange(account.Progress);
+            await db.Sessions.Where(x => x.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            ApplyTemplate(account, clock.GetUtcNow().ToUnixTimeSeconds());
+            account.Generation++;
+            account.TemplateId = template.Id;
+            account.UpdatedAt = clock.GetUtcNow().ToUnixTimeSeconds();
+            AddEvent(db, accountId, "reset", Path.GetFileName(backup));
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return backup;
+        }
+        finally
+        {
+            mutationGate.Release();
+        }
+    }
+
+    public async Task<AccountSession> OpenSelectedSessionAsync(CancellationToken cancellationToken = default)
+        => (await OpenSelectedGameSessionAsync(cancellationToken)).Binding;
+
+    public async Task<GameSession> OpenSelectedGameSessionAsync(CancellationToken cancellationToken = default)
+    {
+        await mutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+            var state = await db.ServerStates.SingleAsync(cancellationToken);
+            var accountId = state.SelectedAccountId ?? throw new InvalidOperationException("请先创建并选择账号。");
+            var account = await FindAsync(db, accountId, cancellationToken);
+            var session = new StoredSession
+            {
+                Token = RandomHex(11),
+                AccountId = account.Id,
+                Generation = account.Generation,
+                CreatedAt = clock.GetUtcNow().ToUnixTimeSeconds(),
+                PacketKey = RandomHex(8),
+                ClientId = RandomHex(16),
+                ApkToken = RandomHex(8),
+                TicketKey = RandomHex(4)
+            };
+            db.Sessions.Add(session);
+            await db.SaveChangesAsync(cancellationToken);
+            return new GameSession(
+                new AccountSession(session.Token, session.AccountId, session.Generation),
+                session.PacketKey, session.ClientId, session.ApkToken, session.TicketKey);
+        }
+        finally
+        {
+            mutationGate.Release();
+        }
+    }
+
+    public async Task<AccountSession?> ResolveSessionAsync(string token, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Sessions.Where(x => x.Token == token)
+            .Join(db.Accounts, s => new { s.AccountId, s.Generation },
+                a => new { AccountId = a.Id, a.Generation },
+                (s, a) => new AccountSession(s.Token, a.Id, a.Generation))
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<GameSession?> ResolveGameSessionAsync(string token, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Sessions.Where(x => x.Token == token && x.PacketKey != "")
+            .Join(db.Accounts, s => new { s.AccountId, s.Generation },
+                a => new { AccountId = a.Id, a.Generation },
+                (s, a) => new GameSession(
+                    new AccountSession(s.Token, a.Id, a.Generation),
+                    s.PacketKey, s.ClientId, s.ApkToken, s.TicketKey))
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<Account?> LoadGameAccountAsync(AccountSession binding, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var valid = await db.Sessions.AnyAsync(x => x.Token == binding.Token
+            && x.AccountId == binding.AccountId && x.Generation == binding.Generation && x.PacketKey != "",
+            cancellationToken);
+        if (!valid) return null;
+        var account = await db.Accounts.AsNoTracking().AsSplitQuery()
+            .Include(x => x.Balances).Include(x => x.Characters).Include(x => x.Items).Include(x => x.Progress)
+            .SingleOrDefaultAsync(x => x.Id == binding.AccountId && x.Generation == binding.Generation, cancellationToken);
+        if (account is null) return null;
+
+        // Earlier databases contain only five progress fragments. Supply new
+        // defaults in the detached read without replacing their saved state.
+        var saved = account.Progress.Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
+        account.Progress.AddRange(StarterProgress.Create(template, account.CreatedAt)
+            .Where(x => !saved.Contains(x.Name)));
+        await transaction.CommitAsync(cancellationToken);
+        return account;
+    }
+
+    private static string RandomHex(int byteCount) =>
+        Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(byteCount));
+
+    private void ApplyTemplate(Account account, long initializedAt)
+    {
+        account.Balances = template.Balances.Select(x => new AccountBalance
+        {
+            Resource = x.Resource, Amount = x.Amount
+        }).ToList();
+        account.Characters = template.Characters.Select(x => new AccountCharacter
+        {
+            CharacterId = x.CharacterId, Level = x.Level, Experience = x.Experience,
+            DetailsJson = x.DetailsJson
+        }).ToList();
+        account.Items = template.Items.Select(x => new AccountItem
+        {
+            InstanceId = x.InstanceId, ItemId = x.ItemId, ItemType = x.ItemType,
+            Quantity = x.Quantity, DetailsJson = x.DetailsJson
+        }).ToList();
+        account.Progress = StarterProgress.Create(template, initializedAt);
+    }
+
+    private async Task<string> BackupAsync(GameDbContext db, long accountId, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(backupDirectory);
+        var name = $"before-reset-{accountId}-{clock.GetUtcNow():yyyyMMddTHHmmss}-{Guid.NewGuid():N}.db";
+        var path = Path.Combine(backupDirectory, name);
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        using var backup = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Pooling = false
+        }.ToString());
+        await backup.OpenAsync(cancellationToken);
+        ((SqliteConnection)db.Database.GetDbConnection()).BackupDatabase(backup);
+        return path;
+    }
+
+    private static async Task<Account> FindAsync(GameDbContext db, long accountId, CancellationToken cancellationToken)
+    {
+        return await db.Accounts.SingleOrDefaultAsync(
+            x => x.Id == accountId, cancellationToken) ?? throw new KeyNotFoundException("账号不存在。");
+    }
+
+    private void AddEvent(GameDbContext db, long accountId, string operation, string details)
+    {
+        db.AdministrationEvents.Add(new AdministrationEvent
+        {
+            AccountId = accountId, Operation = operation, Details = details,
+            CreatedAt = clock.GetUtcNow().ToUnixTimeSeconds()
+        });
+    }
+
+    private static string NormalizeLabel(string label)
+    {
+        var normalized = label?.Trim();
+        if (string.IsNullOrEmpty(normalized) || normalized.Any(char.IsControl))
+        {
+            throw new ArgumentException("请输入有效的账号备注。");
+        }
+        return normalized;
+    }
+
+    public void Dispose() => mutationGate.Dispose();
+}

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MFFemulator.Game/MFFemulator.Game.csproj" />
+    <Project Path="src/MFFemulator.Infrastructure/MFFemulator.Infrastructure.csproj" />
+    <Project Path="src/MFFemulator.Server/MFFemulator.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MFFemulator.Tests/MFFemulator.Tests.csproj" />
+  </Folder>
+</Solution>

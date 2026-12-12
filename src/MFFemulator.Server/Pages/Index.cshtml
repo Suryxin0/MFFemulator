@@ -1,0 +1,65 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "账号管理";
+}
+<section class="page-heading">
+    <div><p class="eyebrow">账号管理</p><h1>本地账号</h1></div>
+    <p class="help">在这里选择账号，再重新启动游戏并登录。</p>
+</section>
+<div class="status-note">
+    当前模板来自 @Model.Template.SourceClientVersion 教程后证据，12.4.1 客户端兼容性待验证。游戏登录适配开发中。
+</div>
+@if (Model.Notice is not null)
+{
+    <p class="notice" role="status">@Model.Notice</p>
+}
+<div asp-validation-summary="All" class="validation" role="alert"></div>
+<section class="create-panel">
+    <h2>创建账号</h2>
+    <form method="post" asp-page-handler="Create" class="inline-form">
+        <label for="new-label">管理备注</label>
+        <input id="new-label" name="label" placeholder="例如 主账号、测试账号" required />
+        <button type="submit">创建教程后新号</button>
+    </form>
+</section>
+@if (Model.Accounts.Count == 0)
+{
+    <p class="empty">创建第一个账号后，即可管理独立存档。</p>
+}
+<section class="account-list" aria-label="账号列表">
+@foreach (var account in Model.Accounts)
+{
+    <article class="account-card">
+        <div class="account-title">
+            <div><h2>@account.Label</h2><span class="metadata">账号 @account.Id · @account.CharacterCount 个角色 · @account.ItemCount 种背包条目</span></div>
+            @if (account.IsSelected)
+            {
+                <span class="selected">下次登录使用</span>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Select">
+                    <input type="hidden" name="accountId" value="@account.Id" />
+                    <button type="submit" class="secondary">选择账号</button>
+                </form>
+            }
+        </div>
+        <form method="post" asp-page-handler="Rename" class="inline-form rename-form">
+            <input type="hidden" name="accountId" value="@account.Id" />
+            <label for="label-@account.Id">管理备注</label>
+            <input id="label-@account.Id" name="label" value="@account.Label" required />
+            <button type="submit" class="secondary">保存</button>
+        </form>
+        <details>
+            <summary>重置账号</summary>
+            <p class="help">恢复到教程结束模板。当前数据库会先完整备份，账号现有会话随重置失效。</p>
+            <form method="post" asp-page-handler="Reset" class="reset-form">
+                <input type="hidden" name="accountId" value="@account.Id" />
+                <label><input type="checkbox" name="confirmed" value="true" required /> 确认重置 @account.Label 的进度</label>
+                <button type="submit" class="danger">备份并重置</button>
+            </form>
+        </details>
+    </article>
+}
+</section>

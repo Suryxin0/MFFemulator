@@ -1,0 +1,11 @@
+{
+  "provenance": "Synthetic known-answer vectors generated with PyCryptodome and cramjam raw Snappy, using public bootstrap material and synthetic session keys. No captured account data.",
+  "packetKey": "0123456789abcdef",
+  "sessionToken": "11223344556677889900aa",
+  "randomByte": 165,
+  "requestPlaintext": "Login?uID=7&name=%E6%B5%8B%E8%AF%95",
+  "requestHex": "5e1fb89f448437a784421e193823cab7b9f50d0f51760c905ef04256ee37f6bd77ca88a012e421a4ef4b9865cf02466b48f7107e98c6f37a3cab42225c031516910b4f21a8b5e044575dd246e76b73ac",
+  "responseJson": "{\"err\":0,\"now\":123,\"desc\":{\"text\":\"测试\",\"values\":[1,2,3]}}",
+  "plainResponseHex": "f172f0a4c1a8ec25dd1f48561a4d29a5d0d8c82415907834fa6783f60095d17fb93861efbe7b4e4358e5ea3aaa40bb8604fce32a96d7ddc06e6f3a8fbe425694",
+  "compressedResponseHex": "3f40d500748d971639082609645ec1f061a03f4d89240e9ce22bd6c39e600e8f5e17b83110ca3952a4d1d291c41f71e2915d2ec08ee1bf5a0c47f8c33a49929f1b1e104bab66d98a7e9ef11b3eacc9d0"
+}

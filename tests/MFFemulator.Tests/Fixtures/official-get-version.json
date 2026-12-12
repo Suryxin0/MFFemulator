@@ -1,0 +1,9 @@
+{
+  "url": "https://gs-mherosgb-game.netmarble.com/NM/GetVersion",
+  "request_body": "platform=0&ver=12.4.1",
+  "status": 200,
+  "response_sha256": "b1c2ca41426bfe4fea011d92911fcfd78e0d69aaae809ceb4d11b498a8f8c720",
+  "response_bytes": 128,
+  "responseHex": "8b06b40edb3e7186b2bad0055a8dd1b2a03f361bd72dff9ddb1aaab914395c8e64041d514fd728bffde50e2dda8120eb117c7f601578d6efb33e301f31b9cd49be241fefe9c8e31f1fa99f8ce0533d4a98d08cb112d3a75dea336bbafc9beb4caf1c40778bf4b2c093fa9e733d231949ee7db8ae4f2a88cbf250588a81f6cab2",
+  "responseJson": "{\"err\":0,\"now\":1797064734,\"desc\":{\"ver\":null,\"nslc\":[5,14,15,19,22,23,24,25,26,27,32,33,35,41,43,45,63,69,71,72,73,74,76]}}"
+}

@@ -1,0 +1,156 @@
+meta:
+  project: MFFemulator
+  target_client_version: 12.4.1
+  updated: '2026-12-12'
+  status: login_projection_implemented_http_verified_client_pending
+  evidence_index: evidence-inventory.md
+
+project:
+  platform: Android
+  engine: Unity_IL2CPP
+  binary_architecture: arm64
+  evidence: [E04, E05, E06, E07]
+
+# 旧实现事实适用版本为 12.2.0，待比较当前方法体和流量。
+legacy_transport:
+  version: 12.2.0
+  protocol: HTTP
+  game_path: /NM/FF
+  request_content: multipart_form_data
+  binary_part_name: bin
+  request_plaintext: utf8_operation_followed_by_query_parameters
+  response_plaintext: utf8_json
+  evidence: [E01]
+  confidence: legacy_implementation
+  target_compatibility: framing_confirmed_by_E09_client_acceptance_pending
+
+legacy_frame:
+  request: encrypted_header_followed_by_encrypted_body
+  header_plaintext:
+    - {name: marker, size_bytes: 1, value: 255}
+    - {name: encrypted_body_length, size_bytes: 3, endian: big}
+    - {name: random_byte, size_bytes: 1}
+    - {name: session_token, encoding: ASCII, size_bytes: variable}
+  cipher: AES_CBC
+  padding: PKCS7
+  key_material: first_16_bytes_zero_padded
+  iv: same_as_key_material
+  header_key_source: legacy_bootstrap_constant
+  body_key_source: operation_dependent_bootstrap_or_session_key
+  response_compression: operation_dependent_plain_or_snappy
+  server_info: separate_base64_aes_cbc_envelope
+  evidence: [E01]
+  target_compatibility: framing_confirmed_by_E09_client_acceptance_pending
+
+current_client_entries:
+  evidence: [E06]
+  confidence: type_and_method_signatures_only
+  methods:
+    - PacketTransfer.GetVersion
+    - PacketTransfer.PreLogin
+    - PacketTransfer.PreLoginOK
+    - PacketTransfer.Login
+    - PacketTransfer.Login2
+    - PacketTransfer.StartStage
+    - WWWUtil.MakeHeader
+    - WWWUtil.UsePacketKeyFirst
+    - WWWUtil.OnRequestFinished
+    - StagePlayInfo.LoadJson
+    - StagePlayInfo.OnDayChanged
+
+current_transport:
+  version: 12.4.1
+  evidence: [E09, E10]
+  confidence: confirmed_by_static_analysis
+  game_path: /NM/FF
+  binary_part_name: bin
+  framing: legacy_frame_layout_confirmed
+  no_session_header_token: '0000000000000000000000'
+  request_body_key: session_packet_key_when_present_otherwise_bootstrap
+  response_decode: preferred_key_then_other_key_followed_by_raw_snappy_with_plain_utf8_fallback
+  response_key_preference:
+    bootstrap_first: [GetVersion, GetNotice]
+    packet_first: other_operations
+  bootstrap_material: current_java_getAesKey_matches_legacy_half_repeated_twice
+  notes:
+    - PostSSL uses the common completion path. CryptUtil.Decompress falls back to original UTF8 bytes after a Snappy exception. Plain AES-wrapped responses are statically supported; full client startup remains unverified.
+    - Raw Snappy blocks are distinct from framed Snappy streams.
+
+current_prelogin:
+  evidence: [E03, E09]
+  confidence: confirmed_by_static_analysis_with_legacy_response_shape
+  owner: desc.uID
+  session: desc.sessID
+  session_key_derivation: last_8_chars_of_sessID_plus_last_8_chars_of_cID
+  client_session: sessID_with_last_8_chars_removed_when_length_at_least_26
+  observed_legacy_lengths: {session_prefix: 22, client_prefix: 32, apkToken: 16, tek: 8}
+  local_generation: cryptographic_random_ascii_hex_tokens_matching_observed_lengths
+  session_binding: selected_account_at_PreLogin
+  implemented_operations: [PreLogin, CheckAccount, IamAlive, Login, Login2]
+  response_shapes_source_version: 12.2.0
+  client_acceptance: pending
+
+local_account_contract:
+  source: confirmed_rebuild_plan
+  selected_account: persisted_for_next_login
+  existing_session: retains_bound_account
+  reset: generation_increment_and_target_session_invalidation
+  wire_session: persisted_exact_token_lookup_with_packet_key_and_account_generation
+  legacy_internal_sessions: preserved_by_migration_excluded_from_wire_lookup_when_packet_key_empty
+  persistence: sqlite
+
+current_get_version:
+  evidence: [E11]
+  path: /NM/GetVersion
+  request_body: platform=0&ver=12.4.1
+  http_status: 200
+  encrypted_bytes: 128
+  response_sha256: b1c2ca41426bfe4fea011d92911fcfd78e0d69aaae809ceb4d11b498a8f8c720
+  decode: bootstrap_aes_cbc_raw_snappy
+  observed_desc_ver: null
+  fixture: ../tests/MFFemulator.Tests/Fixtures/official-get-version.json
+
+local_login_projection:
+  evidence: [E02, E03, E09]
+  implemented_operations: [Login, Login2]
+  response_encoding: packet_key_aes_cbc_raw_snappy
+  relational_owners: [balances, characters, items]
+  account_progress_owners: [accountInfo, ugi_metadata, tutorials, introTutorialSkip, afterTutorialBranch, maxis, stagePlayInfo, cardContents]
+  read_consistency: session_and_generation_checked_in_same_database_read_transaction
+  missing_legacy_fragments: detached_defaults_from_template_using_account_creation_time
+  nickname: base64_utf8_Agent_followed_by_account_id
+  cleared_legacy_fields: [notices, mail_hints, known_social_identities, forum_identity]
+  remaining_modules: legacy_12.2.0_compatibility_baseline
+  calendar: known_profile_resource_anchors_initialized_other_calendar_values_pending
+  http_error_choices: {malformed: 400, unknown_session: 401, unimplemented: 501, no_selected_account: 503}
+  client_acceptance: pending
+
+unresolved:
+  - id: login_transport
+    need: Verify complete startup with the real client, including addressing and SyncData/AttendanceInfo/ChangeNMSCommonLog. HTTP error choices are local implementation decisions pending client verification.
+    affects: current_version_adapter
+  - id: login_identity
+    need: Runtime verification of the statically established identity/session and PreLogin key lifecycle.
+    affects: account_login_and_switching
+  - id: login_projection
+    need: Verify implemented Login/Login2 projection with the current client and replace remaining legacy module/calendar baselines as evidence becomes available.
+    affects: home_and_roster
+  - id: starter_state
+    need: Verify 12.4.1 post-tutorial ownership, progress, rewards and time initialization.
+    affects: fresh_account_template
+  - id: calendar_fields
+    need: Establish bcts, nwrt, energy anchors and daily reset semantics.
+    affects: time_and_progress
+  - id: first_playable_flow
+    need: Select an available ordinary story stage and supported basic enhancement with current evidence.
+    affects: first_playable_acceptance
+
+verification:
+  automated_tests: 15_passed
+  encrypted_http_login_projection: verified
+  independent_official_get_version_fixture: verified
+  account_projection_after_restart: verified
+  database_migration: verified
+  management_browser: verified
+  current_client_login: pending
+  playable_flow: pending

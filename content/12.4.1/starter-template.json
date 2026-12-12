@@ -1,0 +1,128 @@
+{
+  "id": "post-tutorial-12.2.0-reference-v2",
+  "sourceClientVersion": "12.2.0",
+  "targetClientVersion": "12.4.1",
+  "sourceSha256": "2d25c89cfe1fb6bae8bfea88707691f88ff8a42e46671f668129eb850a6cdfcf",
+  "verification": "legacy-evidence; 12.4.1 client verification pending",
+  "balances": [
+    {
+      "resource": "gcoin",
+      "amount": 0
+    },
+    {
+      "resource": "gcashFree",
+      "amount": 0
+    },
+    {
+      "resource": "gcashPay",
+      "amount": 0
+    },
+    {
+      "resource": "gbp",
+      "amount": 100
+    },
+    {
+      "resource": "ge",
+      "amount": 340
+    },
+    {
+      "resource": "gmaxE",
+      "amount": 40
+    }
+  ],
+  "characters": [
+    {
+      "characterId": 1061000126,
+      "level": 60,
+      "experience": 0,
+      "detailsJson": "{\"gid\":1,\"attrLv\":0,\"strikerSlot\":0,\"cosID\":10600001,\"aLv\":6,\"specialEquipContentInfo\":[],\"psp\":0,\"rpup\":0,\"bcts\":1788534000,\"equipments\":[{\"opt\":\"1010100-1-13,1010300-1-29,1010600-1-60,1010900-1-92,1011200-1-123,1011500-1-155,1011700-1-180,1012000-1-223\",\"gid\":1,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100010120,\"ep\":0,\"type\":1,\"enLv\":0},{\"opt\":\"1020100-2-10,1020300-2-22,1020600-2-48,1020900-2-77,1021200-2-110,1021500-2-147,1021700-2-166,1022000-2-196\",\"gid\":1,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100010220,\"ep\":0,\"type\":2,\"enLv\":0},{\"opt\":\"1030100-3-71,1030300-3-112,1030600-3-214,1030900-3-324,1031200-3-434,1031500-3-543,1031700-3-634,1032000-3-784\",\"gid\":1,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100010320,\"ep\":0,\"type\":3,\"enLv\":0},{\"opt\":\"1040100-9005-8,1040300-9005-36,1040600-9005-69,1040900-9005-103,1041200-9005-150,1041500-9005-207,1041700-9005-260,1042000-9005-347\",\"gid\":1,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100010420,\"ep\":0,\"type\":4,\"enLv\":0}],\"mLv\":60,\"grade\":6,\"skill\":[100013501,100013901,100014401,100010401,100014801,100016401],\"pg\":0,\"isoDeckList\":[{\"no\":1,\"slots\":\"0,0,0,0,0,0,0,0\",\"setID\":1}],\"bccnt\":0,\"addIsoDeckCount\":0,\"curIsoDeckNo\":1}"
+    },
+    {
+      "characterId": 1091000326,
+      "level": 60,
+      "experience": 0,
+      "detailsJson": "{\"gid\":3,\"attrLv\":0,\"strikerSlot\":0,\"cosID\":10900003,\"aLv\":6,\"specialEquipContentInfo\":[],\"psp\":0,\"rpup\":0,\"bcts\":1788534000,\"equipments\":[{\"opt\":\"2010100-1-13,2010300-1-29,2010600-1-60,2010900-1-92,2011200-1-123,2011500-1-155,2011700-1-180,2012000-1-223\",\"gid\":3,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100030120,\"ep\":0,\"type\":1,\"enLv\":0},{\"opt\":\"2020100-2-10,2020300-2-22,2020600-2-48,2020900-2-77,2021200-2-110,2021500-2-147,2021700-2-166,2022000-2-196\",\"gid\":3,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100030220,\"ep\":0,\"type\":2,\"enLv\":0},{\"opt\":\"2030100-3-71,2030300-3-112,2030600-3-214,2030900-3-324,2031200-3-434,2031500-3-543,2031700-3-634,2032000-3-784\",\"gid\":3,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100030320,\"ep\":0,\"type\":3,\"enLv\":0},{\"opt\":\"2040100-9001-8,2040300-9001-36,2040600-9001-69,2040900-9001-103,2041200-9001-150,2041500-9001-207,2041700-9001-260,2042000-9001-347\",\"gid\":3,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100030420,\"ep\":0,\"type\":4,\"enLv\":0}],\"mLv\":60,\"grade\":6,\"skill\":[120035901,120033701,120036301,120035701,120036601,120037001],\"pg\":0,\"isoDeckList\":[{\"no\":1,\"slots\":\"0,0,0,0,0,0,0,0\",\"setID\":2}],\"bccnt\":0,\"addIsoDeckCount\":0,\"curIsoDeckNo\":1}"
+    },
+    {
+      "characterId": 1041000726,
+      "level": 60,
+      "experience": 0,
+      "detailsJson": "{\"gid\":7,\"attrLv\":0,\"strikerSlot\":0,\"cosID\":10400007,\"aLv\":6,\"specialEquipContentInfo\":[],\"psp\":0,\"rpup\":0,\"bcts\":1788534000,\"equipments\":[{\"opt\":\"3010100-1-13,3010300-1-29,3010600-1-60,3010900-1-92,3011200-1-123,3011500-1-155,3011700-1-180,3012000-1-223\",\"gid\":7,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100070120,\"ep\":0,\"type\":1,\"enLv\":0},{\"opt\":\"3020100-2-10,3020300-2-22,3020600-2-48,3020900-2-77,3021200-2-110,3021500-2-147,3021700-2-166,3022000-2-196\",\"gid\":7,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100070220,\"ep\":0,\"type\":2,\"enLv\":0},{\"opt\":\"3030100-3-71,3030300-3-112,3030600-3-214,3030900-3-324,3031200-3-434,3031500-3-543,3031700-3-634,3032000-3-784\",\"gid\":7,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100070320,\"ep\":0,\"type\":3,\"enLv\":0},{\"opt\":\"3040100-9005-8,3040300-9005-36,3040600-9005-69,3040900-9005-103,3041200-9005-150,3041500-9005-207,3041700-9005-260,3042000-9005-347\",\"gid\":7,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100070420,\"ep\":0,\"type\":4,\"enLv\":0}],\"mLv\":60,\"grade\":6,\"skill\":[100071501,100071701,100071801,100073001,100072101,100072801],\"pg\":0,\"isoDeckList\":[{\"no\":1,\"slots\":\"0,0,0,0,0,0,0,0\",\"setID\":7}],\"bccnt\":0,\"addIsoDeckCount\":0,\"curIsoDeckNo\":1}"
+    },
+    {
+      "characterId": 1051001026,
+      "level": 60,
+      "experience": 0,
+      "detailsJson": "{\"gid\":10,\"attrLv\":0,\"strikerSlot\":0,\"cosID\":10500010,\"aLv\":6,\"specialEquipContentInfo\":[],\"psp\":0,\"rpup\":0,\"bcts\":1788534000,\"equipments\":[{\"opt\":\"3010100-1-13,3010300-1-29,3010600-1-60,3010900-1-92,3011200-1-123,3011500-1-155,3011700-1-180,3012000-1-223\",\"gid\":10,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100100120,\"ep\":0,\"type\":1,\"enLv\":0},{\"opt\":\"3020100-2-10,3020300-2-22,3020600-2-48,3020900-2-77,3021200-2-110,3021500-2-147,3021700-2-166,3022000-2-196\",\"gid\":10,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100100220,\"ep\":0,\"type\":2,\"enLv\":0},{\"opt\":\"3030100-3-71,3030300-3-112,3030600-3-214,3030900-3-324,3031200-3-434,3031500-3-543,3031700-3-634,3032000-3-784\",\"gid\":10,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100100320,\"ep\":0,\"type\":3,\"enLv\":0},{\"opt\":\"3040100-9006-8,3040300-9006-36,3040600-9006-69,3040900-9006-103,3041200-9006-150,3041500-9006-207,3041700-9006-260,3042000-9006-347\",\"gid\":10,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100100420,\"ep\":0,\"type\":4,\"enLv\":0}],\"mLv\":60,\"grade\":6,\"skill\":[100103501,100103701,100104001,100100401,100104201,100104501],\"pg\":0,\"isoDeckList\":[{\"no\":1,\"slots\":\"0,0,0,0,0,0,0,0\",\"setID\":7}],\"bccnt\":0,\"addIsoDeckCount\":0,\"curIsoDeckNo\":1}"
+    },
+    {
+      "characterId": 1041002726,
+      "level": 60,
+      "experience": 0,
+      "detailsJson": "{\"gid\":27,\"attrLv\":0,\"strikerSlot\":0,\"cosID\":10400027,\"aLv\":6,\"specialEquipContentInfo\":[],\"psp\":0,\"rpup\":0,\"bcts\":1788534000,\"equipments\":[{\"opt\":\"2010100-1-13,2010300-1-29,2010600-1-60,2010900-1-92,2011200-1-123,2011500-1-155,2011700-1-180,2012000-1-223\",\"gid\":27,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100270120,\"ep\":0,\"type\":1,\"enLv\":0},{\"opt\":\"2020100-2-10,2020300-2-22,2020600-2-48,2020900-2-77,2021200-2-110,2021500-2-147,2021700-2-166,2022000-2-196\",\"gid\":27,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100270220,\"ep\":0,\"type\":2,\"enLv\":0},{\"opt\":\"2030100-3-71,2030300-3-112,2030600-3-214,2030900-3-324,2031200-3-434,2031500-3-543,2031700-3-634,2032000-3-784\",\"gid\":27,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100270320,\"ep\":0,\"type\":3,\"enLv\":0},{\"opt\":\"2040100-9003-8,2040300-9003-36,2040600-9003-69,2040900-9003-103,2041200-9003-150,2041500-9003-207,2041700-9003-260,2042000-9003-347\",\"gid\":27,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100270420,\"ep\":0,\"type\":4,\"enLv\":0}],\"mLv\":60,\"grade\":6,\"skill\":[100272901,100273001,100273201,100270401,100273501,100272801],\"pg\":0,\"isoDeckList\":[{\"no\":1,\"slots\":\"0,0,0,0,0,0,0,0\",\"setID\":2}],\"bccnt\":0,\"addIsoDeckCount\":0,\"curIsoDeckNo\":1}"
+    },
+    {
+      "characterId": 1031003126,
+      "level": 60,
+      "experience": 0,
+      "detailsJson": "{\"gid\":31,\"attrLv\":0,\"strikerSlot\":0,\"cosID\":10300031,\"aLv\":6,\"specialEquipContentInfo\":[],\"psp\":0,\"rpup\":0,\"bcts\":1788534000,\"equipments\":[{\"opt\":\"3010100-1-13,3010300-1-29,3010600-1-60,3010900-1-92,3011200-1-123,3011500-1-155,3011700-1-180,3012000-1-223\",\"gid\":31,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100310120,\"ep\":0,\"type\":1,\"enLv\":0},{\"opt\":\"3020100-2-10,3020300-2-22,3020600-2-48,3020900-2-77,3021200-2-110,3021500-2-147,3021700-2-166,3022000-2-196\",\"gid\":31,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100310220,\"ep\":0,\"type\":2,\"enLv\":0},{\"opt\":\"3030100-3-71,3030300-3-112,3030600-3-214,3030900-3-324,3031200-3-434,3031500-3-543,3031700-3-634,3032000-3-784\",\"gid\":31,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100310320,\"ep\":0,\"type\":3,\"enLv\":0},{\"opt\":\"3040100-9003-8,3040300-9003-36,3040600-9003-69,3040900-9003-103,3041200-9003-150,3041500-9003-207,3041700-9003-260,3042000-9003-347\",\"gid\":31,\"uru\":[{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0},{\"amp\":false,\"id\":0}],\"id\":100310420,\"ep\":0,\"type\":4,\"enLv\":0}],\"mLv\":60,\"grade\":6,\"skill\":[100311901,100312701,100313101,100312401,100313501,100313901],\"pg\":0,\"isoDeckList\":[{\"no\":1,\"slots\":\"0,0,0,0,0,0,0,0\",\"setID\":7}],\"bccnt\":0,\"addIsoDeckCount\":0,\"curIsoDeckNo\":1}"
+    }
+  ],
+  "items": [
+    {
+      "instanceId": 800000001847426151,
+      "itemId": 1000022,
+      "itemType": 100,
+      "quantity": 100,
+      "detailsJson": "{\"enPt\":0,\"opt\":\"\",\"lockYN\":0,\"wear\":0,\"enLv\":0}"
+    },
+    {
+      "instanceId": 800000001847414556,
+      "itemId": 2001,
+      "itemType": 301,
+      "quantity": 200,
+      "detailsJson": "{\"enPt\":0,\"opt\":\"\",\"lockYN\":0,\"wear\":0,\"enLv\":0}"
+    },
+    {
+      "instanceId": 800000001847413563,
+      "itemId": 8002,
+      "itemType": 306,
+      "quantity": 1,
+      "detailsJson": "{\"enPt\":0,\"opt\":\"\",\"lockYN\":0,\"wear\":0,\"enLv\":0}"
+    }
+  ],
+  "progress": [
+    {
+      "name": "tutorials",
+      "valueJson": "[1,161,166,167,183,168,169,170,171]"
+    },
+    {
+      "name": "introTutorialSkip",
+      "valueJson": "2"
+    },
+    {
+      "name": "afterTutorialBranch",
+      "valueJson": "1"
+    },
+    {
+      "name": "maxis",
+      "valueJson": "750"
+    },
+    {
+      "name": "stagePlayInfo",
+      "valueJson": "{\"sfil\":[],\"prevInfo\":[],\"src\":0,\"stageClearInfo\":[],\"cinematicRewardList\":{\"cmbrl\":[],\"cmrc\":0},\"slcf\":0,\"slhfc\":0,\"suhl\":[],\"slplfc\":0,\"wcc\":0,\"srhl\":[],\"bestClearWorldBossDiff\":-1,\"todayStagePlayCountList\":[{\"pc\":1,\"id\":10,\"hc\":0}],\"weeklyDungeonTicketCount\":2,\"nwrt\":1789088400,\"dimensionPlayCount\":[]}"
+    },
+    {
+      "name": "accountInfo",
+      "valueJson": "{\"chaoticStone\":0,\"guPenalty\":0,\"curDeckNo\":1,\"achievementPoint\":0,\"gSTime\":0,\"earningBuddyPoint\":0,\"startIdx\":[0,0,0,0,0],\"llTime\":0,\"gqs\":-1,\"gqr\":-1,\"dispatchExp\":0,\"alliMemGrade\":-10,\"friendshipPoint\":0,\"lastDeleteBuddyTime\":0,\"gLv\":0,\"maxE\":40,\"dispatchLevel\":1,\"firstFailRewardYN\":0,\"deckName\":null,\"mfbt\":0,\"repHeroId\":1091000326,\"eCTime\":0,\"achievementLv\":1,\"state\":0,\"sLv\":1,\"antimatter\":0,\"cash\":0,\"sExp\":0,\"swordDeck\":{\"1\":[0,0,0,0,0,0]},\"cardDeck\":{\"1\":[0,0,0,0,0],\"2\":[0,0,0,0,0]},\"e\":340,\"userBoardInfo\":\"\",\"heroID\":[1091000326,1061000126,1041000726,0,0,0,0,0,0,0,0,0,0,0,0],\"lastEarningTimeOfBuddyPoint\":0,\"bstate\":0,\"achievementRewardedLv\":1,\"imgURL\":null,\"numCardDecksPurchased\":0,\"regTime\":0,\"repIconId\":0,\"deleteBuddyCount\":0,\"guID\":0,\"rhdcc\":3,\"arenaTrophy\":0,\"coin\":0,\"numDecksPurchased\":0}"
+    },
+    {
+      "name": "ugi",
+      "valueJson": "{\"geCTime\":0,\"rePayFlag\":\"N\",\"gbplrt\":0}"
+    },
+    {
+      "name": "cardContents",
+      "valueJson": "{\"11\":1,\"22\":1,\"12\":1,\"23\":1,\"13\":1,\"24\":1,\"14\":1,\"25\":1,\"15\":1,\"26\":1,\"17\":1,\"18\":1,\"19\":1,\"1\":1,\"2\":1,\"3\":1,\"4\":1,\"6\":1,\"7\":1,\"8\":1,\"20\":1,\"10\":1,\"21\":1}"
+    }
+  ]
+}

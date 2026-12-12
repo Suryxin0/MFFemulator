@@ -1,0 +1,63 @@
+using MFFemulator.Game.Accounts;
+using Microsoft.EntityFrameworkCore;
+
+namespace MFFemulator.Infrastructure.Persistence;
+
+public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(options)
+{
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<AccountBalance> Balances => Set<AccountBalance>();
+    public DbSet<AccountCharacter> Characters => Set<AccountCharacter>();
+    public DbSet<AccountItem> Items => Set<AccountItem>();
+    public DbSet<AccountProgress> Progress => Set<AccountProgress>();
+    public DbSet<ServerState> ServerStates => Set<ServerState>();
+    public DbSet<StoredSession> Sessions => Set<StoredSession>();
+    public DbSet<AdministrationEvent> AdministrationEvents => Set<AdministrationEvent>();
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        var account = model.Entity<Account>();
+        account.HasKey(x => x.Id);
+        account.Property(x => x.Label).IsRequired();
+        account.HasMany(x => x.Balances).WithOne().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+        account.HasMany(x => x.Characters).WithOne().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+        account.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+        account.HasMany(x => x.Progress).WithOne().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<AccountBalance>().HasKey(x => new { x.AccountId, x.Resource });
+        model.Entity<AccountCharacter>().HasKey(x => new { x.AccountId, x.CharacterId });
+        model.Entity<AccountItem>().HasKey(x => new { x.AccountId, x.InstanceId });
+        model.Entity<AccountProgress>().HasKey(x => new { x.AccountId, x.Name });
+        model.Entity<ServerState>().HasKey(x => x.Id);
+        model.Entity<ServerState>().HasOne<Account>().WithMany().HasForeignKey(x => x.SelectedAccountId);
+        model.Entity<StoredSession>().HasKey(x => x.Token);
+        model.Entity<StoredSession>().HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<AdministrationEvent>().HasKey(x => x.Id);
+    }
+}
+
+public sealed class ServerState
+{
+    public int Id { get; set; } = 1;
+    public long? SelectedAccountId { get; set; }
+}
+
+public sealed class StoredSession
+{
+    public required string Token { get; set; }
+    public long AccountId { get; set; }
+    public int Generation { get; set; }
+    public long CreatedAt { get; set; }
+    public string PacketKey { get; set; } = "";
+    public string ClientId { get; set; } = "";
+    public string ApkToken { get; set; } = "";
+    public string TicketKey { get; set; } = "";
+}
+
+public sealed class AdministrationEvent
+{
+    public long Id { get; set; }
+    public long AccountId { get; set; }
+    public required string Operation { get; set; }
+    public required string Details { get; set; }
+    public long CreatedAt { get; set; }
+}

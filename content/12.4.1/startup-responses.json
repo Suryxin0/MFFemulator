@@ -1,0 +1,2408 @@
+{
+  "sourceClientVersion": "12.2.0",
+  "targetClientVersion": "12.4.1",
+  "sourceSha256": "2d25c89cfe1fb6bae8bfea88707691f88ff8a42e46671f668129eb850a6cdfcf",
+  "versionResponse": {
+    "clientVersion": "12.4.1",
+    "sourceSha256": "1f7e9661ba415dded1e84eaf6e7b6672efe9d5abe0c08410334a8aeb7e4b68f7",
+    "requestBody": "platform=0&ver=12.4.1",
+    "evidence": "E11"
+  },
+  "verification": "Legacy shapes with 12.4.1 static handshake evidence. Client acceptance pending.",
+  "transformations": [
+    "Account identity and tokens are projected at request time.",
+    "Historical notice entries are replaced with an empty list.",
+    "Response now is projected from the real clock.",
+    "Login/Login2 owned domains are projected from account state.",
+    "Captured social identities, forum identity, notice history and mail hints are cleared.",
+    "Other unported module/calendar fields retain the legacy captured baseline."
+  ],
+  "responses": {
+    "PreLogin": {
+      "err": 0,
+      "now": 0,
+      "desc": {
+        "wdwStatus": 0,
+        "wdwReqTime": 0,
+        "hdPush": 1,
+        "isNew": 0,
+        "emr": 0,
+        "nslc": [
+          5,
+          14,
+          15,
+          19,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          32,
+          33,
+          35,
+          41,
+          43,
+          45,
+          63,
+          69,
+          71,
+          72,
+          73,
+          74,
+          76
+        ],
+        "admit": [
+          {
+            "t": 1,
+            "v": 1,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 0,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 2,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 3,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 4,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 6,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 7,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 12,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 13,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 15,
+            "o": 0
+          },
+          {
+            "t": 2,
+            "v": 57,
+            "o": 0
+          }
+        ],
+        "blocked": 0,
+        "nightPush": 0,
+        "uo": 28800,
+        "notice": []
+      }
+    },
+    "CheckAccount": {
+      "err": 0,
+      "now": 0,
+      "desc": {
+        "chatBlockExpiringDate": 0,
+        "permanentPeriod": 3650,
+        "chatBlockReason": 0,
+        "blockReason": 0,
+        "existAccount": true,
+        "blockExpiringDate": 0,
+        "nslc": [
+          5,
+          14,
+          15,
+          19,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          32,
+          33,
+          35,
+          41,
+          43,
+          45,
+          63,
+          69,
+          71,
+          72,
+          73,
+          74,
+          76
+        ]
+      }
+    },
+    "IamAlive": {
+      "err": 0,
+      "now": 0,
+      "desc": "1"
+    },
+    "Login": {
+      "err": 0,
+      "now": 0,
+      "desc": {
+        "achievement": [],
+        "isEnableAllianceRaid": 1,
+        "smqpInfo": {
+          "packInfoList": [],
+          "selectPackGroupID": 0
+        },
+        "teamBattleArenaOpenYN": 1,
+        "buddyCnt": 0,
+        "CCInfo": {
+          "CList": "",
+          "CBList": ""
+        },
+        "futurePassInfo": {
+          "rewardInfo": [
+            {
+              "futurePassGrade": 0,
+              "rewardList": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "futurePassSeason": 64,
+          "futurePassPoint": 0,
+          "dailyReward": 1,
+          "startTime": 1788318000,
+          "endTime": 1790866800,
+          "futurePassStep": 1
+        },
+        "playData": "http://mheroesgb.gcdn.netmarble.com/mheroesgb/TournamentPlayData/GB/Live",
+        "nextWeeklyResetTime": 1789088400,
+        "probVersion": "1788316367",
+        "eventBoardInfo": {
+          "playCnt": 0,
+          "sfRewardYN": 0,
+          "sfRewardCnt": 0,
+          "freeSearchCnt": 1,
+          "beGoodsID": 0,
+          "boardGroupID": 0,
+          "addPlayCount": 0,
+          "boardID": 0,
+          "boardPoint": 0,
+          "boardCoin": 0,
+          "eventNo": 0
+        },
+        "reqBuddy": 0,
+        "squadCollectionInfo": [
+          {
+            "squadSpecialOption": 0,
+            "squadLv": 0,
+            "squadID": 1,
+            "squadAchieveLv": 0,
+            "squadAchievement": [
+              {
+                "achieveID": 10101,
+                "equipOption": 0,
+                "optionList": [],
+                "state": 0,
+                "completeList": []
+              }
+            ]
+          },
+          {
+            "squadSpecialOption": 0,
+            "squadLv": 0,
+            "squadID": 2,
+            "squadAchieveLv": 0,
+            "squadAchievement": [
+              {
+                "achieveID": 10201,
+                "equipOption": 0,
+                "optionList": [],
+                "state": 0,
+                "completeList": []
+              }
+            ]
+          },
+          {
+            "squadSpecialOption": 0,
+            "squadLv": 0,
+            "squadID": 3,
+            "squadAchieveLv": 0,
+            "squadAchievement": [
+              {
+                "achieveID": 10301,
+                "equipOption": 0,
+                "optionList": [],
+                "state": 0,
+                "completeList": []
+              }
+            ]
+          },
+          {
+            "squadSpecialOption": 0,
+            "squadLv": 0,
+            "squadID": 4,
+            "squadAchieveLv": 0,
+            "squadAchievement": [
+              {
+                "achieveID": 10401,
+                "equipOption": 0,
+                "optionList": [],
+                "state": 0,
+                "completeList": []
+              }
+            ]
+          },
+          {
+            "squadSpecialOption": 0,
+            "squadLv": 0,
+            "squadID": 5,
+            "squadAchieveLv": 0,
+            "squadAchievement": [
+              {
+                "achieveID": 10501,
+                "equipOption": 0,
+                "optionList": [],
+                "state": 0,
+                "completeList": [
+                  3,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "squadSpecialOption": 0,
+            "squadLv": 0,
+            "squadID": 6,
+            "squadAchieveLv": 0,
+            "squadAchievement": [
+              {
+                "achieveID": 10601,
+                "equipOption": 0,
+                "optionList": [],
+                "state": 0,
+                "completeList": []
+              }
+            ]
+          },
+          {
+            "squadSpecialOption": 0,
+            "squadLv": 0,
+            "squadID": 7,
+            "squadAchieveLv": 0,
+            "squadAchievement": [
+              {
+                "achieveID": 10701,
+                "equipOption": 0,
+                "optionList": [],
+                "state": 0,
+                "completeList": []
+              }
+            ]
+          },
+          {
+            "squadSpecialOption": 0,
+            "squadLv": 0,
+            "squadID": 8,
+            "squadAchieveLv": 0,
+            "squadAchievement": [
+              {
+                "achieveID": 10801,
+                "equipOption": 0,
+                "optionList": [],
+                "state": 0,
+                "completeList": []
+              }
+            ]
+          }
+        ],
+        "maxPCnt": 10,
+        "worldEventId": 10701,
+        "survivalMapCondition": {
+          "2903": [
+            {
+              "img": "ui/subtype/SUBTYPE_409",
+              "local": "HERO_SUBTYPE_409",
+              "order": 19
+            },
+            {
+              "img": "ui/item/condition_speed",
+              "local": "HEROCLASS_2",
+              "order": 3
+            },
+            {
+              "img": "ui/item/condition_human",
+              "local": "HERO_SUBTYPE_300",
+              "order": 9
+            },
+            {
+              "img": "ui/subtype/SUBTYPE_419",
+              "local": "HERO_SUBTYPE_419",
+              "order": 29
+            },
+            {
+              "img": "ui/item/condition_combat",
+              "local": "HEROCLASS_0",
+              "order": 1
+            },
+            {
+              "img": "ui/subtype/SUBTYPE_401",
+              "local": "HERO_SUBTYPE_401",
+              "order": 16
+            },
+            {
+              "img": "ui/item/condition_male",
+              "local": "HERO_SUBTYPE_100",
+              "order": 7
+            },
+            {
+              "img": "ui/item/condition_alien",
+              "local": "HERO_SUBTYPE_301",
+              "order": 10
+            },
+            {
+              "img": "ui/item/condition_blast",
+              "local": "HEROCLASS_1",
+              "order": 2
+            },
+            {
+              "img": "ui/subtype/SUBTYPE_417",
+              "local": "HERO_SUBTYPE_417",
+              "order": 27
+            },
+            {
+              "img": "ui/item/condition_universal",
+              "local": "HEROCLASS_3",
+              "order": 4
+            },
+            {
+              "img": "ui/item/condition_hero",
+              "local": "HERO_SUBTYPE_500",
+              "order": 5
+            },
+            {
+              "img": "ui/item/condition_inhuman",
+              "local": "HERO_SUBTYPE_305",
+              "order": 14
+            },
+            {
+              "img": "ui/subtype/SUBTYPE_414",
+              "local": "HERO_SUBTYPE_414",
+              "order": 24
+            },
+            {
+              "img": "ui/subtype/SUBTYPE_418",
+              "local": "HERO_SUBTYPE_418",
+              "order": 28
+            },
+            {
+              "img": "ui/subtype/SUBTYPE_420",
+              "local": "HERO_SUBTYPE_420",
+              "order": 30
+            },
+            {
+              "img": "ui/item/condition_female",
+              "local": "HERO_SUBTYPE_101",
+              "order": 8
+            },
+            {
+              "img": "ui/item/condition_sv",
+              "local": "HERO_SUBTYPE_501",
+              "order": 6
+            },
+            {
+              "img": "ui/item/condition_mutant",
+              "local": "HERO_SUBTYPE_304",
+              "order": 13
+            }
+          ],
+          "2902": [
+            {
+              "img": "ui/item/condition_blast",
+              "local": "HEROCLASS_1",
+              "order": 2
+            },
+            {
+              "img": "ui/item/condition_female",
+              "local": "HERO_SUBTYPE_101",
+              "order": 8
+            },
+            {
+              "img": "ui/item/condition_combat",
+              "local": "HEROCLASS_0",
+              "order": 1
+            },
+            {
+              "img": "ui/item/condition_sv",
+              "local": "HERO_SUBTYPE_501",
+              "order": 6
+            },
+            {
+              "img": "ui/item/condition_universal",
+              "local": "HEROCLASS_3",
+              "order": 4
+            },
+            {
+              "img": "ui/item/condition_hero",
+              "local": "HERO_SUBTYPE_500",
+              "order": 5
+            },
+            {
+              "img": "ui/item/condition_male",
+              "local": "HERO_SUBTYPE_100",
+              "order": 7
+            },
+            {
+              "img": "ui/item/condition_speed",
+              "local": "HEROCLASS_2",
+              "order": 3
+            }
+          ],
+          "2901": [
+            {
+              "img": "ui/item/condition_combat",
+              "local": "HEROCLASS_0",
+              "order": 1
+            },
+            {
+              "img": "ui/item/condition_female",
+              "local": "HERO_SUBTYPE_101",
+              "order": 8
+            },
+            {
+              "img": "ui/item/condition_speed",
+              "local": "HEROCLASS_2",
+              "order": 3
+            },
+            {
+              "img": "ui/item/condition_sv",
+              "local": "HERO_SUBTYPE_501",
+              "order": 6
+            },
+            {
+              "img": "ui/item/condition_hero",
+              "local": "HERO_SUBTYPE_500",
+              "order": 5
+            },
+            {
+              "img": "ui/item/condition_universal",
+              "local": "HEROCLASS_3",
+              "order": 4
+            },
+            {
+              "img": "ui/item/condition_blast",
+              "local": "HEROCLASS_1",
+              "order": 2
+            },
+            {
+              "img": "ui/item/condition_male",
+              "local": "HERO_SUBTYPE_100",
+              "order": 7
+            }
+          ]
+        },
+        "webShopQuickLink": "https://mffshop.netmarble.com/event",
+        "stats": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "isAllianceAttend": false,
+        "bingoRewardStatus": 0,
+        "cRList": [],
+        "vip": {
+          "next": 200,
+          "current": 0,
+          "level": 0
+        },
+        "dynamicStoryInfo": {
+          "cashBoxGoodsID": 92030001,
+          "maxCashBox": 600,
+          "dynamicStory": [],
+          "cashBox": 0
+        },
+        "events": [
+          {
+            "msg": "5rS75Yqo5pyf6Ze077yM5ryr55S75Y2h54mH6Kej6Zmk6LS555SoNeaKmOS8mOaDoOOAgg==",
+            "eTime": 1788879599,
+            "deh": 23,
+            "extVal": "",
+            "eventType": 43,
+            "title": "5ryr55S75Y2h54mH6Kej6Zmk6LS555SoNeaKmOS8mOaDoOa0u+WKqA==",
+            "dem": 59,
+            "eventNo": 9520,
+            "eventValue": 50,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788534000,
+            "dsm": 0
+          },
+          {
+            "msg": "5Zyo562+5Yiw5rS75Yqo5Lit77yM55m75b2V5ri45oiP5bm26aKG5Y+W5ZCE5byP5aOV56S844CCCuiusOW+l+a0u+WKqOacn+mXtOavj+aXpeeZu+W9lemihuWPluaJgOacieWlluWKseWTpn7vvIE=",
+            "eTime": 1790866799,
+            "deh": 23,
+            "groupId": 3,
+            "extVal": "",
+            "eventType": 12,
+            "eventGoods": 410030,
+            "title": "Mjjml6Xnrb7liLDmtLvliqg=",
+            "dem": 59,
+            "eventNo": 9521,
+            "eventValue": 1003,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788447600,
+            "dsm": 0
+          },
+          {
+            "msg": "5LiW55WM6aaW6aKG56uL5Y2z6Kej6ZSBNeaKmOa0u+WKqA==",
+            "eTime": 1789484399,
+            "deh": 23,
+            "extVal": "1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1019,1020,1021",
+            "eventType": 44,
+            "title": "5LiW55WM6aaW6aKG56uL5Y2z6Kej6ZSBNeaKmOa0u+WKqA==",
+            "dem": 59,
+            "eventNo": 9522,
+            "eventValue": 50,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788274800,
+            "dsm": 0
+          },
+          {
+            "msg": "5Zyo562+5Yiw5rS75Yqo5Lit77yM55m75b2V5ri45oiP5bm26aKG5Y+W5ZCE5byP5aOV56S844CCCuiusOW+l+a0u+WKqOacn+mXtOavj+aXpeeZu+W9lemihuWPluaJgOacieWlluWKseWTpn7vvIE=",
+            "eTime": 1793458799,
+            "deh": 23,
+            "groupId": 2,
+            "extVal": "",
+            "eventType": 12,
+            "title": "NTbml6Xnrb7liLDmtLvliqg=",
+            "dem": 59,
+            "eventNo": 9476,
+            "eventValue": 330,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1785510000,
+            "dsm": 0
+          },
+          {
+            "msg": "5rS75Yqo5pyf6Ze077yM5LmM6bKB5ZCI5oiQ6YeR5biB6LS555So5LyY5oOgMzAl44CC",
+            "eTime": 1788361199,
+            "deh": 23,
+            "extVal": "",
+            "eventType": 53,
+            "title": "5LmM6bKB5ZCI5oiQ6YeR5biB5LyY5oOgMzAl5rS75Yqo",
+            "dem": 59,
+            "eventNo": 9510,
+            "eventValue": 30,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1787756400,
+            "dsm": 0
+          },
+          {
+            "msg": "5rS75Yqo5pyf6Ze077yM5LmM6bKB6Kej6Zmk6LS555SoNeaKmOS8mOaDoOOAgg==",
+            "eTime": 1788361199,
+            "deh": 23,
+            "extVal": "",
+            "eventType": 42,
+            "title": "5LmM6bKB6Kej6Zmk6LS555SoNeaKmOS8mOaDoOa0u+WKqA==",
+            "dem": 59,
+            "eventNo": 9511,
+            "eventValue": 50,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1787756400,
+            "dsm": 0
+          },
+          {
+            "msg": "5rS75Yqo5pyf6Ze077yM5o+Q6auY6YCa6L+H5ZCI5oiQ6I635b6X5aWl5LiB55qE56Wd56aP55qE5qaC546H44CC",
+            "eTime": 1788361199,
+            "deh": 23,
+            "extVal": "",
+            "eventType": 37,
+            "title": "5aWl5LiB55qE56Wd56aP5ZCI5oiQ5qaC546HVVDmtLvliqjvvIE=",
+            "dem": 59,
+            "eventNo": 9512,
+            "eventValue": 0,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1787756400,
+            "dsm": 0
+          },
+          {
+            "msg": "djEyMjA=",
+            "eTime": 1791939599,
+            "deh": 23,
+            "extVal": "1000223",
+            "eventType": 19,
+            "title": "djEyMjA=",
+            "dem": 59,
+            "eventNo": 9513,
+            "eventValue": 0,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788310800,
+            "dsm": 0
+          },
+          {
+            "msg": "djEyMjA=",
+            "eTime": 1790045999,
+            "deh": 23,
+            "extVal": "960,959,958,957",
+            "eventType": 20,
+            "title": "MTIyMA==",
+            "dem": 59,
+            "eventNo": 9514,
+            "eventValue": 0,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788310800,
+            "dsm": 0
+          },
+          {
+            "msg": "5Zyo562+5Yiw5rS75Yqo5Lit77yM55m75b2V5ri45oiP5bm26aKG5Y+W5ZCE5byP5aOV56S844CCCuiusOW+l+a0u+WKqOacn+mXtOavj+aXpeeZu+W9lemihuWPluaJgOacieWlluWKseWTpn7vvIE=",
+            "eTime": 1789138799,
+            "deh": 23,
+            "groupId": 1,
+            "extVal": "",
+            "eventType": 12,
+            "title": "N+aXpeetvuWIsOa0u+WKqA==",
+            "dem": 59,
+            "eventNo": 9517,
+            "eventValue": 333,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788361200,
+            "dsm": 0
+          },
+          {
+            "msg": "5Zyo5rS75Yqo5Lu75Yqh5Lit5a6M5oiQ5Lu75Yqh5pe277yM6I635b6X4oCc5rS75Yqo5qCH5b+X4oCd77yBCuS9v+eUqOiOt+W+l+eahOKAnOa0u+WKqOagh+W/l+KAne+8jOWcqOa0u+WKqOWVhuW6l+S4reS6pOaNouWkmuagt+eahOmBk+WFt+WQp++8gQ==",
+            "eTime": 1788965999,
+            "deh": 23,
+            "extVal": "{\"eventShopValue\":0,\"tokenValue\":427}",
+            "eventType": 21,
+            "title": "5rS75Yqo5Lu75YqhIQ==",
+            "dem": 59,
+            "eventNo": 9518,
+            "eventValue": 914,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788361200,
+            "dsm": 0
+          },
+          {
+            "msg": "5by65YyW5pu05paw55u45YWz6Iux6ZuE5LiO5Yi25pyNLOmihuWPluWlluWKseWQp+OAgg==",
+            "eTime": 1790002799,
+            "deh": 23,
+            "groupId": 710,
+            "eventType": 28,
+            "title": "5oiQ6ZW/57qi5Yip5Lu75Yqh",
+            "dem": 59,
+            "eventNo": 9515,
+            "eventValue": 0,
+            "ewd": "1,2,3,4,5,6,7",
+            "dsh": 0,
+            "sTime": 1788274800,
+            "dsm": 0
+          },
+          {
+            "msg": "LSDotK3kubDllYblk4HloavlhYXmlbDlrZfmoLzvvIzlrozmiJDkuIDooYznur/vvIznibnmrorlpZblirHnrYnkvaDmnaXmi7/vvIE=",
+            "eTime": 1788879599,
+            "deh": 23,
+            "extVal": "20",
+            "eventType": 39,
+            "title": "56eY5a+G5ZWG5bqX5byA5pS+",
+            "dem": 59,
+            "eventNo": 9523,
+            "eventValue": 0,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788274800,
+            "dsm": 0
+          },
+          {
+            "msg": "5LiO5ZWG5ZOB5Lu35qC85peg5YWz77yM5Li66aaW5qyh6L+b6KGM57uT566X55qE5omA5pyJ54m55bel5Y+R5pS+6YCJ5oup5Zmo77yaM+mYtuiLsembhO+8iOmmluasoei0reS5sOa0u+WKqO+8ie+8gQ==",
+            "eTime": 2240578799,
+            "deh": 23,
+            "extVal": "{\"firstPurchaseID\":3}",
+            "eventType": 47,
+            "title": "6aaW5qyh57uT566X6aKd5aSW56aP5Yip5rS75Yqo77yB",
+            "dem": 59,
+            "eventNo": 7908,
+            "eventValue": 0,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1679410800,
+            "dsm": 0
+          },
+          {
+            "msg": "5Y2z5bCG6L+b6KGM6YCJ5oup5oOz6KaB55qE6Zq+5bqm5LiO6Iux6ZuE77yM5o6i57Si5Zyw5Zu+77yMCua2iOeBreWFs+WNoeWGheeahOmmlumihuS7rOeahOa0u+WKqOaXtumXtOe6v+eUn+WtmOOAgg==",
+            "eTime": 1788879599,
+            "deh": 23,
+            "extVal": "{\"mapGroupID\":29}",
+            "eventType": 57,
+            "title": "5rS75Yqo5pe26Ze057q/55Sf5a2Y",
+            "dem": 59,
+            "eventNo": 9516,
+            "eventValue": 0,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788274800,
+            "dsm": 0
+          },
+          {
+            "msg": "5L2/55So5oyH5a6a6Iux6ZuE77yM5oyR5oiY5YWz5Y2h77yM6I635b6X5YiG5pWw5ZCn44CC",
+            "eTime": 1788793199,
+            "deh": 23,
+            "extVal": "",
+            "eventType": 67,
+            "title": "5o6S5ZCN5oiY5paX",
+            "dem": 59,
+            "eventNo": 9519,
+            "eventValue": 58,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1788447600,
+            "rankRewardEndTime": 1789052399,
+            "dsm": 0
+          },
+          {
+            "msg": "UFZQ5YaF5a655Lit6aG25bCW54m55bel5Lus55qE5a+55Yaz5Y2z5bCG5byA5aeL77yB6K+35Li65LuW5Lus5Yqp5aiB5ZCn44CC",
+            "eTime": 1789657199,
+            "deh": 23,
+            "extVal": "",
+            "eventType": 80,
+            "title": "5o6S5ZCN6ZSm5qCH6LWb",
+            "dem": 59,
+            "eventNo": 9475,
+            "eventValue": 1,
+            "ewd": "1,2,3,4,5,6,7",
+            "stage": "",
+            "dsh": 0,
+            "sTime": 1785682800,
+            "dsm": 0
+          }
+        ],
+        "curPCnt": 0,
+        "hiddenStages": 0,
+        "shadowLandOpenYN": 1,
+        "userTeamBuffInfo": {
+          "teamBuffDataList": [],
+          "teamBuffPresetList": [],
+          "teamBuffItemList": []
+        },
+        "specialGearAwakenReset": 1,
+        "curPCntReal": 0,
+        "newsId": "1",
+        "atOperate": {
+          "resultTime": 57600,
+          "buffGroupID": 1,
+          "isActive": 1,
+          "roundGapTime": 14400,
+          "banHeroGroupIDList": "72,152,10,124,253",
+          "round": 16,
+          "seasonID": 202636,
+          "startTime": 86400,
+          "playTime": 72000,
+          "weekOrder": 525,
+          "state": 1,
+          "openTime": 1788483600,
+          "rewardGroupID": 1
+        },
+        "attendanceRewardGroupID": 100,
+        "shadowLandChallengeOpenYN": 1,
+        "webShopLink": "https://mffshop.netmarble.com/item/",
+        "userTeamBattleArenaInfo": {
+          "winCount": 0,
+          "bestWs": 0,
+          "bestScore": 0,
+          "todayResetCount": 0,
+          "changeOpponentCount": 0,
+          "teamBuffPreset": [],
+          "hiddenDeckIdx": 0,
+          "seasonNo": 0,
+          "totalWinCount": 0,
+          "prevTotalUser": 0,
+          "loseCount": 0,
+          "totalChallengerTrophy": 0,
+          "wsCount": 0,
+          "todayPlayCount": 0,
+          "totalTrophy": 0,
+          "leagueID": 0,
+          "prevRank": 0,
+          "deckInfo": [],
+          "prevScore": 0,
+          "totalInThird": 0,
+          "bestLeague": 0,
+          "totalLoseCount": 0,
+          "prevLeague": 1
+        },
+        "worldEventOpenYN": 1,
+        "totalGuildExp": 0,
+        "enterEventIds": "",
+        "isfl": false,
+        "specialGearAwakenOpenYn": 1,
+        "unreadMailCount": 0,
+        "mql": [],
+        "worldBossNewLabel": [
+          1021
+        ],
+        "vipGainEXPRate": 0,
+        "eventSurvivalLandReset": false,
+        "aEMInfo": {
+          "enterGroupList": [],
+          "enterGroupCnt": 0,
+          "aEMLCnt": 0
+        },
+        "cntAlliPt": 0,
+        "maxEnterCount": 2,
+        "dayOfWeek": 7,
+        "arc": {
+          "rc": 1,
+          "userType": 2,
+          "et": 1789829354
+        },
+        "sut": 2,
+        "costumeInfo": [
+          {
+            "gid": 1,
+            "cosGrade": 1,
+            "cosID": 10100001,
+            "cosExp": 0,
+            "cosGID": 10100001,
+            "cosOpts": "",
+            "equipYN": 0
+          },
+          {
+            "gid": 1,
+            "cosGrade": 1,
+            "cosID": 10600001,
+            "cosExp": 0,
+            "cosGID": 10600001,
+            "cosOpts": "",
+            "equipYN": 1
+          },
+          {
+            "gid": 3,
+            "cosGrade": 1,
+            "cosID": 10100003,
+            "cosExp": 0,
+            "cosGID": 10100003,
+            "cosOpts": "",
+            "equipYN": 0
+          },
+          {
+            "gid": 3,
+            "cosGrade": 1,
+            "cosID": 10400003,
+            "cosExp": 0,
+            "cosGID": 10400003,
+            "cosOpts": "",
+            "equipYN": 0
+          },
+          {
+            "gid": 3,
+            "cosGrade": 1,
+            "cosID": 10900003,
+            "cosExp": 0,
+            "cosGID": 10900003,
+            "cosOpts": "",
+            "equipYN": 1
+          },
+          {
+            "gid": 7,
+            "cosGrade": 1,
+            "cosID": 10100007,
+            "cosExp": 0,
+            "cosGID": 10100007,
+            "cosOpts": "",
+            "equipYN": 0
+          },
+          {
+            "gid": 7,
+            "cosGrade": 1,
+            "cosID": 10400007,
+            "cosExp": 0,
+            "cosGID": 10400007,
+            "cosOpts": "",
+            "equipYN": 1
+          },
+          {
+            "gid": 10,
+            "cosGrade": 1,
+            "cosID": 10500010,
+            "cosExp": 0,
+            "cosGID": 10500010,
+            "cosOpts": "",
+            "equipYN": 1
+          },
+          {
+            "gid": 27,
+            "cosGrade": 1,
+            "cosID": 10400027,
+            "cosExp": 0,
+            "cosGID": 10400027,
+            "cosOpts": "",
+            "equipYN": 1
+          },
+          {
+            "gid": 31,
+            "cosGrade": 1,
+            "cosID": 10300031,
+            "cosExp": 0,
+            "cosGID": 10300031,
+            "cosOpts": "",
+            "equipYN": 1
+          }
+        ],
+        "vipCostumeGainEXPRate": 0,
+        "eqsrList": [],
+        "eqaList": [],
+        "attendanceNew": false,
+        "userSurvivalLandInfo": {
+          "dailyMovePointResetTime": 1788540498,
+          "mapGroupID": 29,
+          "mapTemplateIDList": "2901:29010032,2902:29020042,2903:29030001",
+          "usedHero": "",
+          "dailyMovePoint": 0,
+          "movePoint": 0,
+          "eventSurvivalClearCount": 0,
+          "templateIDClearList": [],
+          "isPlayMap": false,
+          "eventNo": 9516
+        },
+        "adInfo": {
+          "rankInit": 0,
+          "topLeagueAreaBonus": [
+            {
+              "areaID": 1,
+              "conditionID": 100105
+            },
+            {
+              "areaID": 3,
+              "conditionID": 100121
+            },
+            {
+              "areaID": 4,
+              "conditionID": 100125
+            },
+            {
+              "areaID": 5,
+              "conditionID": 100126
+            },
+            {
+              "areaID": 6,
+              "conditionID": 100123
+            },
+            {
+              "areaID": 7,
+              "conditionID": 100135
+            },
+            {
+              "areaID": 8,
+              "conditionID": 100114
+            },
+            {
+              "areaID": 9,
+              "conditionID": 100112
+            },
+            {
+              "areaID": 11,
+              "conditionID": 100107
+            },
+            {
+              "areaID": 12,
+              "conditionID": 100134
+            },
+            {
+              "areaID": 14,
+              "conditionID": 120209
+            },
+            {
+              "areaID": 15,
+              "conditionID": 120209
+            },
+            {
+              "areaID": 16,
+              "conditionID": 120209
+            }
+          ],
+          "openDay": 6,
+          "rankApperTime": 12600,
+          "timeTable": {
+            "0": [
+              {
+                "phase": 1,
+                "startTime": 1788541200,
+                "endTime": 1788544800
+              },
+              {
+                "phase": 2,
+                "startTime": 1788570000,
+                "endTime": 1788573600
+              },
+              {
+                "phase": 3,
+                "startTime": 1788598800,
+                "endTime": 1788602400
+              },
+              {
+                "phase": 4,
+                "startTime": 1788627600,
+                "endTime": 1788631200
+              },
+              {
+                "phase": 5,
+                "startTime": 1788656400,
+                "endTime": 1788660000
+              },
+              {
+                "phase": 6,
+                "startTime": 1788685200,
+                "endTime": 1788688800
+              },
+              {
+                "phase": 7,
+                "startTime": 1788714000,
+                "endTime": 1788717600
+              },
+              {
+                "phase": 8,
+                "startTime": 1788742800,
+                "endTime": 1788746400
+              },
+              {
+                "phase": 9,
+                "startTime": 1788771600,
+                "endTime": 1788775200
+              }
+            ],
+            "1": [
+              {
+                "phase": 1,
+                "startTime": 1788541200,
+                "endTime": 1788544800
+              },
+              {
+                "phase": 2,
+                "startTime": 1788570000,
+                "endTime": 1788573600
+              },
+              {
+                "phase": 3,
+                "startTime": 1788598800,
+                "endTime": 1788602400
+              },
+              {
+                "phase": 4,
+                "startTime": 1788627600,
+                "endTime": 1788631200
+              },
+              {
+                "phase": 5,
+                "startTime": 1788656400,
+                "endTime": 1788660000
+              },
+              {
+                "phase": 6,
+                "startTime": 1788685200,
+                "endTime": 1788688800
+              },
+              {
+                "phase": 7,
+                "startTime": 1788714000,
+                "endTime": 1788717600
+              },
+              {
+                "phase": 8,
+                "startTime": 1788742800,
+                "endTime": 1788746400
+              },
+              {
+                "phase": 9,
+                "startTime": 1788771600,
+                "endTime": 1788775200
+              }
+            ],
+            "2": [
+              {
+                "phase": 1,
+                "startTime": 1788570000,
+                "endTime": 1788573600
+              },
+              {
+                "phase": 2,
+                "startTime": 1788598800,
+                "endTime": 1788602400
+              },
+              {
+                "phase": 3,
+                "startTime": 1788627600,
+                "endTime": 1788631200
+              },
+              {
+                "phase": 4,
+                "startTime": 1788656400,
+                "endTime": 1788660000
+              },
+              {
+                "phase": 5,
+                "startTime": 1788685200,
+                "endTime": 1788688800
+              },
+              {
+                "phase": 6,
+                "startTime": 1788714000,
+                "endTime": 1788717600
+              },
+              {
+                "phase": 7,
+                "startTime": 1788742800,
+                "endTime": 1788746400
+              },
+              {
+                "phase": 8,
+                "startTime": 1788771600,
+                "endTime": 1788775200
+              },
+              {
+                "phase": 9,
+                "startTime": 1788800400,
+                "endTime": 1788804000
+              }
+            ],
+            "3": [
+              {
+                "phase": 1,
+                "startTime": 1788598800,
+                "endTime": 1788602400
+              },
+              {
+                "phase": 2,
+                "startTime": 1788627600,
+                "endTime": 1788631200
+              },
+              {
+                "phase": 3,
+                "startTime": 1788656400,
+                "endTime": 1788660000
+              },
+              {
+                "phase": 4,
+                "startTime": 1788685200,
+                "endTime": 1788688800
+              },
+              {
+                "phase": 5,
+                "startTime": 1788714000,
+                "endTime": 1788717600
+              },
+              {
+                "phase": 6,
+                "startTime": 1788742800,
+                "endTime": 1788746400
+              },
+              {
+                "phase": 7,
+                "startTime": 1788771600,
+                "endTime": 1788775200
+              },
+              {
+                "phase": 8,
+                "startTime": 1788800400,
+                "endTime": 1788804000
+              },
+              {
+                "phase": 9,
+                "startTime": 1788829200,
+                "endTime": 1788832800
+              }
+            ]
+          },
+          "matchTime": 85800,
+          "isActive": true,
+          "isActiveIntVal": 1,
+          "maxPhase": 10,
+          "groupStateList": {
+            "0": 3,
+            "1": 3,
+            "2": 3,
+            "3": 3
+          },
+          "rewardTime": 194400,
+          "seasonID": 202636,
+          "rankMakeTime": 23400,
+          "groupPhaseList": {
+            "0": 1,
+            "1": 1,
+            "2": 1,
+            "3": 1
+          },
+          "openTime": 1788447600,
+          "waitTime": 600,
+          "progressTime": 324000
+        },
+        "aro": {
+          "agel": 0,
+          "aggl": 4,
+          "aggroup": 1,
+          "agge": 7560,
+          "agee": 0,
+          "aggr": 11203,
+          "agal": [],
+          "aglv": 4,
+          "agsp": 3
+        },
+        "specialMissionsInfo": {
+          "playCount": 0,
+          "playInitCount": 0
+        },
+        "adGroupNo": 0,
+        "achievementList": {
+          "progressList": [
+            {
+              "acc": 1,
+              "achID": 20201012,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 20201013,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 30850,
+              "state": 1
+            },
+            {
+              "acc": 5,
+              "achID": 30980,
+              "state": 1
+            },
+            {
+              "acc": 0,
+              "achID": 1011080,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 40200,
+              "state": 1
+            },
+            {
+              "acc": 5,
+              "achID": 30860,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 20110,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 41870,
+              "state": 1
+            },
+            {
+              "acc": 0,
+              "achID": 1011100,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 30740,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 20120,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 30620,
+              "state": 1
+            },
+            {
+              "acc": 0,
+              "achID": 1011090,
+              "state": 0
+            },
+            {
+              "acc": 2,
+              "achID": 30750,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 41630,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 20130,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 40610,
+              "state": 1
+            },
+            {
+              "acc": 10,
+              "achID": 30630,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 20140,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 40620,
+              "state": 1
+            },
+            {
+              "acc": 30,
+              "achID": 30640,
+              "state": 1
+            },
+            {
+              "acc": 0,
+              "achID": 110000,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 20150,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 31030,
+              "state": 1
+            },
+            {
+              "acc": 50,
+              "achID": 30650,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 41660,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 30910,
+              "state": 1
+            },
+            {
+              "acc": 5,
+              "achID": 31040,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 40130,
+              "state": 1
+            },
+            {
+              "acc": 100,
+              "achID": 30660,
+              "state": 1
+            },
+            {
+              "acc": 5,
+              "achID": 30920,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 40010,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 40140,
+              "state": 1
+            },
+            {
+              "acc": 150,
+              "achID": 30670,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 34640,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 40530,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 40020,
+              "state": 1
+            },
+            {
+              "acc": 139,
+              "achID": 30680,
+              "state": 0
+            },
+            {
+              "acc": 5,
+              "achID": 34650,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 40540,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 41570,
+              "state": 1
+            },
+            {
+              "acc": 4,
+              "achID": 34660,
+              "state": 0
+            },
+            {
+              "acc": 0,
+              "achID": 1011050,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 41830,
+              "state": 1
+            },
+            {
+              "acc": 0,
+              "achID": 1011070,
+              "state": 0
+            },
+            {
+              "acc": 1,
+              "achID": 31090,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 40050,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 41590,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 30970,
+              "state": 1
+            },
+            {
+              "acc": 5,
+              "achID": 31100,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 40060,
+              "state": 1
+            },
+            {
+              "acc": 1,
+              "achID": 40190,
+              "state": 1
+            }
+          ],
+          "completeList": [],
+          "completeNotUsingList": []
+        },
+        "survivalLandOn": 1,
+        "remainTermSgReset": 0,
+        "swordOn": 1,
+        "tg": 0,
+        "checkPreviewStatus": false,
+        "board": {
+          "maxLegendPlay": 1,
+          "maxPlayRaidCnt": 5,
+          "cnfBatKey": 1,
+          "maxInfinitePlay": 1,
+          "pvePlayCnt": 0,
+          "arenaMaxLife": 5,
+          "curInfiniteModePlay": 0,
+          "arenaLife": 5,
+          "playRaidCnt": 0,
+          "curLegendPlay": 0,
+          "maxHardPlay": 1,
+          "curhardPlay": 0
+        },
+        "wdag": 0,
+        "cheerReward": [],
+        "isEnableSMQP": 1,
+        "ty": 0,
+        "sbPt": 0,
+        "eventStage": {
+          "eID": 0,
+          "pC": 0
+        },
+        "dispatchChapterList": [],
+        "rui": 1,
+        "eqcrList": [],
+        "intrusionCountList": [],
+        "maxVIPCostumeGainEXPCnt": 0,
+        "cheerGID": 0,
+        "allianceState": {},
+        "worldEventRewardData": [],
+        "ccList": [],
+        "farmingPuGoodsId": 90150024,
+        "availableStageUserLevelClearRewards": [
+          {
+            "qty": 1,
+            "type": 100,
+            "value": 404060000,
+            "stageId": 11308
+          }
+        ],
+        "day": 5,
+        "attendanceCount": 1,
+        "dailyMissionInfo": [
+          {
+            "dailyGroup": 20100,
+            "startTime": 1788533354,
+            "dailyType": 2,
+            "rewardPointList": [],
+            "endTime": 0,
+            "point": 0
+          }
+        ],
+        "leagueID": 1,
+        "lastReqJoinGuID": 0,
+        "termServiceList": [
+          {
+            "rt": 978274800,
+            "expireTime": 1789742954,
+            "lut": 978274800,
+            "abilityID": 11076,
+            "value": 10000,
+            "uC": 0
+          },
+          {
+            "rt": 978274800,
+            "expireTime": 1789742954,
+            "lut": 978274800,
+            "abilityID": 11077,
+            "value": 10000,
+            "uC": 0
+          },
+          {
+            "rt": 1788534728,
+            "expireTime": 1789742954,
+            "lut": 978274800,
+            "abilityID": 11093,
+            "value": 1676,
+            "uC": 0
+          },
+          {
+            "rt": 978274800,
+            "expireTime": 1789742954,
+            "lut": 978274800,
+            "abilityID": 11078,
+            "value": 10000,
+            "uC": 0
+          },
+          {
+            "rt": 978274800,
+            "expireTime": 1789742954,
+            "lut": 978274800,
+            "abilityID": 11079,
+            "value": 10000,
+            "uC": 0
+          },
+          {
+            "rt": 978274800,
+            "expireTime": 1789742954,
+            "lut": 978274800,
+            "abilityID": 11080,
+            "value": 10000,
+            "uC": 0
+          },
+          {
+            "rt": 978274800,
+            "expireTime": 1789742954,
+            "lut": 978274800,
+            "abilityID": 11081,
+            "value": 5000,
+            "uC": 0
+          },
+          {
+            "rt": 1788534728,
+            "expireTime": 1789742954,
+            "lut": 978274800,
+            "abilityID": 11082,
+            "value": 100,
+            "uC": 0
+          },
+          {
+            "rt": 1788534728,
+            "expireTime": 1789742954,
+            "lut": 978274800,
+            "abilityID": 11083,
+            "value": 100,
+            "uC": 0
+          }
+        ],
+        "guID": 0,
+        "isTournamentMeber": 0,
+        "maxPCntReal": 10,
+        "nextDay": 6,
+        "newbieAttendanceReward": 1,
+        "gGap": 32400,
+        "applyStoryMode": 1,
+        "rui_7": 1,
+        "factionStage": {
+          "eventID": 0,
+          "playCount": 0,
+          "usedHeroList": [],
+          "todayStagePlayCountList": [],
+          "enterType": 0
+        },
+        "isCollectionReward": false,
+        "bwRankLimit": 100000,
+        "maxVIPGainEXPCnt": 0,
+        "eqInfo": {
+          "isEnableEpicQuest": 1,
+          "eqList": []
+        },
+        "allianceDominationChallengerOpen": 1,
+        "nslc": [
+          5,
+          14,
+          15,
+          19,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          32,
+          33,
+          35,
+          41,
+          43,
+          45,
+          63,
+          69,
+          71,
+          72,
+          73,
+          74,
+          76
+        ],
+        "taInfo": [],
+        "swordEnchantUndoOn": 1,
+        "privateShopCategory": 34,
+        "rankList": [],
+        "facAllInfo": {
+          "facInfo": {},
+          "facEventList": [],
+          "facRewardList": [],
+          "factionStage": {
+            "eventID": 0,
+            "playCount": 0,
+            "usedHeroList": [],
+            "todayStagePlayCountList": [],
+            "enterType": 0
+          },
+          "facUserRewardInfo": {
+            "abilityGID": 0,
+            "contributionPoint": 0,
+            "passRewardList": [],
+            "contrRewardList": [],
+            "point": 0,
+            "eventNo": 0
+          },
+          "facUserRankInfo": {},
+          "facUserInfo": {
+            "isLock": false,
+            "isUserCntBuff": false,
+            "userCnt": 0,
+            "isLockBuff": false,
+            "faction": 0,
+            "factionPoint": 0
+          }
+        },
+        "swordEnchantUndoMax": 3,
+        "updatePopupLink": "https://forum.netmarble.com/futurefight_en/view/2196/1895951",
+        "curVIPGainEXPCnt": 0,
+        "eqcpList": [],
+        "nextWeeklyResetTimeSunday": 1788620400,
+        "sagInfo": {
+          "slotResetCnt": 0,
+          "gaList": [],
+          "dailyCnt": 0,
+          "accScore": 0,
+          "nextRewardMissioID": 117,
+          "lastUpdateTime": 0
+        },
+        "curVIPCostumeGainEXPCnt": 0,
+        "isArenaReset": false,
+        "nextMidnight": 1788620400,
+        "repIconList": [],
+        "allianceBattleNextResetTime": 1789088400,
+        "gq": {
+          "gqsi": -1,
+          "gqri": -1,
+          "cngq": "0",
+          "gqdata": 0
+        },
+        "dailyRaidPlayCnt": 0,
+        "fInfo": {
+          "rewardHeroList": [
+            {
+              "10001": [
+                {
+                  "rt": 100,
+                  "rv": 1000070,
+                  "rhs": 10104
+                },
+                {
+                  "rt": 100,
+                  "rv": 1000184,
+                  "rhs": 10105
+                },
+                {
+                  "rt": 100,
+                  "rv": 1000001,
+                  "rhs": 10101
+                },
+                {
+                  "rt": 100,
+                  "rv": 1000084,
+                  "rhs": 10102
+                },
+                {
+                  "rt": 100,
+                  "rv": 1000111,
+                  "rhs": 10103
+                }
+              ]
+            },
+            {
+              "10002": [
+                {
+                  "rt": 100,
+                  "rv": 1000070,
+                  "rhs": 10104
+                },
+                {
+                  "rt": 100,
+                  "rv": 1000184,
+                  "rhs": 10105
+                },
+                {
+                  "rt": 100,
+                  "rv": 1000001,
+                  "rhs": 10101
+                },
+                {
+                  "rt": 100,
+                  "rv": 1000084,
+                  "rhs": 10102
+                },
+                {
+                  "rt": 100,
+                  "rv": 1000111,
+                  "rhs": 10103
+                }
+              ]
+            }
+          ],
+          "dailyRewardCount": 0,
+          "accScore": 0,
+          "nextRewardMissioID": 10101101,
+          "changeHeroCnt": 0
+        },
+        "userEmblemInfo": {
+          "emblemList": [],
+          "supportSlot": [],
+          "collectionRewardList": []
+        },
+        "euGoodsIDList": [],
+        "dcInfo": {
+          "dseec": 0,
+          "dcec": 0,
+          "discm": [],
+          "deoc": 0
+        },
+        "eventArenaList": [],
+        "growthMissionInfo": {
+          "completeIDList": [],
+          "missionID": 0,
+          "heroGroupID": 0,
+          "popUpCount": 0,
+          "purchaseMap": {},
+          "experienceUniformGoodsMap": {},
+          "achievementID": 0
+        },
+        "arenaAlertRanker": 0,
+        "bgImgs": "0",
+        "ccLimitIDList": [
+          1028
+        ],
+        "levelupPopupTabOpenYn": 1,
+        "warZoneOpenYN": 1
+      }
+    },
+    "Login2": {
+      "err": 0,
+      "now": 0,
+      "desc": {
+        "storyHiddenList": [],
+        "themeList": "14001",
+        "tier4DiscountOpenYn": 1,
+        "achievement": [],
+        "teamBattleArenaOpenYN": 1,
+        "probVersion": "1788316364",
+        "forumCharacterID": "",
+        "mCG": 4,
+        "lobbyThemeIDList": [
+          18001
+        ],
+        "webShopQuickLink": "https://mffshop.netmarble.com/event",
+        "shieldSupportGoodsID": "90150024",
+        "currThemeID": 14001,
+        "menuBannerDefalutGoodsID": "50902, 50903, 50904, 50905, 50906, 50907, 50002, 50003, 50004, 50005, 50006, 50007",
+        "wzScore": 1000,
+        "nrList": [],
+        "itemInPost": [],
+        "ertUserCheerUpInfo": {
+          "uID": 0,
+          "cheerUpRewardMatchList": [],
+          "eventNo": 9475,
+          "userMatchCheerUpInfo": []
+        },
+        "pointClearCnt": 0,
+        "swordContents": {
+          "11": 1,
+          "22": 1,
+          "12": 1,
+          "23": 1,
+          "13": 1,
+          "24": 1,
+          "14": 1,
+          "25": 1,
+          "15": 1,
+          "26": 1,
+          "27": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "20": 1,
+          "10": 1,
+          "21": 1
+        },
+        "shadowLandOpenYN": 1,
+        "guideTipRewardList": [],
+        "pAd": [],
+        "userNextDayMissionInfo": {
+          "missionIDInfo": [
+            {
+              "missionProgress": 0,
+              "missionID": 35064010,
+              "missionGroupID": 22004
+            }
+          ],
+          "resetTime": 1788534728
+        },
+        "remainJoinCnt": 2,
+        "shadowLandChallengeOpenYN": 1,
+        "webShopLink": "https://mffshop.netmarble.com/item/",
+        "isFirstPurchasePriceCostume": 1,
+        "applyStoryMode": 1,
+        "menuBannerGoodsID": "62378, 62435, 62416, 62780, 62790, 610003, 30038035, 30038038, 62786, 62795, 30038041, 30038046, 62791, 62801, 90150055, 62799, 50401, 90150046, 90150023",
+        "ertWinnerUserNickName": "",
+        "allianceBattleGroupID": 1,
+        "eqInfo": {
+          "isEnableEpicQuest": 1,
+          "eqList": []
+        },
+        "nslc": [
+          5,
+          14,
+          15,
+          19,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          32,
+          33,
+          35,
+          41,
+          43,
+          45,
+          63,
+          69,
+          71,
+          72,
+          73,
+          74,
+          76
+        ],
+        "remainOpenCnt": 1,
+        "dpc": [],
+        "rgl": [],
+        "ieeum": 0,
+        "currentLobbyThemeID": 18001,
+        "ertOperateInfo": {
+          "ertRoundInfo": [
+            {
+              "round": 1,
+              "calEndTime": 1786115100,
+              "cheerUpMatchList": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "battleMatchList": []
+            },
+            {
+              "round": 2,
+              "calEndTime": 1786201500,
+              "cheerUpMatchList": [
+                5,
+                6,
+                7,
+                8
+              ],
+              "battleMatchList": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "round": 3,
+              "calEndTime": 1786287900,
+              "cheerUpMatchList": [
+                9,
+                10
+              ],
+              "battleMatchList": [
+                5,
+                6,
+                7,
+                8
+              ]
+            },
+            {
+              "round": 4,
+              "calEndTime": 1786374300,
+              "cheerUpMatchList": [
+                11,
+                12
+              ],
+              "battleMatchList": [
+                9,
+                10
+              ]
+            },
+            {
+              "round": 5,
+              "calEndTime": 1786460700,
+              "cheerUpMatchList": [
+                13
+              ],
+              "battleMatchList": [
+                11,
+                12
+              ]
+            },
+            {
+              "round": 6,
+              "calEndTime": 1786547100,
+              "cheerUpMatchList": [
+                14
+              ],
+              "battleMatchList": [
+                13
+              ]
+            },
+            {
+              "round": 7,
+              "calEndTime": 1786633500,
+              "cheerUpMatchList": [],
+              "battleMatchList": [
+                14
+              ]
+            },
+            {
+              "round": 8,
+              "calEndTime": 1786719900,
+              "cheerUpMatchList": [
+                15
+              ],
+              "battleMatchList": []
+            },
+            {
+              "round": 9,
+              "calEndTime": 1786806300,
+              "cheerUpMatchList": [
+                16
+              ],
+              "battleMatchList": [
+                15
+              ]
+            },
+            {
+              "round": 10,
+              "calEndTime": 1786892700,
+              "cheerUpMatchList": [],
+              "battleMatchList": [
+                16
+              ]
+            },
+            {
+              "round": 11,
+              "calEndTime": 1786979100,
+              "cheerUpMatchList": [],
+              "battleMatchList": []
+            }
+          ],
+          "scoreEndTime": 1786028399,
+          "winnerExhibitionEndTime": 1789657199,
+          "disqualificationList": [],
+          "matchCount": 16,
+          "battleRound": 11,
+          "seasonWinnerUID": 0,
+          "eventNo": 9475,
+          "rankCalculateEndTime": 1786032000,
+          "isRankResult": 1,
+          "scoreStartTime": 1785682800,
+          "battleEndTime": 1787065199,
+          "battlePeriodDay": 11,
+          "totalUserCount": 16,
+          "readyStartTime": 1786028400,
+          "battleStartTime": 1786114800,
+          "rankLogCount": 98,
+          "eventEndTime": 1789657199,
+          "eventStartTime": 1785682800,
+          "readyEndTime": 1786114799,
+          "refreshRankTime": 1786028400,
+          "isEventForceEnded": false,
+          "winnerExhibitionStartTime": 1787065200
+        },
+        "SSail": "Q76L2M,14G7n0,Z0zXo2,Y5yXnO,X5rV08,VQ7ZkB,R1PB0z,WqQBl4,Y5yXP2,Z0zXQ5,G8MKmJ,14G7Am,Ex0QjY,B6PEWk,VQ7Zev,zX7l3Z,G8MKlL,D8QEgy,yX9k3E,A1MOV3,qZl830,r9m734,wrKg31,vZ8J30,JQNXBJ,KQLEDM",
+        "fpi": [],
+        "cbHardYN": 1,
+        "aro": {
+          "agel": 0,
+          "aggl": 4,
+          "aggroup": 1,
+          "agge": 7560,
+          "agee": 0,
+          "aggr": 11203,
+          "aglv": 4,
+          "agsp": 3
+        },
+        "peList": [],
+        "rpstep": [],
+        "guideTipPopUpList": [],
+        "userEventDiceGameInfo": {
+          "eventGroupID": 0,
+          "villainReverseChaseCount": 0,
+          "villainLocation": 0,
+          "heroTotalChaseCount": 0,
+          "heroFinishCount": 0,
+          "heroFinishPremiumRewardList": [],
+          "heroFinishRewardList": [],
+          "villainFinishCount": 0,
+          "diceBuyCount": 0,
+          "eventNo": 0,
+          "heroLocation": 0
+        },
+        "storyHiddenOpenYN": 1,
+        "cntOrder": 2,
+        "cbGoodsList": [
+          {
+            "goodsID": 90375,
+            "cbti": 2
+          },
+          {
+            "goodsID": 30521,
+            "cbti": 3
+          },
+          {
+            "goodsID": 30532,
+            "cbti": 4
+          },
+          {
+            "goodsID": 30553,
+            "cbti": 5
+          },
+          {
+            "goodsID": 30555,
+            "cbti": 6
+          },
+          {
+            "goodsID": 30557,
+            "cbti": 7
+          },
+          {
+            "goodsID": 30561,
+            "cbti": 8
+          },
+          {
+            "goodsID": 30596,
+            "cbti": 9
+          },
+          {
+            "goodsID": 30611,
+            "cbti": 10
+          },
+          {
+            "goodsID": 30618,
+            "cbti": 11
+          },
+          {
+            "goodsID": 30625,
+            "cbti": 12
+          },
+          {
+            "goodsID": 30640,
+            "cbti": 13
+          }
+        ],
+        "userCardAwakenMissionInfo": {
+          "cardIsn": 0,
+          "missionID": 0,
+          "completeMissionIDList": [],
+          "achievementID": 0
+        },
+        "goodsInPost": [],
+        "rotationGoodsList": [],
+        "readNotice": [],
+        "ctpAwakenConfigValue": 50,
+        "pll": [],
+        "popup": {
+          "npop": {
+            "image": "50401",
+            "popupID": 10,
+            "goodsID": 50401,
+            "title": 10,
+            "priority": 5001,
+            "goodsID2": 0,
+            "et": 0
+          },
+          "tagCode": []
+        },
+        "nmRT": 1790780400,
+        "isUseHackTool": 1,
+        "farmingMaxClearDifficulty": 0,
+        "cbLabel": 13,
+        "mC": 0,
+        "plnat": [],
+        "storyHiddenGroup": 1,
+        "facebookISR": 0,
+        "highestStepList": [],
+        "ctpAwakenConfirmationPoint": 0,
+        "eqGoodsList": [
+          {
+            "eqgi": 1,
+            "goodsID": 90345,
+            "goodsID_IAP": 0
+          },
+          {
+            "eqgi": 2,
+            "goodsID": 90402,
+            "goodsID_IAP": 0
+          },
+          {
+            "eqgi": 3,
+            "goodsID": 194152,
+            "goodsID_IAP": 0
+          },
+          {
+            "eqgi": 4,
+            "goodsID": 194163,
+            "goodsID_IAP": 58283
+          },
+          {
+            "eqgi": 5,
+            "goodsID": 194177,
+            "goodsID_IAP": 194178
+          },
+          {
+            "eqgi": 9,
+            "goodsID": 194189,
+            "goodsID_IAP": 194190
+          },
+          {
+            "eqgi": 11,
+            "goodsID": 194191,
+            "goodsID_IAP": 194192
+          },
+          {
+            "eqgi": 13,
+            "goodsID": 194193,
+            "goodsID_IAP": 194194
+          },
+          {
+            "eqgi": 14,
+            "goodsID": 194204,
+            "goodsID_IAP": 194205
+          }
+        ],
+        "dailyPointReward": 0,
+        "probGoodsList": "57381,90150010,90150008,161016,90150023,90150024,90150025,390031",
+        "mL": 1,
+        "warZoneOpenYN": 1
+      }
+    },
+    "GetVersion": {
+      "err": 0,
+      "now": 0,
+      "desc": {
+        "ver": null,
+        "nslc": [
+          5,
+          14,
+          15,
+          19,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          32,
+          33,
+          35,
+          41,
+          43,
+          45,
+          63,
+          69,
+          71,
+          72,
+          73,
+          74,
+          76
+        ]
+      }
+    }
+  }
+}

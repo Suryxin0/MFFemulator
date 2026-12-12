@@ -1,0 +1,219 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text;
+using MFFemulator.Game.Accounts;
+using MFFemulator.Infrastructure.Accounts;
+using MFFemulator.Infrastructure.Persistence;
+using MFFemulator.Server.Protocol;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace MFFemulator.Tests;
+
+public sealed class GameProtocolWebTests
+{
+    private readonly MffPacketCodec codec = new();
+
+    [Fact]
+    public async Task StartupBindsIndependentPersistedSessionsAndResetInvalidatesOnlyTarget()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-protocol-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            GameSession aSession;
+            GameSession bSession;
+            long a;
+            long b;
+            await using (var server = new TestServer(directory))
+            {
+                using var client = server.CreateClient();
+                using var version = await client.PostAsync("/NM/GetVersion?cKey=1",
+                    new FormUrlEncodedContent(new Dictionary<string, string>
+                    {
+                        ["platform"] = "0", ["ver"] = "12.4.1"
+                    }));
+                Assert.Equal(HttpStatusCode.OK, version.StatusCode);
+                using var versionJson = JsonDocument.Parse(codec.ReadResponse(
+                    await version.Content.ReadAsByteArrayAsync(), null, true));
+                Assert.Equal(0, versionJson.RootElement.GetProperty("err").GetInt32());
+                Assert.Equal(JsonValueKind.Null, versionJson.RootElement.GetProperty("desc").GetProperty("ver").ValueKind);
+                using var unavailable = await client.PostAsync("/NM/PreLogin", new StringContent(""));
+                Assert.Equal(HttpStatusCode.ServiceUnavailable, unavailable.StatusCode);
+                var administration = server.Services.GetRequiredService<IAccountAdministration>();
+                a = await administration.CreateAsync("A");
+                aSession = await LoginAsync(client);
+                Assert.Equal(a, aSession.Binding.AccountId);
+                await AssertLoginStateAsync(client, aSession, 340, 0);
+                b = await administration.CreateAsync("B");
+                await administration.SelectAsync(b);
+                bSession = await LoginAsync(client);
+                Assert.Equal(b, bSession.Binding.AccountId);
+                await AssertLoginStateAsync(client, bSession, 340, 0);
+                var contexts = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
+                await using (var db = await contexts.CreateDbContextAsync())
+                {
+                    (await db.Balances.SingleAsync(x => x.AccountId == a && x.Resource == "ge")).Amount = 27;
+                    (await db.Balances.SingleAsync(x => x.AccountId == a && x.Resource == "gcoin")).Amount = 1234;
+                    // Exercise accounts created by the earlier partial-template build.
+                    await db.Progress.Where(x => x.AccountId == a
+                        && (x.Name == "accountInfo" || x.Name == "ugi" || x.Name == "cardContents"))
+                        .ExecuteDeleteAsync();
+                    await db.SaveChangesAsync();
+                }
+                await AssertLoginStateAsync(client, aSession, 27, 1234);
+                await AssertLoginStateAsync(client, bSession, 340, 0);
+                Assert.NotEqual(aSession.Binding.Token, bSession.Binding.Token);
+                Assert.NotEqual(aSession.PacketKey, bSession.PacketKey);
+                var bindings = server.Services.GetRequiredService<AccountAdministration>();
+                Assert.Equal(a, (await bindings.ResolveGameSessionAsync(aSession.Binding.Token))!.Binding.AccountId);
+                Assert.Equal(b, (await bindings.ResolveGameSessionAsync(bSession.Binding.Token))!.Binding.AccountId);
+                await AssertHeartbeatAsync(client, aSession);
+                await AssertHeartbeatAsync(client, bSession);
+                using var check = await SendPacketAsync(client, codec.WriteRequest("CheckAccount?lang=zh_cn", null, ""));
+                Assert.Equal(HttpStatusCode.OK, check.StatusCode);
+                using var checkJson = JsonDocument.Parse(codec.ReadResponse(await check.Content.ReadAsByteArrayAsync(), null, false));
+                Assert.True(checkJson.RootElement.GetProperty("desc").GetProperty("existAccount").GetBoolean());
+                using var unknown = await SendPacketAsync(client, codec.WriteRequest("NotImplementedYet?", aSession.PacketKey, aSession.Binding.Token));
+                Assert.Equal(HttpStatusCode.NotImplemented, unknown.StatusCode);
+                using var malformed = await SendPacketAsync(client, new byte[48]);
+                Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+            }
+
+            await using (var restarted = new TestServer(directory))
+            {
+                using var client = restarted.CreateClient();
+                var administration = restarted.Services.GetRequiredService<IAccountAdministration>();
+                Assert.True(Assert.Single(await administration.ListAsync(), x => x.Id == b).IsSelected);
+                Assert.Equal(b, (await LoginAsync(client)).Binding.AccountId);
+                await AssertHeartbeatAsync(client, aSession);
+                await AssertHeartbeatAsync(client, bSession);
+                await AssertLoginStateAsync(client, aSession, 27, 1234);
+                await AssertLoginStateAsync(client, bSession, 340, 0);
+                await administration.ResetAsync(a);
+                using var stale = await SendPacketAsync(client, codec.WriteRequest("IamAlive?", aSession.PacketKey, aSession.Binding.Token));
+                Assert.Equal(HttpStatusCode.Unauthorized, stale.StatusCode);
+                await AssertHeartbeatAsync(client, bSession);
+                await administration.SelectAsync(a);
+                var fresh = await LoginAsync(client);
+                Assert.Equal(a, fresh.Binding.AccountId);
+                Assert.NotEqual(aSession.Binding.Token, fresh.Binding.Token);
+                await AssertHeartbeatAsync(client, fresh);
+                await AssertLoginStateAsync(client, fresh, 340, 0);
+                await AssertLoginStateAsync(client, bSession, 340, 0);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task MigrationPreservesExistingInternalSessionsAndAccounts()
+    {
+        var options = new DbContextOptionsBuilder<GameDbContext>()
+            .UseSqlite("Data Source=:memory:").Options;
+        await using var db = new GameDbContext(options);
+        await db.Database.OpenConnectionAsync();
+        var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
+        await migrator.MigrateAsync("20261212075219_InitialAccounts");
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO Accounts (Id, Label, TemplateId, CreatedAt, UpdatedAt, Generation)
+            VALUES (1, 'existing', 'reference', 1, 1, 0);
+            INSERT INTO Sessions (Token, AccountId, Generation, CreatedAt)
+            VALUES ('existing-internal-token', 1, 0, 1);
+            """);
+        await db.Database.MigrateAsync();
+        Assert.Equal("existing", (await db.Accounts.SingleAsync()).Label);
+        var session = await db.Sessions.SingleAsync();
+        Assert.Equal("existing-internal-token", session.Token);
+        Assert.Equal("", session.PacketKey);
+    }
+
+    private async Task<GameSession> LoginAsync(HttpClient client)
+    {
+        using var response = await client.PostAsync("/NM/PreLogin", new StringContent(""));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(codec.ReadResponse(await response.Content.ReadAsByteArrayAsync(), null, false));
+        Assert.Equal(0, json.RootElement.GetProperty("err").GetInt32());
+        Assert.InRange(json.RootElement.GetProperty("now").GetInt64(),
+            DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeSeconds(), DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeSeconds());
+        var desc = json.RootElement.GetProperty("desc");
+        var session = desc.GetProperty("sessID").GetString()!;
+        var clientId = desc.GetProperty("cID").GetString()!;
+        Assert.Equal(30, session.Length);
+        Assert.Equal(40, clientId.Length);
+        Assert.Empty(desc.GetProperty("notice").EnumerateArray());
+        return new GameSession(
+            new AccountSession(session[..^8], desc.GetProperty("uID").GetInt64(), 0),
+            session[^8..] + clientId[^8..], clientId[..^8],
+            desc.GetProperty("apkToken").GetString()!, desc.GetProperty("tek").GetString()!);
+    }
+
+    private async Task AssertHeartbeatAsync(HttpClient client, GameSession session)
+    {
+        using var response = await SendPacketAsync(client,
+            codec.WriteRequest($"IamAlive?uID={session.Binding.AccountId}", session.PacketKey, session.Binding.Token));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(codec.ReadResponse(
+            await response.Content.ReadAsByteArrayAsync(), session.PacketKey, false));
+        Assert.Equal("1", json.RootElement.GetProperty("desc").GetString());
+    }
+
+    private async Task AssertLoginStateAsync(HttpClient client, GameSession session, long energy, long coin)
+    {
+        using var login = await SendPacketAsync(client,
+            codec.WriteRequest("Login?uID=999999999", session.PacketKey, session.Binding.Token));
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        using var json = JsonDocument.Parse(codec.ReadResponse(
+            await login.Content.ReadAsByteArrayAsync(), session.PacketKey, true));
+        var desc = json.RootElement.GetProperty("desc");
+        var profile = desc.GetProperty("accountInfo");
+        Assert.Equal($"Agent{session.Binding.AccountId}", Encoding.UTF8.GetString(
+            Convert.FromBase64String(profile.GetProperty("nick").GetString()!)));
+        Assert.Equal(energy, profile.GetProperty("e").GetInt64());
+        Assert.Equal(coin, profile.GetProperty("coin").GetInt64());
+        Assert.Equal(energy, desc.GetProperty("ugi").GetProperty("ge").GetInt64());
+        Assert.Equal(coin, desc.GetProperty("ugi").GetProperty("gcoin").GetInt64());
+        Assert.True(profile.GetProperty("regTime").GetInt64() > 1797000000);
+        Assert.True(profile.GetProperty("eCTime").GetInt64() > 1797000000);
+        Assert.Equal(6, desc.GetProperty("heroList").GetArrayLength());
+        Assert.Equal(3, desc.GetProperty("inventory").GetArrayLength());
+        Assert.Equal(15, profile.GetProperty("heroID").GetArrayLength());
+        Assert.Equal(2, desc.GetProperty("introTutorialSkip").GetInt32());
+        Assert.Equal(0, desc.GetProperty("unreadMailCount").GetInt32());
+
+        using var login2 = await SendPacketAsync(client,
+            codec.WriteRequest("Login2?", session.PacketKey, session.Binding.Token));
+        Assert.Equal(HttpStatusCode.OK, login2.StatusCode);
+        using var json2 = JsonDocument.Parse(codec.ReadResponse(
+            await login2.Content.ReadAsByteArrayAsync(), session.PacketKey, true));
+        var desc2 = json2.RootElement.GetProperty("desc");
+        Assert.Equal(desc.GetProperty("ugi").GetRawText(), desc2.GetProperty("ugi").GetRawText());
+        Assert.Equal(JsonValueKind.Object, desc2.GetProperty("cardContents").ValueKind);
+        Assert.Equal("", desc2.GetProperty("forumCharacterID").GetString());
+        Assert.Equal("", desc2.GetProperty("ertWinnerUserNickName").GetString());
+        Assert.Empty(desc2.GetProperty("itemInPost").EnumerateArray());
+    }
+
+    private static async Task<HttpResponseMessage> SendPacketAsync(HttpClient client, byte[] packet)
+    {
+        using var form = new MultipartFormDataContent();
+        using var content = new ByteArrayContent(packet);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        // Unity can send this part without a filename. Exercise that normal entry point.
+        form.Add(content, "bin");
+        return await client.PostAsync("/NM/FF", form);
+    }
+
+    private sealed class TestServer(string directory) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseSetting("MFF:DataDirectory", directory);
+    }
+}
