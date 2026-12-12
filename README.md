@@ -64,6 +64,8 @@ dotnet run --project src/MFFemulator.Server -- --MFF:DataDirectory=F:/Codex/MFFe
 
 业务按功能目录扩展，遵循已确认方案中的事务与证据要求。玩法准入条件需记录对应客户端资料、观测行为或明确的自定义配置。
 
+用户要求禁止擅自添加客户端不存在的限制和游戏原本不存在的弹窗报错，包括旧服务端中的各种 `invalid xxx`。如需添加，必须事先询问用户并取得明确同意。开发约定见 [AGENTS.md](AGENTS.md)。
+
 数据库模型修改后，在仓库根目录生成并核对迁移。
 
 ```powershell
