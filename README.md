@@ -6,9 +6,11 @@
 
 账号管理已实现建号、管理备注、下次登录账号选择、重置前完整数据库备份、事务回滚、账号隔离和持久化游戏会话。管理网页已经通过实际浏览器检查。
 
-协议入口已实现 GetVersion、PreLogin、CheckAccount、IamAlive、Login 和 Login2。登录响应从 SQLite 中的账号余额、角色、背包和进度生成。15 项自动测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的登录投影、重置失效和备份恢复。
+协议入口已覆盖 GetVersion、PreLogin、CheckAccount、IamAlive、Login、Login2，以及 SyncData、RenewData、AttendanceInfo、ViewEnhancedHeroRank、GetAchievementList、ChangeNMSCommonLog。账号余额、角色、背包和已归属进度从 SQLite 投影。16 项自动测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的投影、重置失效和备份恢复。
 
-12.4.1 游戏客户端进入主页及第一条可玩流程尚待验收。SyncData、AttendanceInfo、ChangeNMSCommonLog、剧情和成长仍待实现。当前新号模板沿用 12.2.0 教程后资料，未知运营和日历字段保留旧版兼容值，需核对当前版本。账号昵称暂用 `Agent{账号ID}`，公告、邮箱提示和已确认社交身份使用空状态。
+12.4.1 客户端已通过本地服务进入可操作主页、队伍和钢铁侠详情。普通剧情、结算、基础成长、背包页面及实机多账号切换仍待完成验收。当前新号模板沿用 12.2.0 教程后资料，未知运营和日历字段保留旧版兼容值，需核对当前版本。账号昵称暂用 `Agent{账号ID}`，公告、邮箱提示和已确认社交身份使用空状态。签到只返回兼容状态，任务列表尚有旧版基线。
+
+启动使用 12.4.0 资源清单，1,029 条记录的名称、大小及 MD5 均与本地 12.4.1 游戏资源匹配。直接请求 `ver=12.4.1` 得到空清单，会触发标题页 `JSON_00000002`。未实现操作通过 HTTP 200 返回加密游戏错误 `err=1`，供客户端进入错误回调。
 
 完整目标见 [重建方案](docs/rebuild-plan.md)，资料来源与缺口见 [证据索引](research/evidence-inventory.md)，协议适配依据见 [协议规格](research/protocol.spec.yaml)。
 
@@ -74,11 +76,29 @@ dotnet test
 
 ```powershell
 python tools/extract_starter_template.py --source F:/Codex/openmff/work/decoded_private/local_guest_state.json --output content/12.4.1/starter-template.json
-python tools/extract_startup_responses.py --source F:/Codex/openmff/work/decoded_private/local_guest_state.json --version-response tests/MFFemulator.Tests/Fixtures/official-get-version.json --output content/12.4.1/startup-responses.json
+python tools/extract_startup_responses.py --source F:/Codex/openmff/work/decoded_private/local_guest_state.json --version-response tests/MFFemulator.Tests/Fixtures/official-get-version-manifest.json --achievement-response F:/Codex/openmff/work/decoded_private/20260915_120942_20260913_zombiepve/decoded/20260915_120942_20260913_zombiepve_012.json --output content/12.4.1/startup-responses.json
 ```
 
 `gamefiles/`、`research/private/`、运行数据库、构建产物和本地计划文件均已列入 Git 忽略规则。
 
 ## 暂停与接续
 
-本轮于 2026-12-12 按用户要求暂停。接续时先核对启动链剩余三个操作的数据归属，避免旧响应覆盖数据库余额，再确定当前客户端寻址和本地接入路径，完成真实主页验收。之后推进普通剧情结算和基础强化。完整待验证事项见证据索引。
+本轮于 2026-12-12 按用户要求暂停，开发服务已停止。MuMu 中的本地接入配置及测试数据库保留。接续启动服务后核对 ADB reverse，再进行实机账号 A/B 切换、重登和重启检查，随后推进 GetStoryInfo、StartStory、FinishStory 及有证据支持的基础成长。完整待验证事项见证据索引。
+
+## 本机客户端接入记录
+
+本次使用 MuMu 设备 `127.0.0.1:16384`。游戏目录 `/sdcard/Android/data/com.netmarble.mherosgb/files/server_info.txt` 原先缺失，现新增的配置将 `websvr`、`websvr_ssl` 指向 `http://127.0.0.1:18080/NM/`。其余配置沿用 12.2.0 兼容基线。本机配置副本、源哈希及应用哈希保存在忽略目录 `research/private/12.4.1/local-connection.json`，配置内容副本为同目录的 `server_info.txt`。
+
+服务监听 5080，连接转发命令如下。模拟器或 ADB 重启后需重新核对。
+
+```powershell
+& F:/Software/MuMuPlayer/nx_main/adb.exe -s 127.0.0.1:16384 reverse tcp:18080 tcp:5080
+& F:/Software/MuMuPlayer/nx_main/adb.exe -s 127.0.0.1:16384 reverse --list
+```
+
+恢复原接入状态时，先退出游戏，确认该文件仍为本次记录的版本，再删除这一个新增文件并移除对应转发。
+
+```powershell
+& F:/Software/MuMuPlayer/nx_main/adb.exe -s 127.0.0.1:16384 shell rm /sdcard/Android/data/com.netmarble.mherosgb/files/server_info.txt
+& F:/Software/MuMuPlayer/nx_main/adb.exe -s 127.0.0.1:16384 reverse --remove tcp:18080
+```

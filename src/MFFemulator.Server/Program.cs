@@ -29,7 +29,7 @@ builder.Services.AddRazorPages();
 builder.Services.AddSingleton<MffPacketCodec>();
 builder.Services.AddSingleton(new StartupResponses(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "startup-responses.json")));
-builder.Services.AddSingleton<LoginResponses>();
+builder.Services.AddSingleton<AccountResponses>();
 
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
@@ -47,6 +47,17 @@ await using (var scope = app.Services.CreateAsyncScope())
 }
 
 app.UseExceptionHandler("/Error");
+app.Use(async (context, next) =>
+{
+    var started = System.Diagnostics.Stopwatch.GetTimestamp();
+    await next(context);
+    if (context.Request.Path.StartsWithSegments("/NM"))
+    {
+        app.Logger.LogInformation("Game HTTP {Method} {Path} returned {StatusCode} in {ElapsedMs:F1} ms",
+            context.Request.Method, context.Request.Path, context.Response.StatusCode,
+            System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+    }
+});
 app.UseStaticFiles();
 app.MapRazorPages();
 app.MapGameEndpoints();

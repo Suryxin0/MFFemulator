@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using MFFemulator.Infrastructure.Accounts;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
@@ -36,7 +37,7 @@ public static class GameEndpoints
 
     private static async Task<IResult> DispatchAsync(
         HttpRequest request, AccountAdministration accounts, StartupResponses responses,
-        MffPacketCodec codec, LoginResponses loginResponses, TimeProvider clock,
+        MffPacketCodec codec, AccountResponses accountResponses, TimeProvider clock,
         ILoggerFactory loggers, CancellationToken cancellationToken)
     {
         try
@@ -55,12 +56,16 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
-                case "Login" or "Login2" when session is not null:
+                case "Login" or "Login2" or "SyncData" or "RenewData" or "AttendanceInfo" or "ViewEnhancedHeroRank" or "GetAchievementList" when session is not null:
                     var account = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (account is null) return Results.StatusCode(401);
-                    var login = loginResponses.Project(decoded.Operation, account, now);
-                    return Results.Bytes(codec.WriteResponse(login.ToJsonString(), session.PacketKey, true),
+                    var login = accountResponses.Project(decoded.Operation, account, now);
+                    return Results.Bytes(codec.WriteResponse(login.ToJsonString(), session.PacketKey,
+                        decoded.Operation is "Login" or "Login2"),
                         "application/octet-stream");
+                case "ChangeNMSCommonLog" when session is not null:
+                    return Results.Bytes(codec.WriteResponse(responses.Copy(decoded.Operation, now).ToJsonString(),
+                        session.PacketKey, false), "application/octet-stream");
                 case "CheckAccount":
                     return Results.Bytes(codec.WriteResponse(responses.CheckAccount(now).ToJsonString(), null, false),
                         "application/octet-stream");
@@ -68,7 +73,16 @@ public static class GameEndpoints
                     return Results.Bytes(codec.WriteResponse(responses.IamAlive(now).ToJsonString(), session.PacketKey, false),
                         "application/octet-stream");
                 default:
-                    return Results.StatusCode(501);
+                    // The client distinguishes game errors from HTTP transport failures.
+                    // Keep unsupported operations explicit through its normal error callback.
+                    var unsupported = new JsonObject
+                    {
+                        ["err"] = 1,
+                        ["now"] = now,
+                        ["desc"] = "unsupported local operation"
+                    };
+                    return Results.Bytes(codec.WriteResponse(unsupported.ToJsonString(), session?.PacketKey, false),
+                        "application/octet-stream");
             }
         }
         catch (Exception error) when (error is InvalidDataException or CryptographicException

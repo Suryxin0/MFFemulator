@@ -32,9 +32,7 @@ public sealed class StartupResponses
 
     public JsonObject IamAlive(long now) => Copy("IamAlive", now);
 
-    public JsonObject Login(string operation, long now) => Copy(operation, now);
-
-    private JsonObject Copy(string operation, long now)
+    public JsonObject Copy(string operation, long now)
     {
         var response = templates[operation]!.DeepClone().AsObject();
         response["now"] = now;

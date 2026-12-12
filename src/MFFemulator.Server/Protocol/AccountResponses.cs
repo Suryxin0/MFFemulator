@@ -4,16 +4,40 @@ using MFFemulator.Game.Accounts;
 
 namespace MFFemulator.Server.Protocol;
 
-public sealed class LoginResponses(StartupResponses responses)
+public sealed class AccountResponses(StartupResponses responses)
 {
     public JsonObject Project(string operation, Account account, long now)
     {
-        var response = responses.Login(operation, now);
+        var response = responses.Copy(operation == "RenewData" ? "SyncData" : operation, now);
         var desc = response["desc"]!.AsObject();
         var progress = account.Progress.ToDictionary(x => x.Name, x => x.ValueJson, StringComparer.Ordinal);
         var ugi = JsonNode.Parse(progress["ugi"])!.AsObject();
         foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
-        desc["ugi"] = ugi;
+        if (operation is not ("SyncData" or "RenewData")) desc["ugi"] = ugi;
+
+        if (operation is "SyncData" or "RenewData")
+        {
+            desc["inventory"] = ProjectInventory(account);
+            return response;
+        }
+
+        if (operation is "AttendanceInfo" or "ViewEnhancedHeroRank") return response;
+
+        if (operation == "GetAchievementList")
+        {
+            var profileState = JsonNode.Parse(progress["accountInfo"])!.AsObject();
+            desc["energy"] = ugi["ge"]!.DeepClone();
+            desc["maxEnergy"] = ugi["gmaxE"]!.DeepClone();
+            desc["energyChargeTime"] = ugi["geCTime"]!.DeepClone();
+            desc["coin"] = ugi["gcoin"]!.DeepClone();
+            desc["shieldLevel"] = profileState["sLv"]!.DeepClone();
+            desc["shieldExp"] = profileState["sExp"]!.DeepClone();
+            foreach (var field in new[] { "chaoticStone", "friendshipPoint", "arenaTrophy" })
+            {
+                desc[field] = profileState[field]!.DeepClone();
+            }
+            return response;
+        }
 
         if (operation == "Login2")
         {
@@ -39,7 +63,16 @@ public sealed class LoginResponses(StartupResponses responses)
             value["exp"] = character.Experience;
             return (JsonNode)value;
         }).ToArray());
-        desc["inventory"] = new JsonArray(account.Items.OrderBy(x => x.InstanceId).Select(item =>
+        desc["inventory"] = ProjectInventory(account);
+        foreach (var field in new[] { "tutorials", "introTutorialSkip", "afterTutorialBranch", "maxis", "stagePlayInfo" })
+        {
+            desc[field] = JsonNode.Parse(progress[field]);
+        }
+        return response;
+    }
+
+    private static JsonArray ProjectInventory(Account account) =>
+        new(account.Items.OrderBy(x => x.InstanceId).Select(item =>
         {
             var value = JsonNode.Parse(item.DetailsJson)!.AsObject();
             value["isn"] = item.InstanceId;
@@ -48,10 +81,4 @@ public sealed class LoginResponses(StartupResponses responses)
             value["qty"] = item.Quantity;
             return (JsonNode)value;
         }).ToArray());
-        foreach (var field in new[] { "tutorials", "introTutorialSkip", "afterTutorialBranch", "maxis", "stagePlayInfo" })
-        {
-            desc[field] = JsonNode.Parse(progress[field]);
-        }
-        return response;
-    }
 }

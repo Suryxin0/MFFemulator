@@ -2,7 +2,7 @@ meta:
   project: MFFemulator
   target_client_version: 12.4.1
   updated: '2026-12-12'
-  status: login_projection_implemented_http_verified_client_pending
+  status: home_roster_hero_details_client_verified_gameplay_pending
   evidence_index: evidence-inventory.md
 
 project:
@@ -22,7 +22,7 @@ legacy_transport:
   response_plaintext: utf8_json
   evidence: [E01]
   confidence: legacy_implementation
-  target_compatibility: framing_confirmed_by_E09_client_acceptance_pending
+  target_compatibility: local_startup_verified_E12
 
 legacy_frame:
   request: encrypted_header_followed_by_encrypted_body
@@ -40,7 +40,7 @@ legacy_frame:
   response_compression: operation_dependent_plain_or_snappy
   server_info: separate_base64_aes_cbc_envelope
   evidence: [E01]
-  target_compatibility: framing_confirmed_by_E09_client_acceptance_pending
+  target_compatibility: local_startup_verified_E12
 
 current_client_entries:
   evidence: [E06]
@@ -60,8 +60,8 @@ current_client_entries:
 
 current_transport:
   version: 12.4.1
-  evidence: [E09, E10]
-  confidence: confirmed_by_static_analysis
+  evidence: [E09, E10, E12]
+  confidence: confirmed_by_static_analysis_and_local_startup
   game_path: /NM/FF
   binary_part_name: bin
   framing: legacy_frame_layout_confirmed
@@ -73,7 +73,7 @@ current_transport:
     packet_first: other_operations
   bootstrap_material: current_java_getAesKey_matches_legacy_half_repeated_twice
   notes:
-    - PostSSL uses the common completion path. CryptUtil.Decompress falls back to original UTF8 bytes after a Snappy exception. Plain AES-wrapped responses are statically supported; full client startup remains unverified.
+    - PostSSL uses the common completion path. CryptUtil.Decompress falls back to original UTF8 bytes after a Snappy exception. Plain AES-wrapped refresh responses and Snappy login responses were accepted during local startup (E12).
     - Raw Snappy blocks are distinct from framed Snappy streams.
 
 current_prelogin:
@@ -88,7 +88,7 @@ current_prelogin:
   session_binding: selected_account_at_PreLogin
   implemented_operations: [PreLogin, CheckAccount, IamAlive, Login, Login2]
   response_shapes_source_version: 12.2.0
-  client_acceptance: pending
+  client_acceptance: home_roster_and_hero_details_verified_E12
 
 local_account_contract:
   source: confirmed_rebuild_plan
@@ -122,18 +122,33 @@ local_login_projection:
   cleared_legacy_fields: [notices, mail_hints, known_social_identities, forum_identity]
   remaining_modules: legacy_12.2.0_compatibility_baseline
   calendar: known_profile_resource_anchors_initialized_other_calendar_values_pending
-  http_error_choices: {malformed: 400, unknown_session: 401, unimplemented: 501, no_selected_account: 503}
-  client_acceptance: pending
+  http_error_choices: {malformed: 400, unknown_session: 401, unimplemented: 200_with_encrypted_err_1, no_selected_account: 503}
+  client_acceptance: home_roster_and_hero_details_verified_E12
+
+startup_refresh:
+  evidence: [E03, E09]
+  operations: [SyncData, RenewData, AttendanceInfo, ChangeNMSCommonLog, ViewEnhancedHeroRank, GetAchievementList]
+  source_response_version: 12.2.0
+  response_encoding: packet_key_aes_cbc_plain_json
+  resource_owner: database_ugi_projected_for_every_response_containing_ugi
+  sync_inventory: projected_from_database_following_legacy_refresh_behavior
+  captured_social_and_mail_hints: cleared_using_same_login_transformations
+  unknown_modules: version_scoped_legacy_baseline_with_startup_acceptance_only
+  achievement_shape_evidence: E14
+  achievement_resources: database_ugi_and_accountInfo
+  achievement_values: guest_Login_baseline_with_task_mutation_semantics_pending
+  renew_data: SyncData_shape_with_database_inventory_following_legacy_refresh
+  note: AttendanceInfo currently returns captured attendance state without claiming rewards or advancing the day.
 
 unresolved:
   - id: login_transport
-    need: Verify complete startup with the real client, including addressing and SyncData/AttendanceInfo/ChangeNMSCommonLog. HTTP error choices are local implementation decisions pending client verification.
+    need: Extend accepted local startup to remaining modules. Unsupported operations use game err=1 after HTTP 501 caused a client transport error.
     affects: current_version_adapter
   - id: login_identity
-    need: Runtime verification of the statically established identity/session and PreLogin key lifecycle.
+    need: Complete real client A/B switching and service restart checks. Startup key derivation is accepted by the current client.
     affects: account_login_and_switching
   - id: login_projection
-    need: Verify implemented Login/Login2 projection with the current client and replace remaining legacy module/calendar baselines as evidence becomes available.
+    need: Verify inventory page and replace remaining legacy module/calendar baselines. Home, roster and hero details are accepted.
     affects: home_and_roster
   - id: starter_state
     need: Verify 12.4.1 post-tutorial ownership, progress, rewards and time initialization.
@@ -146,11 +161,44 @@ unresolved:
     affects: first_playable_acceptance
 
 verification:
-  automated_tests: 15_passed
+  automated_tests: 16_passed
+  release_build: passed_zero_warnings_zero_errors
+  dependency_audit: no_known_vulnerable_packages
   encrypted_http_login_projection: verified
   independent_official_get_version_fixture: verified
   account_projection_after_restart: verified
   database_migration: verified
   management_browser: verified
-  current_client_login: pending
+  current_client_login: home_roster_and_hero_details_verified_E12
+  current_client_account_switch_restart: pending
+  current_client_inventory_page: pending
   playable_flow: pending
+
+current_asset_manifest:
+  evidence: [E09, E12, E13]
+  client_package_version: 12.4.1
+  resource_request_version: 12.4.0
+  request_body: platform=0&ver=12.4.0
+  encrypted_bytes: 94336
+  response_sha256: 079dac38b671cfdd4cc764f67a29dc9f96a4b7738c0dac2a150299adc55e43e2
+  fixture: ../tests/MFFemulator.Tests/Fixtures/official-get-version-manifest.json
+  entries: 1029
+  local_bundle_check: all_names_sizes_and_md5_match
+  empty_manifest_result: PATCHLIST_ZERO_2_JSON_00000002
+  extraction_requirement: nonempty_manifest
+
+local_client_connection:
+  evidence: [E12]
+  device: 127.0.0.1:16384
+  server_info_path: /sdcard/Android/data/com.netmarble.mherosgb/files/server_info.txt
+  original_server_info: absent
+  local_websvr: http://127.0.0.1:18080/NM/
+  adb_reverse: tcp:18080_to_tcp:5080
+  configuration_baseline: legacy_12.2.0
+  restoration: remove_added_server_info_and_corresponding_reverse
+
+unsupported_operations:
+  response: http_200_packet_key_aes_plain_json_err_1
+  observed: [GetEventGrowthSupportInfo, CheckSpecificAchievement, GetChatLoginHash, GetEventHeroBattleRankingReward, GetNotice]
+  client_effect: normal_failure_callback_allows_startup
+  feature_status: unimplemented

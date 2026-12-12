@@ -7,11 +7,13 @@ public sealed class PacketCodecTests
 {
     private readonly MffPacketCodec codec = new();
 
-    [Fact]
-    public void DecodesOfficial1241VersionResponse()
+    [Theory]
+    [InlineData("official-get-version.json")]
+    [InlineData("official-get-version-manifest.json")]
+    public void DecodesOfficial1241VersionResponse(string fixtureName)
     {
         using var fixture = JsonDocument.Parse(File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory, "Fixtures", "official-get-version.json")));
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", fixtureName)));
         var response = codec.ReadResponse(Convert.FromHexString(
             fixture.RootElement.GetProperty("responseHex").GetString()!), null, true);
         Assert.Equal(fixture.RootElement.GetProperty("responseJson").GetString(), response);

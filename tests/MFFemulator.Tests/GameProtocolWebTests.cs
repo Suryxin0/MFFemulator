@@ -41,7 +41,9 @@ public sealed class GameProtocolWebTests
                 using var versionJson = JsonDocument.Parse(codec.ReadResponse(
                     await version.Content.ReadAsByteArrayAsync(), null, true));
                 Assert.Equal(0, versionJson.RootElement.GetProperty("err").GetInt32());
-                Assert.Equal(JsonValueKind.Null, versionJson.RootElement.GetProperty("desc").GetProperty("ver").ValueKind);
+                var manifest = versionJson.RootElement.GetProperty("desc").GetProperty("ver");
+                Assert.Equal(1029, manifest.GetArrayLength());
+                Assert.Equal("_common", manifest[0].GetProperty("file").GetString());
                 using var unavailable = await client.PostAsync("/NM/PreLogin", new StringContent(""));
                 Assert.Equal(HttpStatusCode.ServiceUnavailable, unavailable.StatusCode);
                 var administration = server.Services.GetRequiredService<IAccountAdministration>();
@@ -79,7 +81,11 @@ public sealed class GameProtocolWebTests
                 using var checkJson = JsonDocument.Parse(codec.ReadResponse(await check.Content.ReadAsByteArrayAsync(), null, false));
                 Assert.True(checkJson.RootElement.GetProperty("desc").GetProperty("existAccount").GetBoolean());
                 using var unknown = await SendPacketAsync(client, codec.WriteRequest("NotImplementedYet?", aSession.PacketKey, aSession.Binding.Token));
-                Assert.Equal(HttpStatusCode.NotImplemented, unknown.StatusCode);
+                Assert.Equal(HttpStatusCode.OK, unknown.StatusCode);
+                using var unsupported = JsonDocument.Parse(codec.ReadResponse(
+                    await unknown.Content.ReadAsByteArrayAsync(), aSession.PacketKey, false));
+                Assert.Equal(1, unsupported.RootElement.GetProperty("err").GetInt32());
+                Assert.Equal("unsupported local operation", unsupported.RootElement.GetProperty("desc").GetString());
                 using var malformed = await SendPacketAsync(client, new byte[48]);
                 Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
             }
@@ -200,6 +206,33 @@ public sealed class GameProtocolWebTests
         Assert.Equal("", desc2.GetProperty("forumCharacterID").GetString());
         Assert.Equal("", desc2.GetProperty("ertWinnerUserNickName").GetString());
         Assert.Empty(desc2.GetProperty("itemInPost").EnumerateArray());
+
+        foreach (var operation in new[] { "AttendanceInfo", "ViewEnhancedHeroRank", "SyncData", "RenewData", "GetAchievementList", "ChangeNMSCommonLog" })
+        {
+            using var refresh = await SendPacketAsync(client,
+                codec.WriteRequest($"{operation}?uID=999999999", session.PacketKey, session.Binding.Token));
+            Assert.Equal(HttpStatusCode.OK, refresh.StatusCode);
+            using var refreshJson = JsonDocument.Parse(codec.ReadResponse(
+                await refresh.Content.ReadAsByteArrayAsync(), session.PacketKey, false));
+            var refreshDesc = refreshJson.RootElement.GetProperty("desc");
+            if (operation == "ChangeNMSCommonLog")
+            {
+                Assert.Equal("1", refreshDesc.GetString());
+                continue;
+            }
+            if (operation is "SyncData" or "RenewData")
+            {
+                Assert.Equal(desc.GetProperty("inventory").GetRawText(), refreshDesc.GetProperty("inventory").GetRawText());
+                continue;
+            }
+            Assert.Equal(desc.GetProperty("ugi").GetRawText(), refreshDesc.GetProperty("ugi").GetRawText());
+            if (operation == "GetAchievementList")
+            {
+                Assert.Equal(energy, refreshDesc.GetProperty("energy").GetInt64());
+                Assert.Equal(coin, refreshDesc.GetProperty("coin").GetInt64());
+            }
+            if (operation == "AttendanceInfo") Assert.Equal(0, refreshDesc.GetProperty("unreadMailCount").GetInt32());
+        }
     }
 
     private static async Task<HttpResponseMessage> SendPacketAsync(HttpClient client, byte[] packet)

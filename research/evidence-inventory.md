@@ -17,6 +17,9 @@
 | E09 | `research/private/12.4.1/login-bounded-assembly.txt` | 当前 ARM64 方法区间核对，确认封装、会话派生、密钥选择、Snappy/纯 JSON 回退与登录读取入口 |
 | E10 | `research/private/12.4.1/java-bootstrap-evidence.txt` | 当前 DEX 的 getAesKey 指令与旧版启动材料一致 |
 | E11 | `tests/MFFemulator.Tests/Fixtures/official-get-version.json` | 12.4.1 公共 GetVersion 无账号请求的真实响应，独立于本地编码器的解码验证依据 |
+| E12 | `research/private/12.4.1/local-connection.json`、`runtime/server-out.log` 及 MuMu 实机观测 | 新增 server_info.txt 与 ADB reverse 后，12.4.1 完成登录、主页、队伍和钢铁侠详情。账号 1 的操作日志与界面推进相互对应 |
+| E13 | `tests/MFFemulator.Tests/Fixtures/official-get-version-manifest.json`、`research/private/12.4.1/manifest-comparison.json` | 资源请求版本 12.4.0 返回 1,029 条清单，名称、大小和 MD5 全部匹配本地 12.4.1 资源；修复空清单触发的标题页错误 |
+| E14 | `F:/Codex/openmff/work/decoded_private/20260915_120942_20260913_zombiepve/decoded/20260915_120942_20260913_zombiepve_012.json` | GetAchievementList 字段形状依据，SHA-256 `d54589bf584d36165d2483685f160862bb05814f569575d61a4be0b5c4a035f3`。值来自 E03 新号 Login，资源来自数据库，任务完整语义仍待核对 |
 
 Il2CppDumper 在初始化阶段提示文件可能受保护，随后找到注册信息并完成导出。导出结果可用于定位分析入口。
 
@@ -42,7 +45,7 @@ Il2CppDumper 在初始化阶段提示文件可能受保护，随后找到注册�
 
 ## 新号模板的剩余工作
 
-当前模板包含六项资源、六个角色、三条背包记录和八个进度片段。Login/Login2 已从账号状态投影 `accountInfo`、`ugi`、英雄、背包、阵容、教程、剧情进度和卡组片段。其余模块暂用标明来源的 12.2.0 兼容响应，12.4.1 实机仍待验证。
+当前模板包含六项资源、六个角色、三条背包记录和八个进度片段。Login/Login2 已从账号状态投影 `accountInfo`、`ugi`、英雄、背包、阵容、教程、剧情进度和卡组片段。12.4.1 实机已显示主页资源、六名角色与钢铁侠详情。其余模块暂用标明来源的 12.2.0 兼容响应，背包页面和后续业务语义仍待验证。
 
 - 源资料标识为教程已完成。六个角色均为 60 级，体力 `ge=340`、容量 `gmaxE=40`。这些值作为观测事实保留，12.4.1 初始奖励与角色状态仍待核对。
 - `characters[].detailsJson.bcts=1788534000` 和 `stagePlayInfo.nwrt=1789088400` 是保留的捕获值。字段语义及初始化方式需进一步确认。数据库创建时间使用当前 UTC 时间，游戏领域的这些字段尚待专门处理。
@@ -54,33 +57,36 @@ Il2CppDumper 在初始化阶段提示文件可能受保护，随后找到注册�
 
 ## 已验证的工程范围
 
-| 功能 | 实现情况 | 验证情况 |
-| --- | --- | --- |
-| 账号网页、建号、备注、选择 | 已实现 | 真实 HTTP 表单测试及浏览器建号检查通过 |
-| SQLite 模式迁移与持久化 | 已实现 | 新库启动、迁移、重新打开及模型一致性检查通过 |
-| 账号状态与游戏会话隔离 | 已实现 | 切换账号后旧会话绑定、选定账号和密钥恢复、目标重置失效测试通过 |
-| 重置、备份、失败回滚 | 已实现 | 目标重建、其他账号数据核对、失败重试和副本恢复测试通过 |
-| GetVersion、PreLogin、CheckAccount、IamAlive | 已实现 | 独立官方版本响应、加密 multipart HTTP 测试通过，客户端待验收 |
-| Login/Login2 账号投影 | 已实现 | 余额修改、账号隔离、重启、重置、旧进度兼容测试通过，客户端待验收 |
-| SyncData、AttendanceInfo、ChangeNMSCommonLog | 待实现 | 已有旧响应资料，当前客户端顺序待验证 |
-| 普通剧情结算与基础成长 | 待实现 | 客户端验收待进行 |
+| 功能 | 服务端实现 | 自动验证 | 客户端验收 |
+| --- | --- | --- | --- |
+| 账号网页、建号、备注、选择 | 已实现 | HTTP 表单测试通过 | 管理网页建号通过，游戏 A/B 切换待验收 |
+| SQLite 模式迁移与持久化 | 已实现 | 新库、迁移、重开及模型检查通过 | 服务重启后游戏状态待验收 |
+| 账号状态与游戏会话隔离 | 已实现 | 旧会话绑定、选定账号和密钥恢复、目标重置失效通过 | 游戏 A/B 切换待验收 |
+| 重置、备份、失败回滚 | 已实现 | 目标重建、其他账号、失败重试和副本恢复通过 | 管理页面已检查 |
+| GetVersion、PreLogin、CheckAccount、IamAlive | 已实现 | 两个独立官方响应及加密 HTTP 测试通过 | 已用于进入主页 |
+| Login/Login2 账号投影 | 已实现，部分模块保留旧兼容基线 | 余额、隔离、重启、重置及旧进度兼容通过 | 主页、队伍、钢铁侠详情通过 |
+| SyncData、RenewData | 背包来自数据库，其余旧兼容基线 | 投影、隔离、重启、重置通过 | 启动收到并继续进入主页 |
+| AttendanceInfo、ViewEnhancedHeroRank | 资源来自数据库，其余旧兼容基线 | 投影及隔离通过 | 启动和角色页面收到请求，签到发奖待实现 |
+| GetAchievementList | 资源来自数据库，任务沿用新号兼容基线 | 资源投影及隔离通过 | 启动收到并继续进入主页，任务变更待验收 |
+| ChangeNMSCommonLog | 兼容确认响应 | HTTP 及响应形状通过 | 已观测启动请求 |
+| 普通剧情结算与基础成长 | 待实现 | 待进行 | 待进行 |
 
-当前 15 项测试均通过。NuGet 直接及传递依赖审计未报告已知漏洞。旧项目全套测试在当前 Python 3.14 环境存在原生依赖与资料缺失问题，先前结果为 848 项中 78 失败、134 错误、15 跳过，迁移时仍需逐项检查适用性。
+当前 Release 构建零警告、零错误，16 项测试均通过，EF 模型与迁移一致。旧项目全套测试在当前 Python 3.14 环境存在原生依赖与资料缺失问题，先前结果为 848 项中 78 失败、134 错误、15 跳过，迁移时仍需逐项检查适用性。
 
 ## 接续顺序
 
-1. 补齐启动链剩余操作，特别核对 AttendanceInfo/SyncData 中数据归属，避免旧响应覆盖数据库余额和背包。
-2. 确认当前新号初始状态和时间字段，逐项替换旧运营日历兼容值。
-3. 核实当前 server_info 寻址及本地接入路径，完成真实客户端 A/B 两账号主页、重登与服务重启核对。
-4. 复用剧情与成长资料，完成首条可玩流程和事务测试。
+1. 恢复本地服务并核对 ADB reverse，完成真实客户端 A/B 两账号主页、重登与服务重启核对。
+2. 复用 GetStoryInfo、StartStory、FinishStory 抓包及成长资料，核对旧版自定义限制后实现事务化玩法。
+3. 检查背包页面，选择当前模板可执行的基础成长操作，完成首条可玩流程。
+4. 确认当前新号初始状态和时间字段，逐项替换旧运营日历兼容值，并核查任务列表读取和变更语义。
 
-MuMu 的官方 ADB 端口由 `mumu-cli info -v 0` 报告为 16384，最近检查连接正常。游戏在检查时未运行，shell 无应用私有目录读取权限，root 可用性未核实。本轮未更改路由、hosts、CA 或客户端配置，本地 smoke 服务已停止。2026-12-12 按用户要求暂停，实机游戏流程尚待进行。
+MuMu 的 ADB 端口为 16384，本轮确认 root 返回 uid 0。游戏通过新增的 server_info.txt 指向设备本地 18080，再由 ADB reverse 转发到主机 5080。源配置沿用 12.2.0 基线，原状及应用哈希见 E12。暂停时开发服务已停止，接入配置与数据库保留，恢复步骤见 README。
 
 ## 12.4.1 封装与预登录核对
 
 E09 为当前 ARM64 方法边界内的反汇编，保存在 `research/private/12.4.1/login-bounded-assembly.txt`。边界由 E06 相邻方法地址确定，ELF 重定位用于解析字符串引用。已核对 `MakeHeader` 的 FF 标志、三字节大端正文长度、随机字节和 ASCII 会话，空会话使用 22 个零。`GetRoutine` 优先使用会话包密钥，加密正文后调用 `MakeHeader`。`PacketDecode` 尝试首选密钥并回退另一密钥，随后调用原始 Snappy 解压。`UsePacketKeyFirst` 对 GetVersion/GetNotice 优先使用启动密钥。
 
-`PreLoginOK` 在会话长度至少为 26 时取末尾 8 字符并从会话移除，再取 cID 末尾 8 字符拼接成包密钥。账号 ID 来自 `desc.uID`。这部分为静态分析确认，实机验收待进行。PostSSL 使用公共完成路径，`CryptUtil.Decompress` 在 Snappy 异常后直接用原始字节解 UTF-8，支持 AES 包装的纯 JSON。完整启动行为仍待实机确认。
+`PreLoginOK` 在会话长度至少为 26 时取末尾 8 字符并从会话移除，再取 cID 末尾 8 字符拼接成包密钥。账号 ID 来自 `desc.uID`。静态结论现已用于实机启动并进入主页。PostSSL 使用公共完成路径，`CryptUtil.Decompress` 在 Snappy 异常后直接用原始字节解 UTF-8，支持 AES 包装的纯 JSON。Login/Login2 使用 Snappy，刷新操作使用纯 JSON，均已被当前客户端接受。
 
 E10 为当前 `classes2.dex` 中 `com.seed9.unityplugins.UnityPluginCommon.getAesKey` 的方法指令，已定位 const-string 与 return-object，确认启动材料与旧实现一致。检查产物保存在 `research/private/12.4.1/java-bootstrap-evidence.txt`，文档省略具体材料。
 
@@ -90,4 +96,8 @@ E10 为当前 `classes2.dex` 中 `com.seed9.unityplugins.UnityPluginCommon.getAe
 
 E11 为正常无凭据请求 `POST https://gs-mherosgb-game.netmarble.com/NM/GetVersion`，正文为 `platform=0&ver=12.4.1`。HTTP 200 返回 128 字节，SHA-256 为 `b1c2ca41426bfe4fea011d92911fcfd78e0d69aaae809ceb4d11b498a8f8c720`。AES/原始 Snappy 解码后为 err=0、now=1797064734、desc.ver=null 和 nslc 数组。原始资料保存在忽略目录，公开 fixture 供独立解码测试。旧版包含 1,015 条资产记录的 GetVersion 未用于当前响应。
 
-游戏 HTTP 入口暂定畸形请求返回 400、未知会话返回 401、未实现操作返回 501、未选账号 PreLogin 返回 503。这些属于本地实现选择，真实客户端错误处理尚待验证。游戏写入用例接入时需复用账号代次、事务和管理操作协调路径。
+E11 的空清单曾使标题页触发 `JSON_00000002`。E09 的 `PatchSystem.<PatchCheckRoutine>d__61.MoveNext`、RVA `0x2267474` 将空资源清单映射至 `PATCHLIST_ZERO=2`。E13 使用同一公共接口、请求正文 `platform=0&ver=12.4.0`，返回 94,336 字节，SHA-256 `079dac38b671cfdd4cc764f67a29dc9f96a4b7738c0dac2a150299adc55e43e2`。其 1,029 条资源与本地 bundle 全部匹配，已作为启动清单。提取工具要求清单非空。
+
+游戏 HTTP 入口采用畸形请求 400、未知会话 401、未选账号 PreLogin 503。未实现操作最初返回 501，实机触发通用网络故障，现沿用旧服务的游戏错误形式，通过 HTTP 200 返回当前密钥加密的 `err=1` 和 `desc="unsupported local operation"`。客户端可继续启动。GetEventGrowthSupportInfo、CheckSpecificAchievement、GetChatLoginHash、GetEventHeroBattleRankingReward、GetNotice 等仍返回该错误，相关功能待实现。游戏写入用例接入时需复用账号代次、事务和管理操作协调路径。
+
+E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 新号 Login，已确认的余额和个人等级取数据库。未包含的任务可选字段及日切语义继续核对。RenewData 按旧 account_store.py 的同步读取分支复用 SyncData 形状并投影当前背包。E09 已补充 RenewData.LoadJson、MyData.UpdateAchievementList 和相关回调的有限方法分析。
