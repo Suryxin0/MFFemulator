@@ -1,0 +1,90 @@
+{
+  "evidence": "E16",
+  "priorEvidence": "E15",
+  "clientVersion": "12.4.1",
+  "captureDate": "2026-12-16",
+  "sourceKind": "successful original guest Login/Login2 capture",
+  "accountStateSha256": "391f0abb3dc492552ea81a86b7b360d9ae041e790c1b97b47419c18e50c9e30b",
+  "observed": {
+    "ge": 340,
+    "gmaxE": 40,
+    "gcoin": 0,
+    "gcashFree": 0,
+    "gcashPay": 0,
+    "gbp": 100,
+    "introTutorialSkip": 2,
+    "afterTutorialBranch": 1,
+    "cash": 0,
+    "sLv": 1,
+    "stageClearCount": 0,
+    "maxis": 750,
+    "tutorials": [
+      1,
+      161,
+      166,
+      167,
+      183,
+      168,
+      169,
+      170,
+      171
+    ],
+    "heroes": [
+      [
+        1031003126,
+        60,
+        0
+      ],
+      [
+        1041000726,
+        60,
+        0
+      ],
+      [
+        1041002726,
+        60,
+        0
+      ],
+      [
+        1051001026,
+        60,
+        0
+      ],
+      [
+        1061000126,
+        60,
+        0
+      ],
+      [
+        1091000326,
+        60,
+        0
+      ]
+    ],
+    "heroCount": 6,
+    "items": [
+      [
+        2001,
+        301,
+        200
+      ],
+      [
+        8002,
+        306,
+        1
+      ]
+    ],
+    "itemCount": 2,
+    "heroLevels": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "clearTickets": 200,
+    "nameChangeTicketPresent": true
+  },
+  "note": "No manual rewards claimed. Current login snapshot; complete server-module export and official identity restore are not implied."
+}

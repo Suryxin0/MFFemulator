@@ -1,24 +1,27 @@
 # MFFemulator
 
-面向《漫威未来之战》12.4.1 的个人本地服务端重建项目。技术栈为 C#、.NET 10 LTS、ASP.NET Core、EF Core 和 SQLite。
+面向《漫威未来之战》12.4.1 的私服项目，首期供个人本机游玩。目标是让原版客户端连接自建服务端，实际运行玩法并独立保存账号和进度。技术栈为 C#、.NET 10 LTS、ASP.NET Core、EF Core 和 SQLite。
 
 ## 当前进度
 
 账号管理已实现建号、管理备注、下次登录账号选择、重置前完整数据库备份、事务回滚、账号隔离和持久化游戏会话。管理网页已经通过实际浏览器检查。
 
-协议入口已覆盖 GetVersion、PreLogin、CheckAccount、IamAlive、Login、Login2，以及 SyncData、RenewData、AttendanceInfo、ViewEnhancedHeroRank、GetAchievementList、ChangeNMSCommonLog。账号余额、角色、背包和已归属进度从 SQLite 投影。16 项自动测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的投影、重置失效和备份恢复。
+协议入口已覆盖 GetVersion、PreLogin、CheckAccount、IamAlive、Login、Login2，以及 SyncData、RenewData、AttendanceInfo、ViewEnhancedHeroRank、GetAchievementList、ChangeNMSCommonLog。账号余额、角色、背包和已归属进度从 SQLite 投影。18 项 .NET 测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的投影、重置失效、备份恢复和新号可见状态。另有 8 项 Python 离线测试和 5 项抓取工具测试。
 
-12.4.1 客户端已通过本地服务进入可操作主页、队伍和钢铁侠详情。普通剧情、结算、基础成长、背包页面及实机多账号切换仍待完成验收。当前新号模板沿用 12.2.0 教程后资料，未知运营和日历字段保留旧版兼容值，需核对当前版本。账号昵称暂用 `Agent{账号ID}`，公告、邮箱提示和已确认社交身份使用空状态。签到只返回兼容状态，任务列表尚有旧版基线。
+12.4.1 客户端已通过本地服务进入可操作主页、队伍和钢铁侠详情。A/B/A切换、背包、重登和服务重启已通过用户实机验收；普通剧情、结算与基础成长待实现。当前新号模板来自 E16：用户指定游客号的 12.4.1 实际 Login/Login2，含六名角色、两条背包记录和八项进度。其他运营响应仍有旧版兼容值，日历语义需继续核对。账号昵称暂用 `Agent{账号ID}`，公告、邮箱提示和已确认社交身份使用空状态。签到只返回兼容状态，任务列表尚有旧版基线。
 
-启动使用 12.4.0 资源清单，1,029 条记录的名称、大小及 MD5 均与本地 12.4.1 游戏资源匹配。直接请求 `ver=12.4.1` 得到空清单，会触发标题页 `JSON_00000002`。未实现操作通过 HTTP 200 返回加密游戏错误 `err=1`，供客户端进入错误回调。
+启动使用E18当前12.4.0资源清单，1,029条记录的名称、大小及MD5均与设备实际12.4.1资源匹配。旧E13清单有8项过时，曾导致19.79MB更新提示，现已修复。直接请求 `ver=12.4.1` 得到空清单，会触发标题页 `JSON_00000002`。未实现操作通过 HTTP 200 返回加密游戏错误 `err=1`，供客户端进入错误回调。
 
 完整目标见 [重建方案](docs/rebuild-plan.md)，资料来源与缺口见 [证据索引](research/evidence-inventory.md)，协议适配依据见 [协议规格](research/protocol.spec.yaml)。
+
+2026-12-16 已完成工作区审查和独立复验，详见[项目审查报告](docs/project-review-2026-12-16.md)。随后已完成M2主验收和当前大号采集，详见[本轮交接](docs/session-2026-12-16.md)。下一步为M3首条剧情/结算/成长；历史英雄排名重复请求仍待定位。
 
 ## 运行
 
 安装 .NET 10 SDK，在仓库根目录运行以下命令。
 
 ```powershell
+. ./tools/Use-ProjectCache.ps1
 dotnet restore
 dotnet tool restore
 dotnet build
@@ -77,17 +80,42 @@ dotnet test
 提取旧模板的命令如下。原始资料路径属于本地输入，运行服务直接加载已生成的模板。
 
 ```powershell
-python tools/extract_starter_template.py --source F:/Codex/openmff/work/decoded_private/local_guest_state.json --output content/12.4.1/starter-template.json
-python tools/extract_startup_responses.py --source F:/Codex/openmff/work/decoded_private/local_guest_state.json --version-response tests/MFFemulator.Tests/Fixtures/official-get-version-manifest.json --achievement-response F:/Codex/openmff/work/decoded_private/20260915_120942_20260913_zombiepve/decoded/20260915_120942_20260913_zombiepve_012.json --output content/12.4.1/startup-responses.json
+python tools/extract_starter_template.py --source research/private/capture/sessions/20261216_004548_starter_guest_1241/account-state.json --output content/12.4.1/starter-template.json
+python tools/extract_startup_responses.py --source F:/Codex/openmff/work/decoded_private/local_guest_state.json --version-response tests/MFFemulator.Tests/Fixtures/official-get-version-current-manifest.json --achievement-response F:/Codex/openmff/work/decoded_private/20260915_120942_20260913_zombiepve/decoded/20260915_120942_20260913_zombiepve_012.json --output content/12.4.1/startup-responses.json --version-evidence E18
 ```
 
 `gamefiles/`、`research/private/`、运行数据库、构建产物和本地计划文件均已列入 Git 忽略规则。
 
-## 暂停与接续
+## 当前接续点
 
-本轮于 2026-12-12 按用户要求暂停，开发服务已停止。MuMu 中的本地接入配置及测试数据库保留。接续启动服务后核对 ADB reverse，再进行实机账号 A/B 切换、重登和重启检查，随后推进 GetStoryInfo、StartStory、FinishStory 及有证据支持的基础成长。完整待验证事项见证据索引。
+2026-12-15 用户已选定重装后仅完成教程的原版账号作为固定初始存档（E15），自动奖励暂按现状保留。已保存[脱敏观测](research/starter-observation-12.4.1.json)，并于 12 月 16 日完成 E16 登录快照采集和初始模板接入。新的[采集摘要](research/starter-capture-12.4.1.json)保留当前字段基准；原始 Login/Login2、PCAP、密钥及明文保存在忽略目录。原版实机已进入大厅、队伍和物品栏。本地服务A/B/A、重启及背包均已实机验收通过，最新大号E17已导入独立验收库。本轮服务已停止并恢复官方接入。
 
-## 本机客户端接入记录
+以下命令可复现离线对照，不会写入游戏或数据库。报告中的未观测字段不补零，界面占用格数和底层物品条数分别记录。
+
+```powershell
+. ./tools/Use-ProjectCache.ps1
+python tools/compare_starter.py --source research/starter-observation-12.4.1.json --version 12.4.1
+python -m unittest discover -s tests -p "test_*.py"
+```
+
+## 完整账号采集
+
+实际抓取与解码流程见[采集工具说明](docs/capture-workflow.md)。工具已迁移到项目内，游客号 9 组请求/响应解码通过，最新大号E17也已采集并接入隔离验收库。登录快照不是全游戏数据或官方身份恢复备份。
+
+## 本地 HTTP 流量统计
+
+Windows 安装 Wireshark 和 Npcap 后，可在另一个 PowerShell 窗口运行以下命令，观察本地测试期间的环回流量。默认使用 PATH 中的 tshark 或 `F:/Software/Wireshark/tshark.exe`，也可用 `--tshark` 指定位置。
+
+```powershell
+. ./tools/Use-ProjectCache.ps1
+python tools/traffic_summary.py --local --seconds 30
+```
+
+实时模式仅统计回环地址 127.0.0.1 上的 TCP 5080。旧 PCAP 或 PCAPNG 可用 `--pcap <文件路径>` 代替实时参数。输出在 `research/private/traffic/`，仅含帧数、字节数、HTTP 计数、重传等统计及来源信息。临时目录在 `.local/`。请求归属和游戏结果要结合本地服务日志判断。脚本不读取账号字段，不生成存档，也不配置模拟器代理。
+
+## 2026-12-12 重装前的本机接入记录
+
+以下记录仅用于追溯。12 月 15 日重装后该配置与转发均已不存在。
 
 本次使用 MuMu 设备 `127.0.0.1:16384`。游戏目录 `/sdcard/Android/data/com.netmarble.mherosgb/files/server_info.txt` 原先缺失，现新增的配置将 `websvr`、`websvr_ssl` 指向 `http://127.0.0.1:18080/NM/`。其余配置沿用 12.2.0 兼容基线。本机配置副本、源哈希及应用哈希保存在忽略目录 `research/private/12.4.1/local-connection.json`，配置内容副本为同目录的 `server_info.txt`。
 

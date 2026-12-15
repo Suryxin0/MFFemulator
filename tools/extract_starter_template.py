@@ -7,10 +7,11 @@ import json
 from pathlib import Path
 
 
-def extract(source_path: Path, output_path: Path) -> None:
+def extract(source_path: Path, output_path: Path, allow_progressed: bool = False) -> None:
     source_bytes = source_path.read_bytes()
     source = json.loads(source_bytes)
-    if source.get("profile", {}).get("tutorial_completed") is not True:
+    source_version = source.get("clientVersion", "12.2.0")
+    if not allow_progressed and source.get("profile", {}).get("tutorial_completed") is not True:
         raise ValueError("Source must identify a tutorial-completed account")
     login = source["operations"]["Login"]["response"]["desc"]
 
@@ -28,9 +29,13 @@ def extract(source_path: Path, output_path: Path) -> None:
         })
 
     items = []
-    for captured in login["inventory"]:
+    for local_index, captured in enumerate(login["inventory"], 1):
         details = dict(captured)
         instance_id = details.pop("isn")
+        if source_version == "12.4.1" and not allow_progressed:
+            # These starter consumables have no instance references elsewhere.
+            # Local accounts use their own account-scoped serials.
+            instance_id = local_index
         item_id = details.pop("id")
         item_type = details.pop("type")
         quantity = details.pop("qty")
@@ -45,7 +50,10 @@ def extract(source_path: Path, output_path: Path) -> None:
     login2 = source["operations"]["Login2"]["response"]["desc"]
     account_info = copy.deepcopy(login["accountInfo"])
     account_info.pop("nick")
-    for field in ["guID", "earningBuddyPoint", "friendshipPoint", "deleteBuddyCount", "gSTime"]:
+    cleared_fields = ["guID", "earningBuddyPoint", "deleteBuddyCount", "gSTime"]
+    if not allow_progressed:
+        cleared_fields.append("friendshipPoint")
+    for field in cleared_fields:
         account_info[field] = 0
     for field in ["llTime", "regTime", "eCTime", "lastDeleteBuddyTime", "lastEarningTimeOfBuddyPoint"]:
         account_info[field] = 0
@@ -61,11 +69,14 @@ def extract(source_path: Path, output_path: Path) -> None:
     progress = {name: login[name] for name in progress_names}
     progress.update(accountInfo=account_info, ugi=ugi, cardContents=login2["cardContents"])
     result = {
-        "id": "post-tutorial-12.2.0-reference-v2",
-        "sourceClientVersion": "12.2.0",
+        "id": ("post-tutorial-12.2.0-reference-v2" if source_version == "12.2.0"
+               else f"post-tutorial-{source_version}-guest-v1"),
+        "sourceClientVersion": source_version,
         "targetClientVersion": "12.4.1",
         "sourceSha256": hashlib.sha256(source_bytes).hexdigest(),
-        "verification": "legacy-evidence; 12.4.1 client verification pending",
+        "verification": ("legacy-evidence; 12.4.1 client verification pending"
+                         if source_version == "12.2.0" else
+                         "E16: captured Login/Login2 from the user-selected E15 guest; local template client acceptance pending"),
         "balances": [{"resource": name, "amount": login["ugi"][name]} for name in resources],
         "characters": characters,
         "items": items,
@@ -74,6 +85,9 @@ def extract(source_path: Path, output_path: Path) -> None:
             for name, value in progress.items()
         ],
     }
+    if allow_progressed:
+        result["id"] = f"imported-{source_version}-account-v1"
+        result["verification"] = "Captured account gameplay state for local import; identity/social links cleared; full module import pending"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -82,5 +96,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--allow-progressed", action="store_true",
+                        help="Import a progressed account instead of requiring the confirmed tutorial-complete starter")
     arguments = parser.parse_args()
-    extract(arguments.source, arguments.output)
+    extract(arguments.source, arguments.output, arguments.allow_progressed)

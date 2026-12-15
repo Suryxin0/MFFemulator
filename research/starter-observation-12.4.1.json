@@ -1,0 +1,33 @@
+{
+  "evidence": "E15",
+  "clientVersion": "12.4.1",
+  "versionCode": 280093,
+  "observationDate": "2026-12-15",
+  "timezone": "Asia/Shanghai",
+  "scope": "post-tutorial automatic relogin, original client UI",
+  "manualRewardsClaimed": false,
+  "observed": {
+    "ge": 340,
+    "gmaxE": 40,
+    "gcoin": 0,
+    "cash": 0,
+    "heroCount": 6,
+    "heroLevels": [60, 60, 60, 60, 60, 60],
+    "clearTickets": 200,
+    "nameChangeTicketPresent": true,
+    "maxis": 750,
+    "occupiedSlots": 2
+  },
+  "visibleLabels": {
+    "profile": ["等级1", "Lv.4"],
+    "flameIcon": 100,
+    "team1LeftToRight": ["美国队长", "钢铁侠", "黑寡妇"],
+    "consumables": ["扫荡券", "新特工名称变更券"]
+  },
+  "attendance": {
+    "specialDays": 2,
+    "specialTotal": 28,
+    "displayedAsSentToMail": ["水晶 × 100", "英雄补给 6★", "能量 × 100", "英雄碎片选择器 × 40"],
+    "mailboxOpenedDuringReview": false
+  }
+}

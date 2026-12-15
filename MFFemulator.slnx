@@ -7,4 +7,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/MFFemulator.Tests/MFFemulator.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/MFFemulator.AccountImport/MFFemulator.AccountImport.csproj" />
+  </Folder>
 </Solution>

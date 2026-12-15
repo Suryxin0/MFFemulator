@@ -1,0 +1,30 @@
+{
+  "description": "Migrated legacy tool sources; current project files include subsequent adaptations. No account data.",
+  "files": [
+    {
+      "file": "official-capture.ps1",
+      "source": "F:\\Codex\\openmff\\server\\scripts\\official-capture.ps1",
+      "sourceSha256": "a3c5f9fafb1cfe311abc70f7c69cf8eccc408abc4a244092f3e855ac177d55cd"
+    },
+    {
+      "file": "_mumu-common.ps1",
+      "source": "F:\\Codex\\openmff\\server\\scripts\\_mumu-common.ps1",
+      "sourceSha256": "0bf4aaefb671e5c58dcbaaf624cbe46de0f24b9e6c758916c1ffba2d66258b2c"
+    },
+    {
+      "file": "official_capture_bootstrap_observer.py",
+      "source": "F:\\Codex\\openmff\\server\\scripts\\official_capture_bootstrap_observer.py",
+      "sourceSha256": "f3df5ebcb100f3bcee0c10bc454b21618a701d072863e0c4c14369640eb58583"
+    },
+    {
+      "file": "official_capture_cert_hash.py",
+      "source": "F:\\Codex\\openmff\\server\\scripts\\official_capture_cert_hash.py",
+      "sourceSha256": "6961e6a7809d487da85c97db98840b90f73c4f5a8631b189b98e203cbc4fb1f5"
+    },
+    {
+      "file": "decode_mff_protocol.py",
+      "source": "F:\\Codex\\openmff\\work\\decode_mff_protocol.py",
+      "sourceSha256": "b7582b34ab2471f91393401d3f736030356fcad13f7e672cc687bfc625ba1e1f"
+    }
+  ]
+}

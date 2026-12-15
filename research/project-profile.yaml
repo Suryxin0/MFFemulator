@@ -1,0 +1,15 @@
+project: MFFemulator
+purpose: Marvel_Future_Fight_private_server
+client: {version: '12.4.1', platform: Android, engine: Unity_IL2CPP}
+scope: personal_local_accounts_HTTP_and_PVE
+method:
+  inputs: [client_binary, metadata, current_official_captures, legacy_implementation]
+  approach: legacy_reuse_plus_current_packet_capture_and_client_analysis
+  evidence: [E03, E09, E16, E17, E18]
+  capture_pipeline: tools/capture
+  current_starter: post-tutorial-12.4.1-guest-v1
+  account_acceptance: A_B_A_inventory_and_restart_passed
+next:
+  - First ordinary story stage start and settlement.
+  - One evidence-supported growth operation and atomic persistence.
+  - Investigate historical hero-rank repetition when exercising that feature.

@@ -18,6 +18,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <None Update="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../research/starter-observation-12.4.1.json"
+          Link="Fixtures/starter-observation-12.4.1.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

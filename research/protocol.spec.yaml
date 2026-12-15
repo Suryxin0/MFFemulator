@@ -1,7 +1,7 @@
 meta:
   project: MFFemulator
   target_client_version: 12.4.1
-  updated: '2026-12-12'
+  updated: '2026-12-16'
   status: home_roster_hero_details_client_verified_gameplay_pending
   evidence_index: evidence-inventory.md
 
@@ -145,13 +145,13 @@ unresolved:
     need: Extend accepted local startup to remaining modules. Unsupported operations use game err=1 after HTTP 501 caused a client transport error.
     affects: current_version_adapter
   - id: login_identity
-    need: Complete real client A/B switching and service restart checks. Startup key derivation is accepted by the current client.
+    need: A/B/A and native server restart accepted in E19. Extend this to future gameplay writes.
     affects: account_login_and_switching
   - id: login_projection
     need: Verify inventory page and replace remaining legacy module/calendar baselines. Home, roster and hero details are accepted.
     affects: home_and_roster
   - id: starter_state
-    need: Verify 12.4.1 post-tutorial ownership, progress, rewards and time initialization.
+    need: E15 guest selected; E16 Login/Login2 captured and account template imported. Verify new template in local client; other modules and mailbox semantics remain pending.
     affects: fresh_account_template
   - id: calendar_fields
     need: Establish bcts, nwrt, energy anchors and daily reset semantics.
@@ -161,7 +161,8 @@ unresolved:
     affects: first_playable_acceptance
 
 verification:
-  automated_tests: 16_passed
+  automated_tests: 18_dotnet_8_python_5_capture_passed
+  original_client_relogin: home_team_inventory_observed_E15
   release_build: passed_zero_warnings_zero_errors
   dependency_audit: no_known_vulnerable_packages
   encrypted_http_login_projection: verified
@@ -170,8 +171,8 @@ verification:
   database_migration: verified
   management_browser: verified
   current_client_login: home_roster_and_hero_details_verified_E12
-  current_client_account_switch_restart: pending
-  current_client_inventory_page: pending
+  current_client_account_switch_restart: passed_A_B_A_E19
+  current_client_inventory_page: passed_A_and_B_E19
   playable_flow: pending
 
 current_asset_manifest:
@@ -187,7 +188,22 @@ current_asset_manifest:
   empty_manifest_result: PATCHLIST_ZERO_2_JSON_00000002
   extraction_requirement: nonempty_manifest
 
+starter_comparison:
+  evidence: [E03, E15]
+  scope: offline_review_only
+  observation: post_tutorial_automatic_relogin
+  sources: [legacy_state_Login_response, exported_Login_response, partial_visible_observation]
+  compare: [balances, total_cash, profile_level, roster, inventory, tutorial_flags, stage_clear_count, maxis, heroLevels, clearTickets, nameChangeTicketPresent]
+  observation_file: starter-observation-12.4.1.json
+  observation_only: [occupiedSlots, attendance, visibleLabels]
+  evidence_limit: UI slot usage is independent of the inventory array length. Rewards sent to mail do not imply a balance change.
+  exclude: [identity, sessions, nickname, item_instance_ids, calendar, social, unknown_fields]
+  missing: unobserved
+  chosen_starter: E15
+  runtime_template: post_tutorial_12.4.1_guest_v1_from_E16
+
 local_client_connection:
+  status: historical_pre_reinstall
   evidence: [E12]
   device: 127.0.0.1:16384
   server_info_path: /sdcard/Android/data/com.netmarble.mherosgb/files/server_info.txt
@@ -202,3 +218,60 @@ unsupported_operations:
   observed: [GetEventGrowthSupportInfo, CheckSpecificAchievement, GetChatLoginHash, GetEventHeroBattleRankingReward, GetNotice]
   client_effect: normal_failure_callback_allows_startup
   feature_status: unimplemented
+
+current_starter_capture:
+  evidence: E16
+  prior_observation: E15
+  client_version: 12.4.1
+  session: 20261216_004548_starter_guest_1241
+  scope: successful_Login_and_Login2_snapshot_not_all_server_modules
+  original_client_lobby: confirmed_by_user
+  http_transactions: 9
+  decoded_requests: 9
+  decoded_responses: 9
+  heroes: 6
+  inventory_records: 2
+  comparison_fields_matched: 20
+  comparison_differences: 0
+  local_template: content/12.4.1/starter-template.json
+  public_summary: starter-capture-12.4.1.json
+  private_source: private/capture/sessions/20261216_004548_starter_guest_1241/account-state.json
+  private_source_sha256: 391f0abb3dc492552ea81a86b7b360d9ae041e790c1b97b47419c18e50c9e30b
+  template_ownership: six_balances_six_heroes_two_items_eight_progress_fragments
+  item_instance_ids: local_account_scoped_serials
+  known_difference_from_E03: material_hero_map_1000022_not_present_in_current_Login
+  unported_responses: legacy_12.2.0_startup_and_operational_baselines_remain
+  local_client_new_template_acceptance: passed_A_and_B_E19
+  official_guest_identity_preservation: not_required_by_user
+
+current_manifest_override:
+  evidence: E18
+  replaces_runtime_manifest: E13
+  request_body: platform=0&ver=12.4.0
+  response_sha256: bb07bbf5cbf6e782c507bbbd988bb345279ec173704508cb9455bf579e3864e4
+  entries: 1029
+  device_entries: 1033
+  all_required_names_sizes_md5: matched
+  fixture: ../tests/MFFemulator.Tests/Fixtures/official-get-version-current-manifest.json
+  stale_manifest_effect: eight_changed_files_triggered_19.79_MiB_download
+  current_client_effect: no_update_prompt_A_and_B_accepted
+current_main_capture:
+  evidence: E17
+  session: 20261216_010303_main_account_1241
+  heroes: 278
+  inventory_records: 1367
+  decoded_requests: 9
+  decoded_responses: 9
+  account_snapshot_sha256: e4a6a9c5cdb0e86322fc47a91f3d9068433c7f02e11a8fc1dc727922ab11d0d7
+  local_import_scope: balances_heroes_items_and_eight_owned_progress_fragments
+  unported_modules: remain_legacy_compatibility_responses
+current_local_acceptance:
+  evidence: E19
+  sequence: A_B_A
+  home_team_inventory: user_confirmed_for_both_accounts
+  native_server_restart: passed
+  persisted_sessions_verified_after_restart: 7
+  matched_snapshot_fields_per_account: 20
+  test_database: runtime/m2-20261216/mff.db
+  production_database: unchanged
+  end_state: game_stopped_server_stopped_official_connection_restored

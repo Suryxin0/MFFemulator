@@ -10,3 +10,4 @@ research/private/
 .planning/
 TestResults/
 **/__pycache__/
+/.local/

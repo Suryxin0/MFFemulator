@@ -10,6 +10,7 @@ public sealed class PacketCodecTests
     [Theory]
     [InlineData("official-get-version.json")]
     [InlineData("official-get-version-manifest.json")]
+    [InlineData("official-get-version-current-manifest.json")]
     public void DecodesOfficial1241VersionResponse(string fixtureName)
     {
         using var fixture = JsonDocument.Parse(File.ReadAllText(

@@ -4,9 +4,9 @@
   "sourceSha256": "2d25c89cfe1fb6bae8bfea88707691f88ff8a42e46671f668129eb850a6cdfcf",
   "versionResponse": {
     "clientVersion": "12.4.1",
-    "sourceSha256": "f194c8024bdab63893871ad2910423467d8af0864e34ea007bc74c98178c4c05",
+    "sourceSha256": "7ff4fe8d1e95998300d402dc90b24299158053bcaa8d59017762435eb074b572",
     "requestBody": "platform=0&ver=12.4.0",
-    "evidence": "E13"
+    "evidence": "E18"
   },
   "achievementResponseShape": {
     "evidence": "E14",
@@ -7359,13 +7359,13 @@
           },
           {
             "check_hash": 0,
-            "zip_size": 2183924,
+            "zip_size": 2183839,
             "file": "localization_ar",
-            "simple_hash": "1396ECCE7AD83475BB99240C1BD101D6",
+            "simple_hash": "719A0B38CE905754B779C53CFEE0C679",
             "download_location": 5,
             "service": 0,
-            "hash": "50D46D47A8728662F63BC2D59D8E8410",
-            "file_size": 3358251
+            "hash": "D09F810AADE37548EA0343808961A0C0",
+            "file_size": 3358156
           },
           {
             "check_hash": 0,
@@ -7379,13 +7379,13 @@
           },
           {
             "check_hash": 0,
-            "zip_size": 1947196,
+            "zip_size": 1947181,
             "file": "localization_en",
-            "simple_hash": "A43C55B9B99D8ED83F860AA8DE2EA861",
+            "simple_hash": "0A8D71D721F52B76E2FF25350AD97186",
             "download_location": 1,
             "service": 0,
-            "hash": "5D72F9AD911CC850D681478D42F3C1C9",
-            "file_size": 3087532
+            "hash": "D77C07FC03EFAAA114B43C453D1DC797",
+            "file_size": 3087529
           },
           {
             "check_hash": 0,
@@ -7429,13 +7429,13 @@
           },
           {
             "check_hash": 0,
-            "zip_size": 2053269,
+            "zip_size": 2053250,
             "file": "localization_ja",
-            "simple_hash": "3922E12D04DD53883319D6CDF990EE3F",
+            "simple_hash": "126124E4BC153970858B729842802550",
             "download_location": 1,
             "service": 0,
-            "hash": "3FB3FD3692FDE302B12AAB2BD1511C59",
-            "file_size": 3167325
+            "hash": "45D9859370ED1D1CEB04D3D4D7AB4D8B",
+            "file_size": 3167302
           },
           {
             "check_hash": 0,
@@ -7469,23 +7469,23 @@
           },
           {
             "check_hash": 0,
-            "zip_size": 2344209,
+            "zip_size": 2344205,
             "file": "localization_th",
-            "simple_hash": "58921CBA955F3896CC27DDF38AC65281",
+            "simple_hash": "C7FE06593671C95DAD1396D53C17F2EE",
             "download_location": 1,
             "service": 0,
-            "hash": "35B72F31D47E048C9640D2EB0D555B4D",
-            "file_size": 3516277
+            "hash": "DCEA42AA8BB248BC3691566C9770F3B2",
+            "file_size": 3516261
           },
           {
             "check_hash": 0,
-            "zip_size": 2008205,
+            "zip_size": 2008209,
             "file": "localization_tr",
-            "simple_hash": "7A7DD22259198158C241DC4F31DE781A",
+            "simple_hash": "EC96EC1FFEB10AD2FEE984F2F381E4E1",
             "download_location": 1,
             "service": 0,
-            "hash": "50355133E4FBF7B83CBC42D714CB921E",
-            "file_size": 3147560
+            "hash": "BC1006CB0509622DB1E4726072ABD7C8",
+            "file_size": 3147551
           },
           {
             "check_hash": 0,
@@ -7499,13 +7499,13 @@
           },
           {
             "check_hash": 0,
-            "zip_size": 1940000,
+            "zip_size": 1939993,
             "file": "localization_zh_cn",
-            "simple_hash": "A7A23D6B2050515526BA9F29248D9B68",
+            "simple_hash": "8105B520C8550ABB69D5BEF7CC6D3623",
             "download_location": 1,
             "service": 0,
-            "hash": "E69418A378CF8DD09B2A2D40A653CD66",
-            "file_size": 3054964
+            "hash": "D8865DDF2DF6CBFA59BF679A8B6E3FC7",
+            "file_size": 3054947
           },
           {
             "check_hash": 0,
@@ -8219,22 +8219,22 @@
           },
           {
             "check_hash": 1,
-            "zip_size": 38148,
+            "zip_size": 38147,
             "file": "Temp",
-            "simple_hash": "9290AFCF4573261663F16F9C7474D205",
+            "simple_hash": "F130DAC7473C4ED768E9BE0C69DCF4B0",
             "download_location": 1,
             "service": 0,
-            "hash": "9290AFCF4573261663F16F9C7474D205",
-            "file_size": 40615
+            "hash": "F130DAC7473C4ED768E9BE0C69DCF4B0",
+            "file_size": 40613
           },
           {
             "check_hash": 0,
-            "zip_size": 8236426,
+            "zip_size": 8236421,
             "file": "text",
-            "simple_hash": "C64A32D2A7E1CE513C1E85A4B29EBA8F",
+            "simple_hash": "D4F7404135E8EC6D618B7AA47FF786E3",
             "download_location": 1,
             "service": 0,
-            "hash": "5424B43086F85747D5112A38D5797D59",
+            "hash": "47E5555394E4FB786B84EB049044EB28",
             "file_size": 16398464
           },
           {

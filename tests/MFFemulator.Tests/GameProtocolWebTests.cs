@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Infrastructure.Accounts;
@@ -18,6 +19,71 @@ namespace MFFemulator.Tests;
 public sealed class GameProtocolWebTests
 {
     private readonly MffPacketCodec codec = new();
+
+    [Fact]
+    public async Task CreatedReloggedAndResetAccountsMatchVisibleStarterEvidence()
+    {
+        using var evidence = JsonDocument.Parse(await File.ReadAllBytesAsync(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "starter-observation-12.4.1.json")));
+        var observed = evidence.RootElement.GetProperty("observed");
+        var directory = Path.Combine(Path.GetTempPath(), "mff-protocol-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var server = new TestServer(directory);
+            using var client = server.CreateClient();
+            var accounts = server.Services.GetRequiredService<IAccountAdministration>();
+            var id = await accounts.CreateAsync("E15");
+            await CheckStarterAsync();
+            await CheckStarterAsync();
+
+            // Change the disposable test account so that a no-op reset cannot pass.
+            var contexts = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
+            await using (var db = await contexts.CreateDbContextAsync())
+            {
+                (await db.Items.SingleAsync(x => x.AccountId == id && x.ItemId == 2001)).Quantity = 1;
+                (await db.Characters.FirstAsync(x => x.AccountId == id)).Level = 1;
+                await db.SaveChangesAsync();
+            }
+            await accounts.ResetAsync(id);
+            await CheckStarterAsync();
+
+            async Task CheckStarterAsync()
+            {
+                var session = await LoginAsync(client);
+                Assert.Equal(id, session.Binding.AccountId);
+                using var login = await SendPacketAsync(client,
+                    codec.WriteRequest("Login?", session.PacketKey, session.Binding.Token));
+                login.EnsureSuccessStatusCode();
+                using var json = JsonDocument.Parse(codec.ReadResponse(
+                    await login.Content.ReadAsByteArrayAsync(), session.PacketKey, true));
+                var desc = json.RootElement.GetProperty("desc");
+                var ugi = desc.GetProperty("ugi");
+                foreach (var key in new[] { "ge", "gmaxE", "gcoin" })
+                    Assert.Equal(observed.GetProperty(key).GetInt64(), ugi.GetProperty(key).GetInt64());
+                Assert.Equal(observed.GetProperty("cash").GetInt64(),
+                    desc.GetProperty("accountInfo").GetProperty("cash").GetInt64());
+                Assert.Equal(observed.GetProperty("maxis").GetInt32(), desc.GetProperty("maxis").GetInt32());
+                var heroes = desc.GetProperty("heroList");
+                Assert.Equal(observed.GetProperty("heroCount").GetInt32(), heroes.GetArrayLength());
+                Assert.Equal(observed.GetProperty("heroLevels").EnumerateArray().Select(x => x.GetInt32()).Order(),
+                    heroes.EnumerateArray().Select(x => x.GetProperty("lv").GetInt32()).Order());
+
+                // UI slot usage excludes some records. Compare only the two observed consumables.
+                var items = desc.GetProperty("inventory").EnumerateArray().ToArray();
+                Assert.Equal(2, items.Length);
+                Assert.DoesNotContain(items, x => x.GetProperty("id").GetInt32() == 1000022);
+                long Quantity(int itemId, int type) => items.Where(x => x.GetProperty("id").GetInt32() == itemId
+                    && x.GetProperty("type").GetInt32() == type).Sum(x => x.GetProperty("qty").GetInt64());
+                Assert.Equal(observed.GetProperty("clearTickets").GetInt64(), Quantity(2001, 301));
+                Assert.Equal(observed.GetProperty("nameChangeTicketPresent").GetBoolean(), Quantity(8002, 306) > 0);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
 
     [Fact]
     public async Task StartupBindsIndependentPersistedSessionsAndResetInvalidatesOnlyTarget()
@@ -42,6 +108,11 @@ public sealed class GameProtocolWebTests
                     await version.Content.ReadAsByteArrayAsync(), null, true));
                 Assert.Equal(0, versionJson.RootElement.GetProperty("err").GetInt32());
                 var manifest = versionJson.RootElement.GetProperty("desc").GetProperty("ver");
+                using var currentFixture = JsonDocument.Parse(await File.ReadAllBytesAsync(
+                    Path.Combine(AppContext.BaseDirectory, "Fixtures", "official-get-version-current-manifest.json")));
+                var currentResponse = JsonNode.Parse(currentFixture.RootElement.GetProperty("responseJson").GetString()!);
+                Assert.True(JsonNode.DeepEquals(currentResponse!["desc"]!["ver"], JsonNode.Parse(manifest.GetRawText())),
+                    "The installed client must receive the current resource hashes, not the historical E13 manifest.");
                 Assert.Equal(1029, manifest.GetArrayLength());
                 Assert.Equal("_common", manifest[0].GetProperty("file").GetString());
                 using var unavailable = await client.PostAsync("/NM/PreLogin", new StringContent(""));
@@ -190,7 +261,7 @@ public sealed class GameProtocolWebTests
         Assert.True(profile.GetProperty("regTime").GetInt64() > 1797000000);
         Assert.True(profile.GetProperty("eCTime").GetInt64() > 1797000000);
         Assert.Equal(6, desc.GetProperty("heroList").GetArrayLength());
-        Assert.Equal(3, desc.GetProperty("inventory").GetArrayLength());
+        Assert.Equal(2, desc.GetProperty("inventory").GetArrayLength());
         Assert.Equal(15, profile.GetProperty("heroID").GetArrayLength());
         Assert.Equal(2, desc.GetProperty("introTutorialSkip").GetInt32());
         Assert.Equal(0, desc.GetProperty("unreadMailCount").GetInt32());

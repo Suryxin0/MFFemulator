@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 
 
-def extract(source_path: Path, version_path: Path, achievement_path: Path, output_path: Path) -> None:
+def extract(source_path: Path, version_path: Path, achievement_path: Path, output_path: Path,
+            version_evidence: str = "E13") -> None:
     source_bytes = source_path.read_bytes()
     operations = json.loads(source_bytes)["operations"]
     responses = {
@@ -88,7 +89,7 @@ def extract(source_path: Path, version_path: Path, achievement_path: Path, outpu
             "clientVersion": "12.4.1",
             "sourceSha256": hashlib.sha256(version_bytes).hexdigest(),
             "requestBody": version_request_body,
-            "evidence": "E13",
+            "evidence": version_evidence,
         },
         "achievementResponseShape": {
             "evidence": "E14",
@@ -117,5 +118,7 @@ if __name__ == "__main__":
     parser.add_argument("--version-response", required=True, type=Path)
     parser.add_argument("--achievement-response", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--version-evidence", default="E13")
     arguments = parser.parse_args()
-    extract(arguments.source, arguments.version_response, arguments.achievement_response, arguments.output)
+    extract(arguments.source, arguments.version_response, arguments.achievement_response, arguments.output,
+            arguments.version_evidence)

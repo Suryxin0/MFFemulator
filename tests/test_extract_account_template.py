@@ -1,0 +1,50 @@
+import copy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from tools.extract_starter_template import extract
+
+
+class AccountTemplateExtractionTests(unittest.TestCase):
+    def sample(self):
+        return {"clientVersion": "12.4.1", "profile": {"tutorial_completed": False},
+                "operations": {"Login": {"response": {"desc": {
+                    "heroList": [{"id": 7, "lv": 80, "exp": 9}],
+                    "inventory": [{"isn": 12345, "id": 8, "type": 306, "qty": 2}],
+                    "accountInfo": {"nick": "original", "friendshipPoint": 70},
+                    "ugi": {"gcoin": 90, "gcashFree": 3, "gcashPay": 2, "gbp": 80, "ge": 12, "gmaxE": 40},
+                    "tutorials": [], "introTutorialSkip": 2, "afterTutorialBranch": 1,
+                    "maxis": 750, "stagePlayInfo": {"stageClearInfo": [1]},
+                }}}, "Login2": {"response": {"desc": {"cardContents": {}}}}}}
+
+    def test_progressed_import_preserves_resources_and_instance_references(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.json"
+            source.write_text(json.dumps(self.sample()), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                extract(source, root / "starter.json")
+            extract(source, root / "account.json", allow_progressed=True)
+            result = json.loads((root / "account.json").read_bytes())
+            self.assertEqual("imported-12.4.1-account-v1", result["id"])
+            self.assertEqual(12345, result["items"][0]["instanceId"])
+            self.assertEqual(80, result["characters"][0]["level"])
+            profile = json.loads(next(x["valueJson"] for x in result["progress"] if x["name"] == "accountInfo"))
+            self.assertEqual(70, profile["friendshipPoint"])
+            self.assertNotIn("nick", profile)
+            self.assertEqual(0, profile["guID"])
+
+    def test_starter_gets_local_item_serials_without_changing_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sample = copy.deepcopy(self.sample())
+            sample["profile"]["tutorial_completed"] = True
+            source = root / "source.json"
+            original = json.dumps(sample)
+            source.write_text(original, encoding="utf-8")
+            extract(source, root / "starter.json")
+            result = json.loads((root / "starter.json").read_bytes())
+            self.assertEqual(1, result["items"][0]["instanceId"])
+            self.assertEqual(original, source.read_text(encoding="utf-8"))
