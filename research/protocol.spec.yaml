@@ -275,3 +275,47 @@ current_local_acceptance:
   test_database: runtime/m2-20261216/mff.db
   production_database: unchanged
   end_state: game_stopped_server_stopped_official_connection_restored
+
+ordinary_story_slice:
+  evidence: E20
+  wire_shape_version: 12.2.0
+  current_client_methods: 12.4.1_GetStoryInfo_StartStory_FinishStory
+  wire_response: packet_key_AES_plain_JSON
+  stage: 490101
+  next_stage: 490102
+  current_text_sha256: 623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7
+  energy_cost: 4
+  first_rewards: [10199001_x300, 10199002_x300, gold_x25000]
+  hero_exp_table: {normal: 478, first: 2791}
+  request_heroes: Base64_UTF8_comma_separated_hero_group_ids
+  start_receipt: account_generation_stage_heroes_cKey
+  finish_receipt: account_generation_gameKey
+  transaction: shared_gate_with_reset_balances_items_progress_receipts_atomic
+  client_acceptance: passed_user_story_start_finish_replay_relogin_and_server_restart
+  unresolved: [hero_experience_growth, daily_first_exp_semantics, energy_regeneration, other_stages, achievement_advancement, imported_main_story_progress]
+
+change_deck:
+  evidence: E21
+  reused_implementation: openmff_server_app_team_transaction_prepare_change_deck
+  request: {heroID: csv_complete_hero_ids, curDeck: selected_deck_number, startIdx: csv_start_positions}
+  sampled_lengths: {heroID: 15, startIdx: 5}
+  ownership: session_bound_account_generation
+  saved_fields: [accountInfo.heroID, accountInfo.curDeckNo, accountInfo.startIdx]
+  reply_fields: [heroID, curDeck, startIdx, ugi]
+  reply_format: packet_key_AES_plain_JSON
+  response_shape: ../content/12.4.1/team-response.json
+  replays: persistent_hash_of_fields_and_cKey_returns_receipt_without_reverting_newer_deck
+  client_status: passed_user_after_fix
+  no_new_game_restrictions: legacy_length_ownership_duplicate_team_refusals_not_imported
+
+story_clear_persistence:
+  evidence: E22
+  current_wire_record: {id: stage_id, cc: successful_clear_count, br: best_survivor_rank}
+  login_field: stagePlayInfo.stageClearInfo
+  next_stage_prerequisite: {stage: 490102, requireClearStageId: 490101}
+  client_check: normal_stage_cc_greater_than_zero
+  independent_first_reward_state: story.themeInfo
+  legacy_repair: fill_missing_entries_from_committed_successful_receipts_without_rewards
+  legacy_unknown_rank: zero_until_new_known_rank
+  persistence: FinishStory_same_transaction_and_GetStoryInfo_repair
+  client_fix_acceptance: passed_user_relogin_and_server_restart

@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using MFFemulator.Infrastructure.Accounts;
+using MFFemulator.Game.Story;
+using MFFemulator.Game.Teams;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
 
@@ -37,7 +39,7 @@ public static class GameEndpoints
 
     private static async Task<IResult> DispatchAsync(
         HttpRequest request, AccountAdministration accounts, StartupResponses responses,
-        MffPacketCodec codec, AccountResponses accountResponses, TimeProvider clock,
+        MffPacketCodec codec, AccountResponses accountResponses, StoryService stories, TeamService teams, TimeProvider clock,
         ILoggerFactory loggers, CancellationToken cancellationToken)
     {
         try
@@ -56,6 +58,19 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "ChangeDeck" when session is not null:
+                    var deck = await teams.ChangeDeckAsync(session.Binding, decoded.GetParameters(), cancellationToken);
+                    if (deck is not null)
+                        return Results.Bytes(codec.WriteResponse(deck.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
+                case "GetStoryInfo" or "StartStory" or "FinishStory" when session is not null:
+                    var story = await stories.HandleAsync(session.Binding, decoded.Operation,
+                        decoded.GetParameters(), cancellationToken);
+                    if (story is not null)
+                        return Results.Bytes(codec.WriteResponse(story.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "Login" or "Login2" or "SyncData" or "RenewData" or "AttendanceInfo" or "ViewEnhancedHeroRank" or "GetAchievementList" when session is not null:
                     var account = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (account is null) return Results.StatusCode(401);
@@ -73,17 +88,18 @@ public static class GameEndpoints
                     return Results.Bytes(codec.WriteResponse(responses.IamAlive(now).ToJsonString(), session.PacketKey, false),
                         "application/octet-stream");
                 default:
-                    // The client distinguishes game errors from HTTP transport failures.
-                    // Keep unsupported operations explicit through its normal error callback.
-                    var unsupported = new JsonObject
-                    {
-                        ["err"] = 1,
-                        ["now"] = now,
-                        ["desc"] = "unsupported local operation"
-                    };
-                    return Results.Bytes(codec.WriteResponse(unsupported.ToJsonString(), session?.PacketKey, false),
-                        "application/octet-stream");
+                    break;
             }
+            // Preserve the existing unimplemented-operation response; Story does not
+            // introduce additional game error codes or messages.
+            logger.LogWarning("Unimplemented game operation {Operation}, account {AccountId}, parameter names {ParameterNames}",
+                decoded.Operation, session?.Binding.AccountId, string.Join(",", decoded.GetParameters().Keys));
+            var unsupported = new JsonObject
+            {
+                ["err"] = 1, ["now"] = now, ["desc"] = "unsupported local operation"
+            };
+            return Results.Bytes(codec.WriteResponse(unsupported.ToJsonString(), session?.PacketKey, false),
+                "application/octet-stream");
         }
         catch (Exception error) when (error is InvalidDataException or CryptographicException
             or DecoderFallbackException or FormatException)

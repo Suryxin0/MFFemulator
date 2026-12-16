@@ -11,7 +11,7 @@ public sealed class AccountAdministration(
     IDbContextFactory<GameDbContext> contexts,
     AccountTemplate template,
     TimeProvider clock,
-    string backupDirectory) : IAccountAdministration, IDisposable
+    string backupDirectory) : IAccountAdministration, IGameAccountStore, IDisposable
 {
     // Administration writes, session creation and pre-reset backups share this process-local gate.
     private readonly SemaphoreSlim mutationGate = new(1, 1);
@@ -210,6 +210,42 @@ public sealed class AccountAdministration(
 
     private static string RandomHex(int byteCount) =>
         Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(byteCount));
+
+    public async Task<T?> ExecuteAsync<T>(AccountSession session, Func<Account, long, T?> operation,
+        CancellationToken cancellationToken = default) where T : class
+    {
+        // Use the same gate as reset/backup. Validation, state changes and receipts
+        // commit together; a reset can never be followed by a stale gameplay write.
+        await mutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            var valid = await db.Sessions.AnyAsync(x => x.Token == session.Token
+                && x.AccountId == session.AccountId && x.Generation == session.Generation
+                && x.PacketKey != "", cancellationToken);
+            if (!valid) return null;
+            var account = await db.Accounts.AsSplitQuery().Include(x => x.Balances)
+                .Include(x => x.Characters).Include(x => x.Items).Include(x => x.Progress)
+                .SingleOrDefaultAsync(x => x.Id == session.AccountId && x.Generation == session.Generation,
+                    cancellationToken);
+            if (account is null) return null;
+            var saved = account.Progress.Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
+            account.Progress.AddRange(StarterProgress.Create(template, account.CreatedAt)
+                .Where(x => !saved.Contains(x.Name)));
+            var now = clock.GetUtcNow().ToUnixTimeSeconds();
+            var result = operation(account, now);
+            if (result is null) return null;
+            account.UpdatedAt = now;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return result;
+        }
+        finally
+        {
+            mutationGate.Release();
+        }
+    }
 
     private void ApplyTemplate(Account account, long initializedAt)
     {

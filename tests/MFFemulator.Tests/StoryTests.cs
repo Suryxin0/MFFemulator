@@ -1,0 +1,370 @@
+using System.Text.Json.Nodes;
+using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Story;
+using MFFemulator.Game.Teams;
+using MFFemulator.Infrastructure.Accounts;
+using MFFemulator.Infrastructure.Content;
+using MFFemulator.Infrastructure.Persistence;
+using MFFemulator.Server.Protocol;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
+namespace MFFemulator.Tests;
+
+public sealed class StoryTests : IAsyncLifetime
+{
+    private readonly string directory = Path.Combine(Path.GetTempPath(), "mff-story-tests", Guid.NewGuid().ToString("N"));
+    private readonly FailureInterceptor failure = new();
+    private ContextFactory contexts = null!;
+    private AccountAdministration accounts = null!;
+    private StoryService stories = null!;
+    private long id;
+    private AccountSession session = null!;
+    private static string ContentPath(string name) => Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", name);
+    private AccountAdministration Administration() => new(contexts,
+        StarterTemplateLoader.Load(ContentPath("starter-template.json")), TimeProvider.System, Path.Combine(directory, "backups"));
+    private StoryService Service(AccountAdministration store) => new(store,
+        StoryContent.Load(ContentPath("story-content.json")), (_, max) => max - 1);
+
+    public async Task InitializeAsync()
+    {
+        Directory.CreateDirectory(directory);
+        contexts = new ContextFactory(new DbContextOptionsBuilder<GameDbContext>()
+            .UseSqlite($"Data Source={Path.Combine(directory, "mff.db")};Pooling=False;Foreign Keys=True")
+            .AddInterceptors(failure).Options);
+        await using var db = contexts.CreateDbContext();
+        await db.Database.MigrateAsync();
+        db.ServerStates.Add(new ServerState());
+        await db.SaveChangesAsync();
+        accounts = Administration();
+        stories = Service(accounts);
+        id = await accounts.CreateAsync("Story A");
+        session = await accounts.OpenSelectedSessionAsync();
+    }
+
+    private static Dictionary<string, string> Start(string key) => new()
+    {
+        ["stageID"] = "490101", ["heroes"] = "MywxLDc=", ["cKey"] = key
+    };
+    private TeamService Teams() => new(accounts, TeamContent.Load(ContentPath("team-response.json")));
+    private static Dictionary<string, string> Deck(string key, int deck = 2, string indexes = "0,1,0,0,0") => new()
+    {
+        ["heroID"] = "1091000326,1061000126,1041000726,1041000726,1091000326,0,0,0,0,0,0,0,0,0,0",
+        ["curDeck"] = deck.ToString(), ["startIdx"] = indexes, ["cKey"] = key,
+        ["uID"] = "999999999" // Session binding owns the account, as with Login/Story.
+    };
+
+    [Fact]
+    public async Task DeckSavePersistsFieldsWithoutCostsAndDelayedReplayCannotUndoNewerChoice()
+    {
+        var before = await Stored();
+        var teams = Teams();
+        var first = Assert.IsType<JsonObject>(await teams.ChangeDeckAsync(session, Deck("first")));
+        Assert.Equal(2, (int)first["desc"]!["curDeck"]!);
+        var repeated = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => teams.ChangeDeckAsync(session, Deck("first"))));
+        Assert.All(repeated, x => Assert.True(JsonNode.DeepEquals(first, x)));
+        await teams.ChangeDeckAsync(session, Deck("next", 1, "2,0,0,0,0"));
+        Assert.True(JsonNode.DeepEquals(first, await teams.ChangeDeckAsync(session, Deck("first"))));
+        using var reopened = Administration();
+        var stored = Assert.IsType<Account>(await reopened.LoadGameAccountAsync(session));
+        var profile = JsonNode.Parse(stored.Progress.Single(x => x.Name == "accountInfo").ValueJson)!;
+        Assert.Equal(1, (int)profile["curDeckNo"]!);
+        Assert.Equal(2, (int)profile["startIdx"]![0]!);
+        Assert.Equal(15, profile["heroID"]!.AsArray().Count);
+        Assert.Equal(before.Balances.Select(x => (x.Resource, x.Amount)).Order(),
+            stored.Balances.Select(x => (x.Resource, x.Amount)).Order());
+        Assert.Equal(before.Items.Select(x => (x.InstanceId, x.Quantity)).Order(),
+            stored.Items.Select(x => (x.InstanceId, x.Quantity)).Order());
+    }
+
+    [Fact]
+    public async Task DeckSaveFailureRollsBackProfileAndReceiptAndRetrySucceeds()
+    {
+        var before = await Stored();
+        failure.FailNext = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Teams().ChangeDeckAsync(session, Deck("retry")));
+        var saved = await Stored();
+        Assert.Equal(before.Progress.Single(x => x.Name == "accountInfo").ValueJson,
+            saved.Progress.Single(x => x.Name == "accountInfo").ValueJson);
+        Assert.DoesNotContain(saved.Progress, x => x.Name == "teamReceipts");
+        Assert.NotNull(await Teams().ChangeDeckAsync(session, Deck("retry")));
+        Assert.Equal(2, (int)JsonNode.Parse((await Stored()).Progress.Single(x => x.Name == "accountInfo").ValueJson)!["curDeckNo"]!);
+    }
+
+    [Fact]
+    public async Task DeckSaveKeepsSessionAccountAndResetRemovesOnlyItsDeckAndReceipts()
+    {
+        var b = await accounts.CreateAsync("Deck B");
+        await accounts.SelectAsync(b);
+        var bSession = await accounts.OpenSelectedSessionAsync();
+        await Teams().ChangeDeckAsync(session, Deck("a", 2));
+        Assert.DoesNotContain((await Stored(bSession)).Progress, x => x.Name == "teamReceipts");
+        await Teams().ChangeDeckAsync(bSession, Deck("b", 3));
+        await accounts.ResetAsync(id);
+        Assert.Null(await Teams().ChangeDeckAsync(session, Deck("stale")));
+        Assert.Equal(3, (int)JsonNode.Parse((await Stored(bSession)).Progress.Single(x => x.Name == "accountInfo").ValueJson)!["curDeckNo"]!);
+        await accounts.SelectAsync(id);
+        var fresh = await accounts.OpenSelectedSessionAsync();
+        var reset = await Stored(fresh);
+        Assert.DoesNotContain(reset.Progress, x => x.Name == "teamReceipts");
+        Assert.Equal(1, (int)JsonNode.Parse(reset.Progress.Single(x => x.Name == "accountInfo").ValueJson)!["curDeckNo"]!);
+    }
+    private static Dictionary<string, string> Finish(JsonObject started, bool cleared = true) => new()
+    {
+        ["stageID"] = "490101", ["gameKey"] = started["desc"]!["gameKey"]!.ToString(),
+        ["finished"] = cleared ? "1" : "0", ["aliveCnt"] = "3"
+    };
+    private async Task<JsonObject> Call(string operation, Dictionary<string, string> parameters) =>
+        Assert.IsType<JsonObject>(await stories.HandleAsync(session, operation, parameters));
+    private async Task<Account> Stored(AccountSession? binding = null) =>
+        Assert.IsType<Account>(await accounts.LoadGameAccountAsync(binding ?? session));
+    private static long Balance(Account account, string resource) => account.Balances.Single(x => x.Resource == resource).Amount;
+
+    [Fact]
+    public async Task LegacyReceiptsRestoreMissingLoginClearProgressWithoutReplayingRewards()
+    {
+        var first = await Call("StartStory", Start("legacy-first"));
+        await Call("FinishStory", Finish(first));
+        var second = await Call("StartStory", Start("legacy-second"));
+        await Call("FinishStory", Finish(second));
+        var lost = await Call("StartStory", Start("legacy-lost"));
+        await Call("FinishStory", Finish(lost, false));
+        // Recreate the exact pre-fix database format while retaining receipts.
+        await using (var db = contexts.CreateDbContext())
+        {
+            var progress = await db.Progress.SingleAsync(x => x.AccountId == id && x.Name == "stagePlayInfo");
+            var info = JsonNode.Parse(progress.ValueJson)!;
+            info["stageClearInfo"] = new JsonArray(new JsonObject
+                { ["id"] = 777001, ["cc"] = 8, ["br"] = 2, ["extra"] = "preserve" });
+            progress.ValueJson = info.ToJsonString();
+            var story = await db.Progress.SingleAsync(x => x.AccountId == id && x.Name == "story");
+            var state = JsonNode.Parse(story.ValueJson)!;
+            foreach (var run in state["runs"]!.AsObject().Select(x => x.Value!.AsObject()))
+            {
+                run.Remove("cleared");
+                run.Remove("clearRank");
+            }
+            story.ValueJson = state.ToJsonString();
+            await db.SaveChangesAsync();
+        }
+        var before = await Stored();
+        var login = new AccountResponses(new StartupResponses(ContentPath("startup-responses.json")))
+            .Project("Login", before, 1);
+        var restored = Assert.Single(login["desc"]!["stagePlayInfo"]!["stageClearInfo"]!.AsArray(),
+            x => (int)x!["id"]! == 490101);
+        Assert.Equal(490101, (int)restored!["id"]!);
+        Assert.Equal(2, (int)restored["cc"]!);
+        Assert.Equal(0, (int)restored["br"]!); // Old survivor rank was not recorded.
+        await Call("GetStoryInfo", new());
+        await Call("FinishStory", Finish(first));
+        var after = await Stored();
+        Assert.Equal(before.Balances.Select(x => (x.Resource, x.Amount)).Order(),
+            after.Balances.Select(x => (x.Resource, x.Amount)).Order());
+        Assert.Equal(before.Items.Select(x => (x.InstanceId, x.Quantity)).Order(),
+            after.Items.Select(x => (x.InstanceId, x.Quantity)).Order());
+        var allClears = JsonNode.Parse(after.Progress.Single(x => x.Name == "stagePlayInfo").ValueJson)!["stageClearInfo"]!.AsArray();
+        var clear = Assert.Single(allClears, x => (int)x!["id"]! == 490101);
+        Assert.Equal(2, (int)clear!["cc"]!);
+        var unrelated = Assert.Single(allClears, x => (int)x!["id"]! == 777001);
+        Assert.Equal(8, (int)unrelated!["cc"]!);
+        Assert.Equal("preserve", unrelated["extra"]!.GetValue<string>());
+        var third = await Call("StartStory", Start("after-repair"));
+        await Call("FinishStory", Finish(third));
+        var stateAfter = JsonNode.Parse((await Stored()).Progress.Single(x => x.Name == "stagePlayInfo").ValueJson)!;
+        var newClear = Assert.Single(stateAfter["stageClearInfo"]!.AsArray(), x => (int)x!["id"]! == 490101);
+        Assert.Equal(3, (int)newClear!["cc"]!);
+        Assert.Equal(3, (int)newClear["br"]!);
+    }
+
+    [Fact]
+    public async Task ConcurrentRetriesAndRepeatClearGrantFirstRewardOnceAndSurviveReopen()
+    {
+        var before = await Stored();
+        var starts = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Call("StartStory", Start("first"))));
+        Assert.All(starts, x => Assert.True(JsonNode.DeepEquals(starts[0], x)));
+        Assert.Equal(Balance(before, "ge") - 4, Balance(await Stored(), "ge"));
+        Assert.Equal(new[] { 1, 2, 3 }, starts[0]["desc"]!["expList"]!.AsArray().Select(x => (int)x!["slot"]!));
+        var finishes = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Call("FinishStory", Finish(starts[0]))));
+        Assert.All(finishes, x => Assert.True(JsonNode.DeepEquals(finishes[0], x)));
+        Assert.Equal(new long[] { 3, 1, 7 }, finishes[0]["desc"]!["Hero"]!.AsArray().Select(x => (long)x!["gid"]!));
+        var saved = await Stored();
+        Assert.Equal(Balance(before, "gcoin") + 25000, Balance(saved, "gcoin"));
+        Assert.Equal(300, saved.Items.Single(x => x.ItemId == 10199001).Quantity);
+        Assert.Equal(300, saved.Items.Single(x => x.ItemId == 10199002).Quantity);
+        Assert.Equal(9, saved.Items.Single(x => x.ItemId == 1020001).Quantity);
+        Assert.Equal(490102, (int)finishes[0]["desc"]!["themeInfo"]![0]!["normalInfo"]!["stageID"]!);
+        Assert.Single(finishes[0]["desc"]!["themeInfo"]![0]!["normalInfo"]!["firstReward"]!.AsArray());
+        // The captured starter consists of six level-60 heroes. Do not silently
+        // apply an invented level/experience formula to that baseline.
+        Assert.Equal(before.Characters.Select(x => (x.CharacterId, x.Level, x.Experience)).Order(),
+            saved.Characters.Select(x => (x.CharacterId, x.Level, x.Experience)).Order());
+
+        using var reopened = Administration();
+        var replay = await Service(reopened).HandleAsync(session, "FinishStory", Finish(starts[0]));
+        Assert.True(JsonNode.DeepEquals(finishes[0], replay));
+        var again = await Call("StartStory", Start("second"));
+        Assert.NotEqual(starts[0]["desc"]!["gameKey"]!.ToString(), again["desc"]!["gameKey"]!.ToString());
+        var repeat = await Call("FinishStory", Finish(again));
+        Assert.Equal(0, (int)repeat["desc"]!["isHeroExpFirst"]!);
+        saved = await Stored();
+        Assert.Equal(Balance(before, "ge") - 8, Balance(saved, "ge"));
+        Assert.Equal(Balance(before, "gcoin") + 25000, Balance(saved, "gcoin"));
+        Assert.Equal(300, saved.Items.Single(x => x.ItemId == 10199001).Quantity);
+        Assert.Equal(18, saved.Items.Single(x => x.ItemId == 1020001).Quantity);
+        var clear = Assert.Single(JsonNode.Parse(saved.Progress.Single(x => x.Name == "stagePlayInfo").ValueJson)!["stageClearInfo"]!.AsArray());
+        Assert.Equal(2, (int)clear!["cc"]!);
+        Assert.Equal(3, (int)clear["br"]!);
+        // maxis is inventory capacity (750), not an item instance watermark.
+        Assert.Equal(before.Progress.Single(x => x.Name == "maxis").ValueJson,
+            saved.Progress.Single(x => x.Name == "maxis").ValueJson);
+    }
+
+    [Fact]
+    public async Task RewardsSplitStacksWithoutOverwritingExistingItemsAndIncludeLowProbabilityDrops()
+    {
+        await using (var db = contexts.CreateDbContext())
+        {
+            db.Items.Add(new AccountItem { AccountId = id, InstanceId = 500,
+                ItemId = 10199001, ItemType = 101, Quantity = 998, DetailsJson = "{}" });
+            await db.SaveChangesAsync();
+        }
+        // Low draw exercises each configured reward, including the 5% gear row.
+        stories = new StoryService(accounts, StoryContent.Load(ContentPath("story-content.json")), (min, _) => min);
+        var started = await Call("StartStory", Start("all-drops"));
+        await Call("FinishStory", Finish(started));
+        var saved = await Stored();
+        var stacks = saved.Items.Where(x => x.ItemId == 10199001).OrderBy(x => x.InstanceId).ToArray();
+        Assert.Equal(new long[] { 999, 299 }, stacks.Select(x => x.Quantity));
+        Assert.Equal(500, stacks[0].InstanceId);
+        Assert.Equal(1298, stacks.Sum(x => x.Quantity));
+        Assert.Single(saved.Items, x => x.ItemId == 13100 && x.ItemType == 300 && x.Quantity == 1);
+        Assert.Equal(6, saved.Items.Single(x => x.ItemId == 1020001).Quantity);
+        Assert.Equal(200, saved.Items.Single(x => x.ItemId == 2001).Quantity);
+        Assert.Equal(saved.Items.Count, saved.Items.Select(x => x.InstanceId).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task FailedStartAndFinishRollBackAllStateAndCanBeRetried()
+    {
+        var before = await Stored();
+        failure.FailNext = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => stories.HandleAsync(session, "StartStory", Start("retry")));
+        var failed = await Stored();
+        Assert.Equal(Balance(before, "ge"), Balance(failed, "ge"));
+        Assert.DoesNotContain(failed.Progress, x => x.Name == "story");
+        var started = await Call("StartStory", Start("retry"));
+        failure.FailNext = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => stories.HandleAsync(session, "FinishStory", Finish(started)));
+        failed = await Stored();
+        Assert.Equal(Balance(before, "gcoin"), Balance(failed, "gcoin"));
+        Assert.Equal(before.Items.Count, failed.Items.Count);
+        Assert.DoesNotContain("490102", failed.Progress.Single(x => x.Name == "story").ValueJson);
+        Assert.Empty(JsonNode.Parse(failed.Progress.Single(x => x.Name == "stagePlayInfo").ValueJson)!["stageClearInfo"]!.AsArray());
+        await Call("FinishStory", Finish(started));
+        Assert.Equal(Balance(before, "gcoin") + 25000, Balance(await Stored(), "gcoin"));
+    }
+
+    [Fact]
+    public async Task FailedBattleKeepsEnergyCostWithoutRewardsOrUnlockAndRetryDoesNotChangeOutcome()
+    {
+        var before = await Stored();
+        var started = await Call("StartStory", Start("lost"));
+        var finished = await Call("FinishStory", Finish(started, false));
+        Assert.Empty(finished["desc"]!["attachedItemList"]!.AsArray());
+        Assert.Empty(finished["desc"]!["Hero"]!.AsArray());
+        Assert.Equal(490101, (int)finished["desc"]!["themeInfo"]![0]!["normalInfo"]!["stageID"]!);
+        Assert.True(JsonNode.DeepEquals(finished, await Call("FinishStory", Finish(started))));
+        var saved = await Stored();
+        Assert.Equal(Balance(before, "ge") - 4, Balance(saved, "ge"));
+        Assert.Equal(Balance(before, "gcoin"), Balance(saved, "gcoin"));
+        Assert.Equal(before.Items.Count, saved.Items.Count);
+        Assert.Empty(JsonNode.Parse(saved.Progress.Single(x => x.Name == "stagePlayInfo").ValueJson)!["stageClearInfo"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task ResetWaitsForGameplayAndOldGenerationCannotWriteAfterReset()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        var write = Task.Run(() => accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            entered.SetResult();
+            if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException();
+            account.Balances.Single(x => x.Resource == "ge").Amount = 123;
+            return new JsonObject();
+        }));
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var reset = accounts.ResetAsync(id);
+            Assert.False(reset.IsCompleted);
+            release.Set();
+            await write;
+            Assert.True(File.Exists(await reset));
+        }
+        finally { release.Set(); }
+        var invoked = false;
+        Assert.Null(await accounts.ExecuteAsync<JsonObject>(session, (_, _) =>
+        {
+            invoked = true;
+            return new JsonObject();
+        }));
+        Assert.False(invoked);
+        session = await accounts.OpenSelectedSessionAsync();
+        Assert.Equal(1, session.Generation);
+        Assert.Equal(340, Balance(await Stored(), "ge"));
+        Assert.DoesNotContain((await Stored()).Progress, x => x.Name == "story");
+    }
+
+    [Fact]
+    public async Task SelectedAccountDoesNotStealAnotherSessionsStoryAndResetLeavesOtherAccountUntouched()
+    {
+        var b = await accounts.CreateAsync("Story B");
+        await accounts.SelectAsync(b);
+        var bSession = await accounts.OpenSelectedSessionAsync();
+        var started = await Call("StartStory", Start("same-key"));
+        await Call("FinishStory", Finish(started));
+        Assert.Equal(340, Balance(await Stored(bSession), "ge"));
+        Assert.DoesNotContain((await Stored(bSession)).Progress, x => x.Name == "story");
+        var bStart = Assert.IsType<JsonObject>(await stories.HandleAsync(bSession, "StartStory", Start("same-key")));
+        Assert.NotEqual(started["desc"]!["gameKey"]!.ToString(), bStart["desc"]!["gameKey"]!.ToString());
+        await accounts.ResetAsync(id);
+        Assert.Equal(336, Balance(await Stored(bSession), "ge"));
+        Assert.NotNull(await stories.HandleAsync(bSession, "FinishStory", Finish(bStart)));
+    }
+
+    [Fact]
+    public void GamePlaintextParameterParsingKeepsBase64PaddingAndPlus()
+    {
+        var parameters = new MffRequest("StartStory", "StartStory?heroes=MywxLDc%3D&cKey=a+b%2Bc==&data=x%26y").GetParameters();
+        Assert.Equal("MywxLDc=", parameters["heroes"]);
+        Assert.Equal("a+b+c==", parameters["cKey"]);
+        Assert.Equal("x&y", parameters["data"]);
+    }
+
+    public Task DisposeAsync()
+    {
+        accounts.Dispose();
+        Directory.Delete(directory, true);
+        return Task.CompletedTask;
+    }
+
+    private sealed class ContextFactory(DbContextOptions<GameDbContext> options) : IDbContextFactory<GameDbContext>
+    {
+        public GameDbContext CreateDbContext() => new(options);
+    }
+    private sealed class FailureInterceptor : SaveChangesInterceptor
+    {
+        public bool FailNext { get; set; }
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (FailNext)
+            {
+                FailNext = false;
+                throw new InvalidOperationException("Injected gameplay persistence failure.");
+            }
+            return ValueTask.FromResult(result);
+        }
+    }
+}

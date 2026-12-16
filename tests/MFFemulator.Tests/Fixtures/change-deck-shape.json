@@ -1,0 +1,35 @@
+{
+  "sourceSha256": "44c4937a7e20be232f4b74c8c0376256342dc22de8f6382632c77f631ca2f2a7",
+  "operation": "ChangeDeck",
+  "requestFieldNames": [
+    "heroID",
+    "curDeck",
+    "startIdx",
+    "uID",
+    "cKey"
+  ],
+  "requestArrayLengths": {
+    "heroID": 15,
+    "startIdx": 5
+  },
+  "responseFieldNames": [
+    "applyStoryMode",
+    "achievement",
+    "shadowLandOpenYN",
+    "startIdx",
+    "teamBattleArenaOpenYN",
+    "heroID",
+    "gq",
+    "probVersion",
+    "eqInfo",
+    "nslc",
+    "webShopQuickLink",
+    "ugi",
+    "shadowLandChallengeOpenYN",
+    "webShopLink",
+    "curDeck",
+    "aro",
+    "warZoneOpenYN"
+  ],
+  "responseCodec": "plain"
+}

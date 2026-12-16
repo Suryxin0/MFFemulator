@@ -1,4 +1,6 @@
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Story;
+using MFFemulator.Game.Teams;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
@@ -25,6 +27,13 @@ builder.Services.AddSingleton(service => new AccountAdministration(
     service.GetRequiredService<IDbContextFactory<GameDbContext>>(),
     template, service.GetRequiredService<TimeProvider>(), Path.Combine(dataDirectory, "backups")));
 builder.Services.AddSingleton<IAccountAdministration>(service => service.GetRequiredService<AccountAdministration>());
+builder.Services.AddSingleton<IGameAccountStore>(service => service.GetRequiredService<AccountAdministration>());
+builder.Services.AddSingleton(StoryContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "story-content.json")));
+builder.Services.AddSingleton<StoryService>();
+builder.Services.AddSingleton(TeamContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "team-response.json")));
+builder.Services.AddSingleton<TeamService>();
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton<MffPacketCodec>();
 builder.Services.AddSingleton(new StartupResponses(

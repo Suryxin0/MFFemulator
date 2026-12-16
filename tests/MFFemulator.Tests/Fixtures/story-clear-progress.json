@@ -1,0 +1,17 @@
+{
+  "evidence": "E17",
+  "sourceSha256": "e4a6a9c5cdb0e86322fc47a91f3d9068433c7f02e11a8fc1dc727922ab11d0d7",
+  "stageClearRecord": {
+    "cc": 3,
+    "br": 3,
+    "id": 490101
+  },
+  "nextStage": 490102,
+  "requireClearStageId": 490101,
+  "clientFunctions": {
+    "StagePlayInfo.StageClearInfo.LoadJson": "0x1fb62d8",
+    "StagePlayInfo.IsStageClear": "0x1fb68f4",
+    "StagePlayInfo.IsStageOpened": "0x1fb7b3c"
+  },
+  "knownScope": "current normal stage; count and best rank wire shape"
+}

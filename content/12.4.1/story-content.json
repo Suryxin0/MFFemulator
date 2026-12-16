@@ -1,0 +1,195 @@
+{
+  "sourceVersion": "12.4.1",
+  "wireShapeVersion": "12.2.0",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "wireShapeSha256": "7840ce10acab782bd2f023c337cf5e50b420f59e284de6c27225b3d823a4d1a2",
+  "info": {
+    "sbhsList": [],
+    "applyStoryMode": 1,
+    "achievement": [],
+    "shadowLandOpenYN": 1,
+    "teamBattleArenaOpenYN": 1,
+    "probVersion": "1788316230",
+    "eqInfo": {
+      "isEnableEpicQuest": 1,
+      "eqList": []
+    },
+    "nslc": [
+      5,
+      14,
+      15,
+      19,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      32,
+      33,
+      35,
+      41,
+      43,
+      45,
+      63,
+      69,
+      71,
+      72,
+      73,
+      74,
+      76
+    ],
+    "themeInfo": [
+      {
+        "isLock": 0,
+        "normalInfo": {
+          "firstReward": [],
+          "firstRewardResetTime": 0,
+          "stageID": 490101
+        },
+        "themeID": 1,
+        "ultimateInfo": {
+          "firstReward": [],
+          "firstRewardResetTime": 0,
+          "stageID": 0
+        }
+      },
+      {
+        "isLock": 1,
+        "normalInfo": {
+          "firstReward": [],
+          "firstRewardResetTime": 0,
+          "stageID": 0
+        },
+        "themeID": 2,
+        "ultimateInfo": {
+          "firstReward": [],
+          "firstRewardResetTime": 0,
+          "stageID": 0
+        }
+      },
+      {
+        "isLock": 1,
+        "normalInfo": {
+          "firstReward": [],
+          "firstRewardResetTime": 0,
+          "stageID": 0
+        },
+        "themeID": 3,
+        "ultimateInfo": {
+          "firstReward": [],
+          "firstRewardResetTime": 0,
+          "stageID": 0
+        }
+      },
+      {
+        "isLock": 1,
+        "normalInfo": {
+          "firstReward": [],
+          "firstRewardResetTime": 0,
+          "stageID": 0
+        },
+        "themeID": 4,
+        "ultimateInfo": {
+          "firstReward": [],
+          "firstRewardResetTime": 0,
+          "stageID": 0
+        }
+      }
+    ],
+    "webShopQuickLink": "https://mffshop.netmarble.com/event",
+    "sbhsEndTime": 0,
+    "shadowLandChallengeOpenYN": 1,
+    "webShopLink": "https://mffshop.netmarble.com/item/",
+    "aro": {
+      "agel": 0,
+      "aggl": 4,
+      "aggroup": 1,
+      "agge": 7560,
+      "agee": 0,
+      "aggr": 11203,
+      "aglv": 4,
+      "agsp": 3
+    },
+    "warZoneOpenYN": 1
+  },
+  "stages": [
+    {
+      "stageId": 490101,
+      "nextStageId": 490102,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 478,
+      "heroExpFirst": 2791,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 10199001,
+          "minQuantity": 300,
+          "maxQuantity": 300,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 10199002,
+          "minQuantity": 300,
+          "maxQuantity": 300,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 25000,
+          "maxQuantity": 25000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000001,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ]
+    }
+  ],
+  "finishInfo": {
+    "sagInfo": {
+      "slotResetCnt": 0,
+      "gaList": [],
+      "dailyCnt": 0,
+      "accScore": 0,
+      "nextRewardMissioID": 117,
+      "lastUpdateTime": 0
+    }
+  },
+  "finishWireShapeSha256": "bc4201b9c9a2324e5afbccffe6150bcc8802fde9391c144cebc9d98f69f8c8b5"
+}

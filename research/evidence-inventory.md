@@ -149,3 +149,33 @@ E11 的空清单曾使标题页触发 `JSON_00000002`。E09 的 `PatchSystem.<Pa
 游戏 HTTP 入口采用畸形请求 400、未知会话 401、未选账号 PreLogin 503。未实现操作最初返回 501，实机触发通用网络故障，现沿用旧服务的游戏错误形式，通过 HTTP 200 返回当前密钥加密的 `err=1` 和 `desc="unsupported local operation"`。客户端可继续启动。GetEventGrowthSupportInfo、CheckSpecificAchievement、GetChatLoginHash、GetEventHeroBattleRankingReward、GetNotice 等仍返回该错误，相关功能待实现。游戏写入用例接入时需复用账号代次、事务和管理操作协调路径。
 
 E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 新号 Login，已确认的余额和个人等级取数据库。未包含的任务可选字段及日切语义继续核对。RenewData 按旧 account_store.py 的同步读取分支复用 SyncData 形状并投影当前背包。E09 已补充 RenewData.LoadJson、MyData.UpdateAchievementList 和相关回调的有限方法分析。
+
+## E20 普通剧情首关证据与实现边界
+
+- 当前12.4.1小更新 `gamefiles/12.4.1/patches/20261216/text`，SHA256 `623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7`。STAGE、STORY_FIRST_CLEAR_REWARD、STORY_CLEAR_REWARD、STORY_EXP、ITEM导出表位于 `research/private/12.4.1/m3/`，逐表哈希与核对记录在 `content-verification.json`。
+- 旧真实形状 `F:/Codex/openmff/work/decoded_private/local_guest_story_state.json`，SHA256 `7840ce10acab782bd2f023c337cf5e50b420f59e284de6c27225b3d823a4d1a2`，含GetStoryInfo、StartStory、FinishStory；复打结算原始记录 `F:/Codex/openmff/work/decoded_private/story_1_1_repeat/mff_story_1_1_repeat_004.json`，SHA256 `bc4201b9c9a2324e5afbccffe6150bcc8802fde9391c144cebc9d98f69f8c8b5`。原账号、会话、英雄和物品实例不复制为剧情公用状态。
+- 当前12.4.1 IL2CPP有限方法分析 `research/private/12.4.1/m3/story-bounded-assembly.txt`，覆盖PacketTransfer.GetStoryInfo/StartStory/FinishStory及回调、StoryManager.LoadStoryInfo。当前版存在相同入口与关卡/队伍/结算字段；不能据此声称全部玩法语义与旧版一致。
+- 当前首关490101消耗4体力，下一关490102。首次奖励两种物品10199001/10199002各300及25000金币，当前经验表478/2791，与旧样本有版本差异。`content/12.4.1/story-content.json`及提取工具可重复生成，不照搬旧奖励。
+- 原版旧结算Hero包含gid3/1/7，均60级、经验0，与当前初始号基线相符。升级公式、日首次经验、体力自然恢复、成就、大号剧情迁移与低概率装备完整属性仍待核对；当前阶段不能称成长已完成。未移植旧invalid错误及单一active run限制。
+- 当前实现、自动测试与实机状态分开记录：[M3阶段验收](../docs/m3-story-acceptance.md)。用户尚未执行M3剧情验收。后台验收服务启动命令被自动审批拒绝（blocked by policy，无具体原因）；命令未执行，提供用户可运行的前台验收脚本。
+
+## E21 开战前保存队伍与旧项目优先复用
+
+- 用户已运行M3前台脚本进入本地1-1准备页，服务实际记录GetStoryInfo→SyncData→ChangeDeck，截图弹窗错误为unsupported local operation。未出现StartStory；只读查询验收库存档story.runs=0、关卡490101，不重置/删除存档。用户截图已归档 `research/private/12.4.1/m3/user-change-deck-failure.png`。
+- 直接复用旧模块 `F:/Codex/openmff/server/app/team_transaction.py:prepare_change_deck`，SHA256 `3fc7bcf0df25e5191a4feb8577a217adb6d049c61947e278ae4ccf2425835f71`；参考旧test_team_transaction.py，SHA256 `5bc62048aaaf97b33698b200342cdf0396d321dfd953d1804a5a21c58fcaa0fb`。迁移字段为accountInfo.heroID、curDeckNo、startIdx，不照搬旧身份/请求长度/重复队员等拒绝策略。
+- 旧真实采集 `F:/Codex/openmff/work/decoded_private/20260910_211552_20260910_team_item/decoded/` 含5个ChangeDeck；第010样本SHA256 `44c4937a7e20be232f4b74c8c0376256342dc22de8f6382632c77f631ca2f2a7`。heroID是15个完整角色ID（非gid），curDeck是队号，startIdx为5个先发位置，plain JSON响应。当前12.4.1 dump保留PacketTransfer.ChangeDeck RVA0x21956E8和ChangeDeckOk RVA0x2195B2C，现有服务现场也证实客户端会调用此接口。其余版本差异仅在具体缺口补查。
+- `tools/extract_team_response.py`从旧真实样本提取完整响应形状，公用字段复用当前已中和的初始内容，真实账号余额、队伍和进度不作为共享默认值。公开 `team-response.json` 和 `Fixtures/change-deck-shape.json` 可重建，原始请求及五份证据只保存在忽略目录 `research/private/12.4.1/m3/change-deck-evidence.json`。
+- TeamService按现有IGameAccountStore事务路径迁移字段与回执；重复保存不产生消耗，旧回执不回滚较新队伍。自动回归补齐完整准备流程、登录重投影、重启、回滚及重置/账号隔离；真实客户端修复后的开战与结算仍待用户验收。
+- 用户新增长期要求已写AGENTS及重建方案：优先查旧代码/抓包/测试/文档并复用，不能从零重复逆向重写已有功能；仅具体缺失、不兼容或已证实缺陷再补分析，质量和旧校验审查不省略。
+
+## E22 重登后1-2锁定的通关记录缺口
+
+- 用户确认首关开战、结算和首通奖励一次性均正常，唯独重登游戏/重启服务后1-2重新锁定。只读验收库可见themeInfo.normalInfo.stageID=490102及firstReward=[490101]，成功结算回执4份，通用stagePlayInfo.stageClearInfo却为空。原始诊断 `research/private/12.4.1/m3/relogin-progress-diagnosis.json`。不是数据库丢档，不清库或重新发奖。
+- 先复查旧account_store.py剧情结算：只拷贝themeInfo，同样缺少通用通关记录。复用已保存的E17当前版大号Login证明记录形状为{id:490101,cc:3,br:3}；当前STAGE表490102.requireClearStageId=490101。公开脱敏结构fixture `tests/MFFemulator.Tests/Fixtures/story-clear-progress.json`。
+- 复用既有inspect_story.py有限分析工具，仅补核对旧实现缺口：StagePlayInfo.StageClearInfo.LoadJson（0x1FB62D8）读取id/cc/br，IsStageClear（0x1FB68F4）对普通关卡读取cc>0，IsStageOpened（0x1FB7B3C）在0x1FB7FF8读取StageData+0x28的requireClearStageId并检查。StoryManager.LoadStoryInfo只更新firstReward等，不用normalInfo.stageID判断通关。证据 `research/private/12.4.1/m3/story-progress-assembly.txt` 和 `story-clear-record-assembly.txt`。
+- 修复在结算事务内保存通关条目，并在Login使用同一视图；成功回执补齐旧库缺失条目但不覆盖已有条目、不重放奖励。旧回执未记录存活人数，未知br置0不臆造；修复后新结算记录aliveCnt，保留最佳评级。GetStoryInfo事务保存补齐结果，原始回执及奖励不变。
+- 最新30项.NET回归通过，包括重启后的Login通关前置条件、旧M3缺口修复、不动其他关卡与扩展字段、失败/回滚/重复请求不多算。用户其余玩法已反馈通过；此修复后的重登解锁仍待实机确认。
+
+### E22 最终实机结果
+
+用户在修复通关记录后明确反馈“没问题了，继续”，确认1-2解锁在游戏重登及服务重启后保留。此前开战、结算、复打和首通奖励不重复已经通过。普通剧情1-1、队伍和存档构成已验收切片，基础成长仍待后续阶段。

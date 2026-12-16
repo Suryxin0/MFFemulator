@@ -6,7 +6,24 @@ namespace MFFemulator.Server.Protocol;
 
 public sealed record MffRequestFrame(string SessionToken, byte RandomByte, byte[] EncryptedBody);
 
-public sealed record MffRequest(string Operation, string Plaintext);
+public sealed record MffRequest(string Operation, string Plaintext)
+{
+    public IReadOnlyDictionary<string, string> GetParameters()
+    {
+        var delimiter = Plaintext.IndexOfAny(['?', '&']);
+        if (delimiter < 0) return new Dictionary<string, string>();
+        // This is the game's plaintext parameter string, not an HTML form.
+        // Keep literal '+' in Base64 heroes/cKey, while decoding percent escapes.
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var part in Plaintext[(delimiter + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var equals = part.IndexOf('=');
+            if (equals < 0) values[Uri.UnescapeDataString(part)] = "";
+            else values[Uri.UnescapeDataString(part[..equals])] = Uri.UnescapeDataString(part[(equals + 1)..]);
+        }
+        return values;
+    }
+}
 
 public sealed class MffPacketCodec
 {

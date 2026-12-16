@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Story;
 
 namespace MFFemulator.Server.Protocol;
 
@@ -66,7 +67,7 @@ public sealed class AccountResponses(StartupResponses responses)
         desc["inventory"] = ProjectInventory(account);
         foreach (var field in new[] { "tutorials", "introTutorialSkip", "afterTutorialBranch", "maxis", "stagePlayInfo" })
         {
-            desc[field] = JsonNode.Parse(progress[field]);
+            desc[field] = field == "stagePlayInfo" ? StoryClearProgress.Project(account) : JsonNode.Parse(progress[field]);
         }
         return response;
     }

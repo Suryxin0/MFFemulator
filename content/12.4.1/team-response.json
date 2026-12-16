@@ -1,0 +1,66 @@
+{
+  "sourceVersion": "12.2.0",
+  "targetVersion": "12.4.1",
+  "wireShapeSha256": "44c4937a7e20be232f4b74c8c0376256342dc22de8f6382632c77f631ca2f2a7",
+  "verification": "legacy real capture; current endpoint observed; local client fix acceptance pending",
+  "response": {
+    "err": 0,
+    "now": 0,
+    "desc": {
+      "applyStoryMode": 1,
+      "achievement": [],
+      "shadowLandOpenYN": 1,
+      "teamBattleArenaOpenYN": 1,
+      "gq": {
+        "gqsi": -1,
+        "gqri": -1,
+        "cngq": "0",
+        "gqdata": 0
+      },
+      "probVersion": "1788316230",
+      "eqInfo": {
+        "isEnableEpicQuest": 1,
+        "eqList": []
+      },
+      "nslc": [
+        5,
+        14,
+        15,
+        19,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        32,
+        33,
+        35,
+        41,
+        43,
+        45,
+        63,
+        69,
+        71,
+        72,
+        73,
+        74,
+        76
+      ],
+      "webShopQuickLink": "https://mffshop.netmarble.com/event",
+      "shadowLandChallengeOpenYN": 1,
+      "webShopLink": "https://mffshop.netmarble.com/item/",
+      "aro": {
+        "agel": 0,
+        "aggl": 4,
+        "aggroup": 1,
+        "agge": 7560,
+        "agee": 0,
+        "aggr": 11203,
+        "aglv": 4,
+        "agsp": 3
+      },
+      "warZoneOpenYN": 1
+    }
+  }
+}

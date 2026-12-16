@@ -6,15 +6,15 @@
 
 账号管理已实现建号、管理备注、下次登录账号选择、重置前完整数据库备份、事务回滚、账号隔离和持久化游戏会话。管理网页已经通过实际浏览器检查。
 
-协议入口已覆盖 GetVersion、PreLogin、CheckAccount、IamAlive、Login、Login2，以及 SyncData、RenewData、AttendanceInfo、ViewEnhancedHeroRank、GetAchievementList、ChangeNMSCommonLog。账号余额、角色、背包和已归属进度从 SQLite 投影。18 项 .NET 测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的投影、重置失效、备份恢复和新号可见状态。另有 8 项 Python 离线测试和 5 项抓取工具测试。
+协议入口已覆盖 GetVersion、PreLogin、CheckAccount、IamAlive、Login、Login2，以及 SyncData、RenewData、AttendanceInfo、ViewEnhancedHeroRank、GetAchievementList、ChangeNMSCommonLog。账号余额、角色、背包和已归属进度从 SQLite 投影。30 项 .NET 测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的投影、重置失效、备份恢复和新号可见状态。另有 8 项 Python 离线测试和 5 项抓取工具测试。
 
-12.4.1 客户端已通过本地服务进入可操作主页、队伍和钢铁侠详情。A/B/A切换、背包、重登和服务重启已通过用户实机验收；普通剧情、结算与基础成长待实现。当前新号模板来自 E16：用户指定游客号的 12.4.1 实际 Login/Login2，含六名角色、两条背包记录和八项进度。其他运营响应仍有旧版兼容值，日历语义需继续核对。账号昵称暂用 `Agent{账号ID}`，公告、邮箱提示和已确认社交身份使用空状态。签到只返回兼容状态，任务列表尚有旧版基线。
+12.4.1 客户端已通过本地服务进入可操作主页、队伍和钢铁侠详情。A/B/A切换、背包、重登和服务重启已通过用户实机验收；普通剧情1-1开战、结算、队伍保存、首通奖励唯一性及重登/服务重启后的关卡解锁已通过用户实机验收；基础成长正在接续。当前新号模板来自 E16：用户指定游客号的 12.4.1 实际 Login/Login2，含六名角色、两条背包记录和八项进度。其他运营响应仍有旧版兼容值，日历语义需继续核对。账号昵称暂用 `Agent{账号ID}`，公告、邮箱提示和已确认社交身份使用空状态。签到只返回兼容状态，任务列表尚有旧版基线。
 
 启动使用E18当前12.4.0资源清单，1,029条记录的名称、大小及MD5均与设备实际12.4.1资源匹配。旧E13清单有8项过时，曾导致19.79MB更新提示，现已修复。直接请求 `ver=12.4.1` 得到空清单，会触发标题页 `JSON_00000002`。未实现操作通过 HTTP 200 返回加密游戏错误 `err=1`，供客户端进入错误回调。
 
 完整目标见 [重建方案](docs/rebuild-plan.md)，资料来源与缺口见 [证据索引](research/evidence-inventory.md)，协议适配依据见 [协议规格](research/protocol.spec.yaml)。
 
-2026-12-16 已完成工作区审查和独立复验，详见[项目审查报告](docs/project-review-2026-12-16.md)。随后已完成M2主验收和当前大号采集，详见[本轮交接](docs/session-2026-12-16.md)。下一步为M3首条剧情/结算/成长；历史英雄排名重复请求仍待定位。
+2026-12-16 已完成工作区审查和独立复验，详见[项目审查报告](docs/project-review-2026-12-16.md)。随后已完成M2主验收和当前大号采集，详见[本轮交接](docs/session-2026-12-16.md)。首条剧情链路已通过，见[M3验收记录](docs/m3-story-acceptance.md)；下一阶段优先复用旧项目推进基础成长；历史英雄排名重复请求仍待定位。
 
 ## 运行
 
@@ -88,7 +88,7 @@ python tools/extract_startup_responses.py --source F:/Codex/openmff/work/decoded
 
 ## 当前接续点
 
-2026-12-15 用户已选定重装后仅完成教程的原版账号作为固定初始存档（E15），自动奖励暂按现状保留。已保存[脱敏观测](research/starter-observation-12.4.1.json)，并于 12 月 16 日完成 E16 登录快照采集和初始模板接入。新的[采集摘要](research/starter-capture-12.4.1.json)保留当前字段基准；原始 Login/Login2、PCAP、密钥及明文保存在忽略目录。原版实机已进入大厅、队伍和物品栏。本地服务A/B/A、重启及背包均已实机验收通过，最新大号E17已导入独立验收库。本轮服务已停止并恢复官方接入。
+2026-12-15 用户已选定重装后仅完成教程的原版账号作为固定初始存档（E15），自动奖励暂按现状保留。已保存[脱敏观测](research/starter-observation-12.4.1.json)，并于 12 月 16 日完成 E16 登录快照采集和初始模板接入。新的[采集摘要](research/starter-capture-12.4.1.json)保留当前字段基准；原始 Login/Login2、PCAP、密钥及明文保存在忽略目录。原版实机已进入大厅、队伍和物品栏。本地服务A/B/A、重启及背包均已实机验收通过，最新大号E17已导入独立验收库。M2收尾时曾停止服务并恢复官方接入；当前M3设备接入与服务状态按[阶段记录](docs/m3-story-acceptance.md)接续。
 
 以下命令可复现离线对照，不会写入游戏或数据库。报告中的未观测字段不补零，界面占用格数和底层物品条数分别记录。
 
