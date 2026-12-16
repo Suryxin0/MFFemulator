@@ -206,6 +206,26 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 
 代码提交293d5bf1920313c3904ffbb0b73ce77c40193c29的GitHub Actions运行49724583093已completed/success，Windows与Ubuntu作业均success，已通过公开Actions API核对；[运行链接](https://github.com/Suryxin0/MFFemulator/actions/runs/49724583093)。本地结构解析、公开文件导出与云端实际执行三个结论分别保留。本次后续文档提交只记录该已完成运行，不冒充排名实机验收。
 
+## E27 12.4.1物品静态索引、GM与单技能跨级修复
+
+- 物品静态值来自12.4.1 text的ITEM/ITEM_PACKAGE/STRING，中文来自同版本Localization_zh_cn，类型枚举来自当前dump.cs；源路径、SHA256及旧12.2语义参考版本记在content/12.4.1/item-index.json.gz的source。当前47,747物品/131类型、3,348礼包/14,745奖励行；当前名称全覆盖，说明缺键留空。目录包含装备/卡片定义，不等同其完整实例逻辑。
+- 对全部47,747行核对ID、类型、grade、maxStackCount、sellPrice、useValue与当前资源相等；全部礼包ID也匹配。压缩大小1,444,363字节，SHA256 b22fcc4f1412d315f915cce627a20f43fab2a2e1aa69606298834795c5a67ea2。原始资源仍私有。验证摘要research/private/12.4.1/phase14/item-index-verification.json。
+- 旧项目item_reference及角色/装备/卡片/ISO8提取器复用入口见docs/static-content-catalog.md；旧字段语义/实现状态以12.2历史标记，未知逐模块核对，不作为当前规则。GM经现有账号变更锁/事务、InventoryChanges与AdministrationEvents写入，同一账号状态由Login投影，无第二份存档。
+- 单技能跨级沿当前相邻边累计费用；测试1→4累计389000金币，包含保存失败回滚、重试回执与持久化。只支持当前已迁移的普通技能，不声称已完成材料型高阶技能。
+- 最终69.NET和公开文件独立导出69.NET、17Python/5采集、Release0warning/0error、模型一致、双PowerShell各5项离线检查通过。TRX为phase14/test-results/module-final.trx与public-phase14.trx；GM用例含多堆增减、账号隔离、审计插入失败回滚、游戏写入竞争、宿主重启和Login投影。
+- 用户已进行部分实机，原验收库实际已升级到4项迁移，保存12场剧情/12条开始索引/2条成长回执（只读检查摘要phase14/runtime-readonly-state.json）。不清库或回退历史副本。本轮未写原库/改设备或网络；当前修复+GM与Phase13剩余项集中补验，未冒充实机已过。工作区未提交推送，无本轮托管CI。
+
+## E26 Phase13第二章与角色基础成长模块
+
+- 复用旧hero_summon_transaction、hero_rank_mastery_transaction、hero_exp_chip_transaction、hero_skill_transaction、inventory_ledger及自动装备机制，按完整模块实现召唤、适用经验/等级、芯片、普通技能、升阶、精通和第二章，不移植旧invalid/多堆拒绝等分支。
+- 静态数据重新提取12.4.1 text（SHA256623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7）。当前294英雄组/47747物品，比旧目录新增4组/1010物品；本模块255普通T1组含294/296，其他原生机制不冒充支持。目录4632星级形态、1530精通、59经验阈值、6芯片、6120自动装备行和16225普通技能转移。
+- 真实旧召唤样本：work/decoded_private/20260914_223143_20260913_aro/decoded/*_008.json；升阶/精通：exp_chip_20260906_000124/awakening_complete_decoded/*_002/005.json；芯片：同会话decoded/*_013.json。来源哈希保存在hero-growth-shapes.json，协议形状12.2.0，中性公共片段替换源玩家状态，12.4.1客户端本阶段待验收。
+- HeroGrowthReceipts独立表与资源/角色/Agent同事务。升阶替换ID、保留技能等级、更新队伍；共享背包增减与实例水位。新模板/导入保存自己源数据的ARO，兼容响应不覆盖已存进度。
+- 66.NET、17.Python内容/离线回归、Release0warning/0error及EF模型一致通过。覆盖自然产出整链、加密HTTP/持久及新会话/宿主重建、Login2、低等级与自动装备、身份/技能/多堆扣料、迟到/并发重试、各类写失败、重置两保存点失败、隔离、备份、Down/Up未知字段及null保持。
+- 原验收库仅只读在线备份，phase13/save-copy-01副本通过10场/10索引逐载荷、资源/英雄/会话/其他进度保持、幂等、成长Down/Up、恢复和完整性/外键，summary.json记录原库语义哈希不变。原runtime未升级/清空/重置，未操作设备或网络。
+- 6份运行内容/字段样例逐字节重建通过，公开摘要research/hero-growth-content-12.4.1.json，复现tools/verify_growth_content.py。TRX为research/private/12.4.1/phase13/test-results/module.trx。范围、未决语义与集中实机见docs/phase13-growth-acceptance.md；本轮未推送新提交或取得本轮远端CI结果。
+- 首经验日切/动态加成、低概率装备完整属性及原生高阶机制仍待后续；芯片当前剧情无必得来源，实机缺材料如实记录未做。旧大号未存ARO的真实Agent状态仍待其原资料，不能把E16初始基准当大号事实。
+
 ## E25 剧情战斗与回执独立存储
 
 - 继续复用已验收StoryService结算与AccountAdministration事务，核对旧 `F:/Codex/openmff/server/app/account_store.py` 的开始/结算回执；未采用旧单场限制、16场裁剪或invalid拒绝。只迁移存储，不增加玩法规则或奖励调整。
@@ -218,3 +238,23 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 ### E25 托管验证
 
 代码 `8bfceaf2a285160864e45b4a07b37c7cab226c83` 已推送main，远端SHA核对一致。实际[运行49729293249](https://github.com/Suryxin0/MFFemulator/actions/runs/49729293249)completed/success，Windows job153191290876与Ubuntu job153191291140均success，已通过Actions API核对。包含50项.NET、Python、模型迁移及PowerShell回归；私有摘要 `research/private/12.4.1/story-storage/remote-ci-status.json`。后续仅补录结果的文档提交不混称为该代码运行。
+
+
+## E28 999哨兵堆叠修复与后台刷新反馈
+
+- 用户实机指出999不应分堆。复核旧inventory_ledger.py及test_inventory_ledger.py专项，与旧IsLimitedMaxCount分析一致；目标12.4.1同函数RVA0x1e865d8、比较0x1e8666c确认999排除上限。
+- 当前索引语义已正确，根因是InventoryChanges.Add使用原始maxStack分堆；仅修复999增量，保留历史ISN/回执、不迁移或合并原库存。41项相关专项通过，证据.local/stack-semantics-20261216/summary.json及test-results/stack-regression.trx。
+- GM刷新实机反馈与当前无推送/响应局部更新一致；货币含ugi、道具按ISN回写。完整客户端刷新路径未穷尽，本轮按要求不修复，说明docs/stack-semantics-2026-12-16.md。
+
+
+## E29 本轮实机反馈与后续路线
+
+- 用户明确反馈“目前测试没有问题了”，标注999修复后新增2500单堆。本轮已测范围登记通过；没有重新逐项声称全部重启、排名循环或全断网专项通过。
+- 已恢复原计划并开始查旧clock/account_store签到、当前StoryService/任务响应与12.4.1元数据，形成docs/next-development-roadmap-2026-12-16.md。旧时钟机制不是恢复公式，旧签到样本领取不是完整每日任务，具体规则继续补证。
+- 本轮只做资料核对、验收/路线文档和工作区快照，不新增生产功能、不重复跑测试或操作原库/客户端。新快照.local/development-roadmap-20261216/accepted-workspace.zip。
+
+
+## E30 Phase18装备、英雄类型与真实解锁前置
+- 目标12.4.1 GAME_CONFIG + 当前STAGE：类型540301(派遣3-1)、ISO8 540103(1-3)、URU 540104(1-4)、特殊装备540205(2-5)、神器540402(4-2)。类型另需60级及pg>=1。SetTabLockState/SetMaterialAndLock→UnLock.IsStageClear→StagePlayInfo链已做当前有界核对，截图留research/private/12.4.1/phase18。
+- 从当前text重建两份配置，装备33336行/32160边/294组/60EP/192属性组；类型7629形态/144规则/5券。原始HASH和产物HASH、当前测试数字在equipment-content-12.4.1.json。
+- 普通材料装备单次/自动/属性及英雄类型强化/券已接线，99.NET/22Python通过；现金装备、潜力和派遣未冒充完成。当前原客户端实机pending，未动原库/设备/网络。详见docs/phase18-hero-development.md。

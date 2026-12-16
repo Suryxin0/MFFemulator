@@ -8,6 +8,21 @@ from tools.extract_starter_template import extract
 
 
 class AccountTemplateExtractionTests(unittest.TestCase):
+    def test_agent_progress_is_preserved_from_its_own_starter_or_import_source(self):
+        for progressed in (False, True):
+            with self.subTest(progressed=progressed), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                value = self.sample()
+                value["profile"]["tutorial_completed"] = True
+                agent = {"agge": 7560 if not progressed else 9999, "aggl": 4, "custom": {"unknown": None}}
+                value["operations"]["Login"]["response"]["desc"]["aro"] = agent
+                source = root / "source.json"
+                source.write_text(json.dumps(value), encoding="utf-8")
+                extract(source, root / "out.json", allow_progressed=progressed)
+                result = json.loads((root / "out.json").read_bytes())
+                actual = json.loads(next(x["valueJson"] for x in result["progress"] if x["name"] == "aro"))
+                self.assertEqual(agent, actual)
+
     def sample(self):
         return {"clientVersion": "12.4.1", "profile": {"tutorial_completed": False},
                 "operations": {"Login": {"response": {"desc": {

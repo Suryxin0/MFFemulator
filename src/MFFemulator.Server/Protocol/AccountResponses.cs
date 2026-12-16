@@ -16,6 +16,7 @@ public sealed class AccountResponses(StartupResponses responses)
         var ugi = JsonNode.Parse(progress["ugi"])!.AsObject();
         foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
         if (operation is not ("SyncData" or "RenewData")) desc["ugi"] = ugi;
+        if (desc.ContainsKey("aro") && progress.TryGetValue("aro", out var agent)) desc["aro"] = JsonNode.Parse(agent);
 
         if (operation is "SyncData" or "RenewData")
         {
@@ -56,6 +57,7 @@ public sealed class AccountResponses(StartupResponses responses)
             desc["cardContents"] = JsonNode.Parse(progress["cardContents"]);
             return response;
         }
+
 
         var profile = JsonNode.Parse(progress["accountInfo"])!.AsObject();
         profile["nick"] = Convert.ToBase64String(Encoding.UTF8.GetBytes($"Agent{account.Id}"));

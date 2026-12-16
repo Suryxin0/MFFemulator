@@ -1,0 +1,38 @@
+{
+  "version": "12.4.1",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "equipmentContentSha256": "6476e52b387f63632e6be60fa2b5e3388a483c30625536996333b2c234ccbecc",
+  "heroTypeContentSha256": "e085070225daa02e2108ed80e981908e92fe1447aa60e45c4a2ba5db1d69033d",
+  "counts": {
+    "equipment": 33336,
+    "transitions": 32160,
+    "points": 60,
+    "options": 192
+  },
+  "heroTypeCounts": {
+    "heroes": 7629,
+    "rules": 144,
+    "tickets": 5
+  },
+  "unlockConditions": {
+    "UNLOCK_TYPEKIT_STAGE": 540301,
+    "UNLOCK_ISO8_STAGE": 540103,
+    "UNLOCK_URU_STAGE": 540104,
+    "UNLOCK_PRIVATE_STAGE": 540402,
+    "UNLOCK_SPECIAL_GEAR_STAGE": 540205,
+    "ATTR_ENCHANT_UNLOCK_LEVEL": 60,
+    "ATTR_ENCHANT_UNLOCK_POTENTIAL": 1
+  },
+  "verification": "both files reproduced byte-for-byte from current local bundle",
+  "automatedTests": {
+    "dotnet": 99,
+    "python": 22
+  },
+  "clientAcceptance": "pending; original unlock conditions retained",
+  "publicExport": {
+    "files": 172,
+    "dotnetPassed": 99,
+    "buildWarnings": 0,
+    "buildErrors": 0
+  }
+}

@@ -126,6 +126,26 @@ namespace MFFemulator.Infrastructure.Persistence.Migrations
                     b.ToTable("Progress");
                 });
 
+            modelBuilder.Entity("MFFemulator.Game.Characters.HeroGrowthReceipt", b =>
+                {
+                    b.Property<long>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RequestKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ValueJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("AccountId", "Generation", "RequestKey");
+
+                    b.ToTable("HeroGrowthReceipts");
+                });
+
             modelBuilder.Entity("MFFemulator.Game.Story.StoryRun", b =>
                 {
                     b.Property<long>("AccountId")
@@ -282,6 +302,15 @@ namespace MFFemulator.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("MFFemulator.Game.Accounts.Account", null)
                         .WithMany("Progress")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Characters.HeroGrowthReceipt", b =>
+                {
+                    b.HasOne("MFFemulator.Game.Accounts.Account", null)
+                        .WithMany()
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

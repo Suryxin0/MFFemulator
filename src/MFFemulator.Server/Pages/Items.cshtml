@@ -1,0 +1,111 @@
+@page
+@model ItemsModel
+@{
+    ViewData["Title"] = "物品与资源";
+    var quantities = Model.State?.Items.GroupBy(x => x.ItemId)
+        .ToDictionary(x => x.Key, x => x.Sum(row => row.Quantity)) ?? new Dictionary<int, long>();
+}
+<section class="page-heading">
+    <div><p class="eyebrow">开发测试工具</p><h1>物品与资源</h1></div>
+    <p class="help">目录静态值来自12.4.1客户端；账号修改复用现有背包和账号事务。</p>
+</section>
+@if (Model.Notice is not null) { <p class="notice" role="status">@Model.Notice</p> }
+<section class="create-panel">
+    <form method="get" class="toolbar">
+        <label for="accountId">测试账号</label>
+        <select id="accountId" name="accountId">
+            @foreach (var account in Model.Accounts)
+            {
+                <option value="@account.Id" selected="@(account.Id == Model.SelectedAccountId)">@account.Label · #@account.Id</option>
+            }
+        </select>
+        <label for="query">名称或 ID</label>
+        <input id="query" name="query" value="@Model.Query" placeholder="例如：泰坦组件包 / 1010001" />
+        <label for="category">类别</label>
+        <select id="category" name="category">
+            <option value="">全部类别</option>
+            @foreach (var category in Model.Categories)
+            {
+                <option value="@category" selected="@(category == Model.Category)">@category</option>
+            }
+        </select>
+        <button type="submit">搜索</button>
+    </form>
+</section>
+@if (Model.State is null)
+{
+    <p class="empty">当前没有可管理的账号。先到账号页创建测试账号。</p>
+}
+else
+{
+    <section class="create-panel">
+        <div class="section-title"><h2>@Model.State.Label · 账号 #@Model.State.AccountId</h2><span class="metadata">代次 @Model.State.Generation</span></div>
+        <form method="post" asp-page-handler="AdjustBalance" class="toolbar">
+            <input type="hidden" name="accountId" value="@Model.State.AccountId" />
+            <input type="hidden" name="query" value="@Model.Query" />
+            <input type="hidden" name="category" value="@Model.Category" />
+            <label for="resource">货币</label>
+            <select id="resource" name="resource">
+                @foreach (var balance in Model.State.Balances.OrderBy(x => x.Key))
+                {
+                    <option value="@balance.Key">@balance.Key · @balance.Value</option>
+                }
+            </select>
+            <label for="balance-delta">调整量</label>
+            <input id="balance-delta" name="delta" type="number" step="1" required placeholder="正数增加，负数扣减" />
+            <button type="submit">调整余额</button>
+        </form>
+    </section>
+    <section class="create-panel">
+        <h2>当前背包 · @Model.State.Items.Count 条实例</h2>
+        @if (Model.State.Items.Count == 0)
+        {
+            <p class="empty">背包为空。</p>
+        }
+        else
+        {
+            <div class="table-scroll"><table><thead><tr><th>ID / 名称</th><th>类别</th><th>实例号</th><th>数量</th><th>数量调整</th></tr></thead><tbody>
+            @foreach (var stack in Model.State.Items.OrderBy(x => x.ItemId).ThenBy(x => x.InstanceId))
+            {
+                var definition = Model.Index.Items.FirstOrDefault(x => x.ItemId == stack.ItemId);
+                <tr><td>@stack.ItemId · @(definition?.NameZh ?? "未收录静态定义")</td><td>@(definition?.Category ?? $"type {stack.ItemType}")</td><td>@stack.InstanceId</td><td>@stack.Quantity</td><td>
+                    @if (definition?.AdminStackGrantSupported == true)
+                    {
+                        <form method="post" asp-page-handler="AdjustItem" class="compact-form">
+                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="itemId" value="@stack.ItemId" />
+                            <input type="hidden" name="query" value="@Model.Query" /><input type="hidden" name="category" value="@Model.Category" />
+                            <input name="delta" type="number" step="1" required placeholder="±数量" /><button type="submit" class="secondary">应用</button>
+                        </form>
+                    }
+                    else { <span class="help">所属领域处理</span> }
+                </td></tr>
+            }
+            </tbody></table></div>
+        }
+    </section>
+    <section class="create-panel">
+        <div class="section-title"><h2>12.4.1物品目录</h2><span class="metadata">显示 @Model.Results.Count 条（最多100条）</span></div>
+        @if (Model.Results.Count == 0) { <p class="empty">没有匹配的物品。</p> }
+        else
+        {
+            <div class="table-scroll"><table><thead><tr><th>ID / 名称</th><th>类别 / 类型</th><th>库存</th><th>管理方式</th><th>数量调整</th></tr></thead><tbody>
+            @foreach (var item in Model.Results)
+            {
+                <tr><td><strong>@item.ItemId · @(string.IsNullOrEmpty(item.NameZh) ? "（无中文名称）" : item.NameZh)</strong><small>@item.DescriptionZh</small></td>
+                    <td>@item.Category<small>@item.TypeName (@item.ItemType)</small></td>
+                    <td>@quantities.GetValueOrDefault(item.ItemId)</td><td>@item.AdminGrantMode</td><td>
+                    @if (item.AdminStackGrantSupported)
+                    {
+                        <form method="post" asp-page-handler="AdjustItem" class="compact-form">
+                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="itemId" value="@item.ItemId" />
+                            <input type="hidden" name="query" value="@Model.Query" /><input type="hidden" name="category" value="@Model.Category" />
+                            <input name="delta" type="number" step="1" required placeholder="±数量" /><button type="submit" class="secondary">应用</button>
+                        </form>
+                    }
+                    else { <span class="help">暂不可直接发放</span> }
+                </td></tr>
+            }
+            </tbody></table></div>
+        }
+    </section>
+}

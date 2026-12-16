@@ -3,11 +3,13 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Characters;
 
 namespace MFFemulator.Game.Story;
 
 public sealed class StoryService(IStoryAccountStore accounts, StoryContent content,
-    Func<int, int, int>? random = null)
+    Func<int, int, int>? random = null, HeroGrowthContent? growth = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
 
@@ -105,7 +107,9 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
                 attachments.Add(new JsonObject { ["type"] = reward.Type, ["value"] = reward.Value,
                     ["qty"] = quantity, ["id"] = 0, ["hl"] = 0, ["orderID"] = 0 });
                 if (reward.Type == 3) account.Balances.Single(x => x.Resource == "gcoin").Amount += quantity;
-                else AddItems(account, reward, quantity, updated);
+                else
+                    foreach (var item in InventoryChanges.Add(account, reward.Value, reward.ItemType, reward.MaxStack, quantity))
+                        updated[item.InstanceId] = item;
             }
             var info = Theme(state, stage)["normalInfo"]!.AsObject();
             if (first)
@@ -118,6 +122,16 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
                 ? alive : run["heroes"]!.AsArray().Count;
             StoryClearProgress.RecordClear(account, StoryClearProgress.Project(account, state), stage.StageId, rank);
             run["clearRank"] = rank;
+            if (growth is not null && run["start"]?["desc"]?["expList"] is JsonArray experience)
+            {
+                var slots = run["heroes"]!.AsArray();
+                for (var index = 0; index < slots.Count; index++)
+                {
+                    var gid = (long)slots[index]!;
+                    var hero = account.Characters.Single(x => (long)JsonNode.Parse(x.DetailsJson)!["gid"]! == gid);
+                    HeroExperience.Add(hero, (long)experience[index]!["exp"]!, growth, draw);
+                }
+            }
         }
         var response = Envelope(account, state, now);
         var desc = response["desc"]!.AsObject();
@@ -133,39 +147,12 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
         desc["updatedAchievementList"] = new JsonArray();
         desc["isHeroExpFirst"] = first ? 1 : 0;
         desc["isSendMail"] = 0;
-        // Starter heroes are level 60 in the captured finish vectors. Hero growth
-        // below/above this baseline needs its own current level-table evidence.
+        // EXP follows the persisted start offer. Legacy runs without expList
+        // keep their old result semantics; no experience is invented on upgrade.
         run["cleared"] = cleared;
         run["finish"] = response.DeepClone();
         storedRun.ValueJson = run.ToJsonString();
         return response;
-    }
-
-    private static void AddItems(Account account, StoryReward reward, int quantity,
-        Dictionary<long, AccountItem> updated)
-    {
-        var remaining = quantity;
-        var stacks = account.Items.Where(x => x.ItemId == reward.Value && x.ItemType == reward.ItemType
-            && x.Quantity < reward.MaxStack).OrderBy(x => x.InstanceId).ToList();
-        foreach (var item in stacks)
-        {
-            var amount = Math.Min(remaining, reward.MaxStack - item.Quantity);
-            item.Quantity += amount;
-            remaining -= (int)amount;
-            updated[item.InstanceId] = item;
-            if (remaining == 0) return;
-        }
-        while (remaining > 0)
-        {
-            var amount = Math.Min(remaining, reward.MaxStack);
-            var item = new AccountItem { AccountId = account.Id,
-                InstanceId = account.Items.Count == 0 ? 1 : account.Items.Max(x => x.InstanceId) + 1,
-                ItemId = reward.Value, ItemType = reward.ItemType, Quantity = amount,
-                DetailsJson = "{\"enPt\":0,\"opt\":\"\",\"lockYN\":0,\"wear\":0,\"enLv\":0}" };
-            account.Items.Add(item);
-            updated[item.InstanceId] = item;
-            remaining -= amount;
-        }
     }
 
     private JsonObject Envelope(Account account, JsonObject state, long now)

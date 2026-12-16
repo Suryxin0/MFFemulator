@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
+using MFFemulator.Game.Characters;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
@@ -35,7 +36,8 @@ public sealed class StoryStorageTests : IAsyncLifetime
         new DbContextOptionsBuilder<GameDbContext>().UseSqlite($"Data Source={path};Pooling=False;Foreign Keys=True")
             .AddInterceptors(interceptors).Options);
     private StoryService Service(AccountAdministration store) => new(store,
-        StoryContent.Load(ContentPath("story-content.json")), (_, max) => max - 1);
+        StoryContent.Load(ContentPath("story-content.json")), (_, max) => max - 1,
+        HeroGrowthContent.Load(ContentPath("hero-growth-content.json")));
     private static Dictionary<string, string> Start(string key) => new()
         { ["stageID"] = "490101", ["heroes"] = "MywxLDc=", ["cKey"] = key };
     private static Dictionary<string, string> Finish(string key) => new()

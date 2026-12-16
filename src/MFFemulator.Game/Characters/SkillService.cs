@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text;
 using MFFemulator.Game.Accounts;
 
 namespace MFFemulator.Game.Characters;
@@ -23,15 +24,16 @@ public sealed class SkillService(IGameAccountStore accounts, SkillContent conten
         if (!parameters.TryGetValue("heroID", out var heroText) || !long.TryParse(heroText, out var heroId)
             || !parameters.TryGetValue("heroGroupID", out var groupText) || !int.TryParse(groupText, out var groupId)
             || !parameters.TryGetValue("skillIDs", out var transitionKey)
-            || !content.Transitions.TryGetValue(transitionKey, out var upgrade)) return null;
-        var hero = account.Characters.SingleOrDefault(x => x.CharacterId == heroId);
-        if (hero is null || upgrade.HeroGroupId != groupId) return null;
+            || !TryResolveUpgrade(transitionKey, out var upgrade)) return null;
+        if (upgrade.HeroGroupId != groupId) return null;
         var receiptFragment = account.Progress.SingleOrDefault(x => x.Name == "skillReceipts");
         var receipts = receiptFragment is null ? new JsonObject() : JsonNode.Parse(receiptFragment.ValueJson)!.AsObject();
         // A skill transition is irreversible: retry identity follows the old
         // hero+transition mapping, independent of refreshed cKey/session values.
         var key = $"{heroId}:{transitionKey}";
         if (receipts[key] is { } previous) return previous.DeepClone().AsObject();
+        var hero = account.Characters.SingleOrDefault(x => x.CharacterId == heroId);
+        if (hero is null) return null;
         var details = JsonNode.Parse(hero.DetailsJson)!.AsObject();
         var skills = details["skill"]!.AsArray();
         var index = skills.Select((value, i) => (value, i)).Where(x => x.value!.GetValue<int>() == upgrade.Before)
@@ -55,4 +57,36 @@ public sealed class SkillService(IGameAccountStore accounts, SkillContent conten
         else receiptFragment.ValueJson = receipts.ToJsonString();
         return response;
     }, cancellationToken);
+
+    private bool TryResolveUpgrade(string transitionKey, out SkillUpgrade upgrade)
+    {
+        upgrade = default!;
+        try
+        {
+            var pair = Encoding.ASCII.GetString(Convert.FromBase64String(transitionKey)).Split('-');
+            if (pair.Length != 2 || !int.TryParse(pair[0], out var before) || !int.TryParse(pair[1], out var target)
+                || before == target || before / 100 != target / 100) return false;
+            var current = before;
+            var totalCost = 0L;
+            var requiredLevel = 0;
+            var group = 0;
+            var visited = new HashSet<int>();
+            while (current != target && visited.Add(current))
+            {
+                var edges = content.Transitions.Values.Where(x => x.Before == current).Take(2).ToArray();
+                if (edges.Length != 1 || edges[0].After > target || (edges[0].HeroGroupId != 0
+                    && group != 0 && edges[0].HeroGroupId != group)) return false;
+                var edge = edges[0];
+                group = edge.HeroGroupId;
+                totalCost = checked(totalCost + edge.CoinCost);
+                requiredLevel = Math.Max(requiredLevel, edge.RequiredHeroLevel);
+                current = edge.After;
+            }
+            if (current != target || group == 0) return false;
+            upgrade = new SkillUpgrade(before, target, group, totalCost, requiredLevel);
+            return true;
+        }
+        catch (FormatException) { return false; }
+        catch (OverflowException) { return false; }
+    }
 }

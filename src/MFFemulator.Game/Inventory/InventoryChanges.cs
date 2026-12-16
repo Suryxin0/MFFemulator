@@ -1,0 +1,66 @@
+using System.Text.Json.Nodes;
+using MFFemulator.Game.Accounts;
+
+namespace MFFemulator.Game.Inventory;
+
+public sealed record InventoryAmount(long InstanceId, long Quantity, int LockYN = 0);
+
+// Shared by Story rewards and serial-selected hero growth. Keep instance
+// identity and unknown item fields; zero quantities leave only the receipt.
+public static class InventoryChanges
+{
+    public static IReadOnlyList<AccountItem> Add(Account account, int itemId, int itemType, int maxStack, int quantity)
+    {
+        // ITEM's 999 is the client's unlimited sentinel, not a per-stack
+        // capacity. Reuse an existing ISN even when its quantity exceeds 999;
+        // leave pre-existing split stacks and their receipt identities intact.
+        var unlimited = maxStack == 999;
+        var changed = new List<AccountItem>();
+        foreach (var item in account.Items.Where(x => x.ItemId == itemId && x.ItemType == itemType
+                     && (unlimited || x.Quantity < maxStack)).OrderBy(x => x.InstanceId))
+        {
+            var amount = unlimited ? quantity : Math.Min(quantity, maxStack - item.Quantity);
+            item.Quantity = checked(item.Quantity + amount);
+            quantity -= (int)amount;
+            changed.Add(item);
+            if (quantity == 0) return changed;
+        }
+        while (quantity > 0)
+        {
+            var amount = unlimited ? quantity : Math.Min(quantity, maxStack);
+            var serial = SerialState(account);
+            var instance = checked(serial.Last + 1);
+            serial.Fragment.ValueJson = new JsonObject { ["last"] = instance }.ToJsonString();
+            var item = new AccountItem { AccountId = account.Id, InstanceId = instance,
+                ItemId = itemId, ItemType = itemType, Quantity = amount,
+                DetailsJson = "{\"enPt\":0,\"opt\":\"\",\"lockYN\":0,\"wear\":0,\"enLv\":0}" };
+            account.Items.Add(item);
+            changed.Add(item);
+            quantity -= amount;
+        }
+        return changed;
+    }
+
+    public static InventoryAmount Consume(Account account, AccountItem item, long quantity)
+    {
+        SerialState(account); // Remember removed serials before dropping an exhausted stack.
+        item.Quantity -= quantity;
+        if (item.Quantity == 0) account.Items.Remove(item);
+        return new InventoryAmount(item.InstanceId, item.Quantity,
+            (int?)JsonNode.Parse(item.DetailsJson)!["lockYN"] ?? 0);
+    }
+
+    private static (AccountProgress Fragment, long Last) SerialState(Account account)
+    {
+        var fragment = account.Progress.SingleOrDefault(x => x.Name == "inventorySerial");
+        var last = account.Items.Count == 0 ? 0 : account.Items.Max(x => x.InstanceId);
+        if (fragment is null)
+        {
+            fragment = new AccountProgress { AccountId = account.Id, Name = "inventorySerial", ValueJson = "{}" };
+            account.Progress.Add(fragment);
+        }
+        else last = Math.Max(last, (long?)JsonNode.Parse(fragment.ValueJson)!["last"] ?? 0);
+        fragment.ValueJson = new JsonObject { ["last"] = last }.ToJsonString();
+        return (fragment, last);
+    }
+}

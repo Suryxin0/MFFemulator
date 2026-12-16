@@ -2,6 +2,7 @@ using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Teams;
+using MFFemulator.Game.Inventory;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
@@ -30,6 +31,11 @@ builder.Services.AddSingleton(service => new AccountAdministration(
 builder.Services.AddSingleton<IAccountAdministration>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IGameAccountStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IStoryAccountStore>(service => service.GetRequiredService<AccountAdministration>());
+builder.Services.AddSingleton<IHeroGrowthAccountStore>(service => service.GetRequiredService<AccountAdministration>());
+builder.Services.AddSingleton<IGameMasterStore>(service => service.GetRequiredService<AccountAdministration>());
+builder.Services.AddSingleton(ItemIndexContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "item-index.json.gz")));
+builder.Services.AddSingleton<GameMasterService>();
 builder.Services.AddSingleton(StoryContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "story-content.json")));
 builder.Services.AddSingleton<StoryService>();
@@ -39,6 +45,19 @@ builder.Services.AddSingleton<TeamService>();
 builder.Services.AddSingleton(SkillContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "skill-content.json")));
 builder.Services.AddSingleton<SkillService>();
+builder.Services.AddSingleton(HeroGrowthContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-growth-content.json")));
+builder.Services.AddSingleton<HeroGrowthService>();
+builder.Services.AddSingleton(EquipmentContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "equipment-content.json")));
+builder.Services.AddSingleton<EquipmentService>();
+builder.Services.AddSingleton<EquipmentResponses>();
+builder.Services.AddSingleton(HeroTypeContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-type-content.json")));
+builder.Services.AddSingleton<HeroTypeService>();
+builder.Services.AddSingleton<HeroTypeResponses>();
+builder.Services.AddSingleton(new HeroGrowthResponses(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-growth-shapes.json")));
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton<MffPacketCodec>();
 builder.Services.AddSingleton(new StartupResponses(

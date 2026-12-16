@@ -32,10 +32,27 @@ summary { cursor: pointer; color: #a1afc1; font-size: 14px; }
 .validation { color: #efb5bf; }
 .validation.validation-summary-valid { display: none; }
 .empty { text-align: center; padding: 30px; color: #a1afc1; }
+.site-nav { display: flex; gap: 18px; }
+.site-nav a { color: #b9cbe2; text-decoration: none; font-size: 14px; }
+.site-nav a:hover { color: white; }
+.toolbar, .compact-form, .section-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.toolbar select { font: inherit; font-size: 14px; border: 1px solid #425168; background: #101722; color: #e3eaf3; border-radius: 5px; padding: 11px 13px; }
+.toolbar input:not([type=hidden]) { min-width: 140px; }
+.section-title { justify-content: space-between; margin-bottom: 16px; }
+.section-title h2 { margin: 0; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 10px; border-bottom: 1px solid #293444; }
+th { color: #a1afc1; font-weight: 600; white-space: nowrap; }
+td small { display: block; color: #8f9db0; margin-top: 4px; max-width: 360px; }
+.compact-form { flex-wrap: nowrap; min-width: 190px; }
+.compact-form input { min-width: 90px !important; width: 100px; flex: 0 1 100px !important; }
+.compact-form button { padding: 8px 12px; }
 @media (max-width: 640px) {
     main { padding: 28px 18px; }
     .site-header { padding: 0 18px; }
     .site-header span { font-size: 12px; }
+    .site-nav { gap: 10px; }
     .page-heading { display: block; }
     .account-title { align-items: start; }
     .inline-form label { width: 100%; }

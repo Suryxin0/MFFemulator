@@ -1,0 +1,28 @@
+{
+  "targetVersion": "12.4.1",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "verification": "all six outputs reproduced byte-for-byte from local current bundle and pinned captures",
+  "counts": {
+    "summons": 255,
+    "masteries": 1530,
+    "ranks": 4632,
+    "thresholds": 59,
+    "chips": 6,
+    "automaticEquipment": 6120,
+    "options": 32
+  },
+  "ordinarySkillTransitions": 16225,
+  "verifiedSha256": {
+    "hero-growth-content.json": "4e56256cc9092523879dd406f9205c93b940a2e9667e3223f1dc73eca703b094",
+    "hero-growth-shapes.json": "d6569909a93de1daabd472b3145aca2115b78b95c70df2d923c25d8f3090bdf5",
+    "skill-content.json": "c00e74e2c9d8414df3c683e5453969864ff5efa7bc000e7147d1d83d9c88f1f1",
+    "story-content.json": "b556fd30cd8f6cbc603cb0b4e8ad2faaa0bfd1b765f89b94d28400598da09a12",
+    "starter-template.json": "8f513b4bcc5701fc5a766081174cd41ad0732c1def4c84659a373c8beca51f2d",
+    "enhance-skill-shape.json": "a37935175006d7a8a37711d51a26e4a23304ffe8bb1407ae37705d8c5dc7bd79"
+  },
+  "newNativeT1GroupsIncluded": [
+    294,
+    296
+  ],
+  "clientAcceptance": "pending consolidated Phase13 acceptance"
+}

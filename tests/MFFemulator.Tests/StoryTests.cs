@@ -57,6 +57,39 @@ public sealed class StoryTests : IAsyncLifetime
     };
 
     [Fact]
+    public async Task StoryRewardBeyond999KeepsTheSelectedStackAndReplaysWithoutExtraGrant()
+    {
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            account.Items.Add(new AccountItem { AccountId = id, InstanceId = 900001,
+                ItemId = 3001, ItemType = 302, Quantity = 999, DetailsJson = "{\"lockYN\":0,\"extra\":null}" });
+            return new JsonObject();
+        });
+        var current = StoryContent.Load(ContentPath("story-content.json"));
+        var service = new StoryService(accounts, current with
+        {
+            Stages = current.Stages.Select(stage => stage.StageId == 490101 ? stage with
+            {
+                FirstRewards = [],
+                ClearRewards = [new StoryReward(100, 3001, 5, 5, 1000000, 302, 999)]
+            } : stage).ToArray()
+        }, (_, max) => max - 1);
+        var started = Assert.IsType<JsonObject>(await service.HandleAsync(session, "StartStory", Start("unlimited")));
+        var request = Finish(started);
+        var result = Assert.IsType<JsonObject>(await service.HandleAsync(session, "FinishStory", request));
+        var update = Assert.Single(result["desc"]!["updateItemList"]!.AsArray());
+        Assert.Equal(900001, (long)update!["isn"]!);
+        Assert.Equal(1004, (long)update["qty"]!);
+        Assert.True(JsonNode.DeepEquals(result, await service.HandleAsync(session, "FinishStory", request)));
+        using var reopened = Administration();
+        var stored = Assert.IsType<Account>(await reopened.LoadGameAccountAsync(session));
+        var item = Assert.Single(stored.Items, x => x.ItemId == 3001);
+        Assert.Equal(900001, item.InstanceId);
+        Assert.Equal(1004, item.Quantity);
+        Assert.Equal("{\"lockYN\":0,\"extra\":null}", item.DetailsJson);
+    }
+
+    [Fact]
     public async Task FirstChapterRewardsFundSkillsAndRetriesDoNotRollbackLaterGrowth()
     {
         foreach (var stage in new[] { 490101, 490102, 490103 })
@@ -331,7 +364,7 @@ public sealed class StoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RewardsSplitStacksWithoutOverwritingExistingItemsAndIncludeLowProbabilityDrops()
+    public async Task RewardsKeepUnlimitedStacksWithoutOverwritingExistingItemsAndIncludeLowProbabilityDrops()
     {
         await using (var db = contexts.CreateDbContext())
         {
@@ -345,7 +378,8 @@ public sealed class StoryTests : IAsyncLifetime
         await Call("FinishStory", Finish(started));
         var saved = await Stored();
         var stacks = saved.Items.Where(x => x.ItemId == 10199001).OrderBy(x => x.InstanceId).ToArray();
-        Assert.Equal(new long[] { 999, 299 }, stacks.Select(x => x.Quantity));
+        Assert.Single(stacks);
+        Assert.Equal(1298, stacks[0].Quantity);
         Assert.Equal(500, stacks[0].InstanceId);
         Assert.Equal(1298, stacks.Sum(x => x.Quantity));
         Assert.Single(saved.Items, x => x.ItemId == 13100 && x.ItemType == 300 && x.Quantity == 1);

@@ -41,7 +41,9 @@ public static class GameEndpoints
     private static async Task<IResult> DispatchAsync(
         HttpRequest request, AccountAdministration accounts, StartupResponses responses,
         MffPacketCodec codec, AccountResponses accountResponses, StoryService stories, TeamService teams, SkillService skills, TimeProvider clock,
-        ILoggerFactory loggers, CancellationToken cancellationToken)
+        ILoggerFactory loggers, HeroGrowthService growth, HeroGrowthResponses growthResponses,
+        EquipmentService equipment, EquipmentResponses equipmentResponses,
+        HeroTypeService heroTypes, HeroTypeResponses typeResponses, CancellationToken cancellationToken)
     {
         try
         {
@@ -59,6 +61,29 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "EnchantHeroAttribute":
+                case "UseItem" when decoded.GetParameters().GetValueOrDefault("itemType") == "321":
+                    if (session is null) break;
+                    var typed = await heroTypes.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    if (typed is not null)
+                        return Results.Bytes(codec.WriteResponse(typeResponses.Project(typed).ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
+                case "EnchantEquipment" or "AutoEnchantEquipment" or "ChangeEquipmentOption" when session is not null:
+                    var equipped = await equipment.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    if (equipped is not null)
+                        return Results.Bytes(codec.WriteResponse(equipmentResponses.Project(equipped).ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
+                case "UseItem" or "EvolveHeroMulti" or "AwakenHeroMulti" when session is not null:
+                    var grown = await growth.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    if (grown is not null)
+                        return Results.Bytes(codec.WriteResponse(growthResponses.Project(grown).ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
+                case "GetHeroExpBounsRateList" when session is not null:
+                    return Results.Bytes(codec.WriteResponse(growthResponses.BonusRates(now).ToJsonString(),
+                        session.PacketKey, false), "application/octet-stream");
                 case "EnhanceSkill" when session is not null:
                     var skill = await skills.EnhanceAsync(session.Binding, decoded.GetParameters(), cancellationToken);
                     if (skill is not null)

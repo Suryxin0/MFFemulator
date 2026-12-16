@@ -7,10 +7,14 @@ import json
 from pathlib import Path
 
 
-def extract(catalog: Path, capture: Path, starter: Path, common: Path, output: Path, fixture: Path) -> None:
+def extract(catalog: Path, capture: Path, starter: Path, common: Path, output: Path, fixture: Path,
+            hero_growth: Path | None = None) -> None:
     source = json.loads(catalog.read_bytes())
     characters = json.loads(starter.read_bytes())["characters"]
     groups = {skill // 100 for hero in characters for skill in json.loads(hero["detailsJson"])["skill"]}
+    if hero_growth is not None:
+        growth = json.loads(hero_growth.read_bytes())
+        groups.update(skill // 100 for hero in growth["ranks"].values() for skill in hero["skillIds"])
     transitions = {}
     omitted_materials = 0
     for key, row in source["transitions"].items():
@@ -32,7 +36,7 @@ def extract(catalog: Path, capture: Path, starter: Path, common: Path, output: P
     digest = hashlib.sha256(raw).hexdigest()
     result = {"sourceVersion": "12.4.1", "wireShapeVersion": "12.2.0",
               "bundleSha256": source["source"]["sha256"], "wireShapeSha256": digest,
-              "scope": "ordinary no-material upgrades for starter skill groups; advanced material upgrades pending",
+              "scope": "ordinary no-material upgrades for selected current hero groups; advanced material upgrades pending",
               "omittedMaterialTransitions": omitted_materials,
               "response": {"err": 0, "now": 0, "desc": shape}, "transitions": transitions}
     checks = {"sourceSha256": digest, "operation": "EnhanceSkill", "responseCodec": "plain",
@@ -47,5 +51,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ["catalog", "capture", "starter", "common", "output", "fixture"]:
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--hero-growth", type=Path)
     args = parser.parse_args()
-    extract(args.catalog, args.capture, args.starter, args.common, args.output, args.fixture)
+    extract(args.catalog, args.capture, args.starter, args.common, args.output, args.fixture, args.hero_growth)

@@ -320,6 +320,222 @@
           "maxStack": 999
         }
       ]
+    },
+    {
+      "stageId": 490201,
+      "nextStageId": 490202,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 1352,
+      "heroExpFirst": 40758,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 125000,
+          "maxQuantity": 125000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000013,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ]
+    },
+    {
+      "stageId": 490202,
+      "nextStageId": 490203,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 1932,
+      "heroExpFirst": 98076,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 10199001,
+          "minQuantity": 500,
+          "maxQuantity": 500,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 10199002,
+          "minQuantity": 500,
+          "maxQuantity": 500,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 155000,
+          "maxQuantity": 155000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000029,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ]
+    },
+    {
+      "stageId": 490203,
+      "nextStageId": 490301,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 2545,
+      "heroExpFirst": 123937,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 120,
+          "maxQuantity": 120,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 120,
+          "maxQuantity": 120,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 120,
+          "maxQuantity": 120,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 250000,
+          "maxQuantity": 250000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000027,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ]
     }
   ],
   "finishInfo": {

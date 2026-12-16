@@ -1,0 +1,78 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Inventory;
+
+namespace MFFemulator.Game.Characters;
+
+public sealed record HeroTypeContent(string SourceVersion, string BundleSha256,
+    IReadOnlyDictionary<string, int> UnlockConditions, IReadOnlyDictionary<long, int> Heroes,
+    IReadOnlyDictionary<string, HeroTypeRule> Rules, IReadOnlyDictionary<int, int> Tickets)
+{
+    public static HeroTypeContent Load(string path) => JsonSerializer.Deserialize<HeroTypeContent>(
+        File.ReadAllText(path), JsonSerializerOptions.Web) ?? throw new InvalidDataException("Hero type content is empty.");
+}
+public sealed record HeroTypeRule(long Coin, int Probability, int MaterialId, int MaterialType, long Quantity);
+public sealed record HeroTypeResult(string Operation, long Now, int Group, int Level,
+    bool Success, InventoryAmount Item, JsonObject Ugi, JsonObject Aro);
+
+public sealed class HeroTypeService(IHeroGrowthAccountStore accounts, HeroTypeContent content,
+    Func<int, int, int>? random = null)
+{
+    private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
+    public Task<HeroTypeResult?> HandleAsync(AccountSession session, string operation,
+        IReadOnlyDictionary<string, string> p, CancellationToken cancellationToken = default) =>
+        accounts.ExecuteGrowthAsync<HeroTypeResult>(session, async (account, receipts, now, token) =>
+        {
+            if (!p.TryGetValue("heroGroupID", out var groupText) || !int.TryParse(groupText, out var group)
+                || !p.TryGetValue("isn", out var encoded)) return null;
+            var key = "heroType:" + operation + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                JsonSerializer.Serialize(p.Where(x => x.Key != "uID").OrderBy(x => x.Key)))));
+            if (await receipts.FindAsync(key, token) is { } old)
+                return JsonSerializer.Deserialize<HeroTypeResult>(old.ValueJson, JsonSerializerOptions.Web);
+            var hero = account.Characters.SingleOrDefault(x => (int?)JsonNode.Parse(x.DetailsJson)?["gid"] == group);
+            if (hero is null || !content.Heroes.TryGetValue(hero.CharacterId, out var typeGroup)) return null;
+            var details = JsonNode.Parse(hero.DetailsJson)!.AsObject();
+            // Current client SetMaterialAndLock reads these GAME_CONFIG fields
+            // and IsPotentialOpen (pg > 0). No invented quest/claim predicate.
+            if (hero.Level < content.UnlockConditions["ATTR_ENCHANT_UNLOCK_LEVEL"]
+                || ((int?)details["pg"] ?? 0) < content.UnlockConditions["ATTR_ENCHANT_UNLOCK_POTENTIAL"]) return null;
+            var ticket = operation == "UseItem" && p.GetValueOrDefault("itemType") == "321";
+            if (!ticket && operation != "EnchantHeroAttribute") return null;
+            var serial = long.Parse(ticket ? encoded : Encoding.ASCII.GetString(Convert.FromBase64String(encoded)));
+            var item = account.Items.SingleOrDefault(x => x.InstanceId == serial);
+            if (item is null) return null;
+            var level = (int?)details["attrLv"] ?? 0;
+            bool success;
+            InventoryAmount changed;
+            if (ticket)
+            {
+                if (item.ItemType != 321 || !content.Tickets.TryGetValue(item.ItemId, out var target)
+                    || target <= level || item.Quantity < 1) return null;
+                changed = InventoryChanges.Consume(account, item, 1);
+                level = target; success = true;
+            }
+            else
+            {
+                if (!content.Rules.TryGetValue($"{typeGroup}:{level + 1}", out var rule)
+                    || item.ItemId != rule.MaterialId || item.ItemType != rule.MaterialType
+                    || item.Quantity < rule.Quantity) return null;
+                changed = InventoryChanges.Consume(account, item, rule.Quantity);
+                account.Balances.Single(x => x.Resource == "gcoin").Amount -= rule.Coin;
+                success = draw(0, 1000000) < rule.Probability;
+                if (success) level++;
+            }
+            details["attrLv"] = level;
+            hero.DetailsJson = details.ToJsonString();
+            var ugi = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
+            foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
+            var aro = account.Progress.SingleOrDefault(x => x.Name == "aro");
+            var result = new HeroTypeResult(ticket ? "heroAttributeTicket" : "heroAttribute", now, group, level,
+                success, changed, ugi, aro is null ? new JsonObject() : JsonNode.Parse(aro.ValueJson)!.AsObject());
+            receipts.Add(new HeroGrowthReceipt { RequestKey = key,
+                ValueJson = JsonSerializer.Serialize(result, JsonSerializerOptions.Web) });
+            return result;
+        }, cancellationToken);
+}

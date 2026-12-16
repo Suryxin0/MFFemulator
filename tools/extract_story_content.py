@@ -26,8 +26,8 @@ def extract(bundle: Path, capture: Path, output: Path, tables_dir: Path | None =
             if tree.get("m_Name") in wanted:
                 tables[tree["m_Name"]] = tree["values"]
     selected = [next(x for x in tables["STAGE"] if x["stageId"] == stage_id) for stage_id in stage_ids]
-    if any(row["stageType"] != 49 or row["chapter"] != 1 for row in selected):
-        raise ValueError("This extractor currently models ordinary first-chapter stages only")
+    if any(row["stageType"] != 49 or row["chapter"] not in (1, 2) for row in selected):
+        raise ValueError("This extractor models ordinary first- and second-chapter stages only")
     stage = selected[0]
     items = {x["itemID"]: x for x in tables["ITEM"]}
     def reward(row, first_clear):

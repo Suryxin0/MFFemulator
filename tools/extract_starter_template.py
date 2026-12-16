@@ -68,6 +68,8 @@ def extract(source_path: Path, output_path: Path, allow_progressed: bool = False
     progress_names = ["tutorials", "introTutorialSkip", "afterTutorialBranch", "maxis", "stagePlayInfo"]
     progress = {name: login[name] for name in progress_names}
     progress.update(accountInfo=account_info, ugi=ugi, cardContents=login2["cardContents"])
+    if "aro" in login:
+        progress["aro"] = copy.deepcopy(login["aro"])
     result = {
         "id": ("post-tutorial-12.2.0-reference-v2" if source_version == "12.2.0"
                else f"post-tutorial-{source_version}-guest-v1"),

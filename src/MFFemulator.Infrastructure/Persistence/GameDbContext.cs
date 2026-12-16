@@ -1,5 +1,6 @@
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
+using MFFemulator.Game.Characters;
 using Microsoft.EntityFrameworkCore;
 
 namespace MFFemulator.Infrastructure.Persistence;
@@ -16,6 +17,7 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
     public DbSet<AdministrationEvent> AdministrationEvents => Set<AdministrationEvent>();
     public DbSet<StoryRun> StoryRuns => Set<StoryRun>();
     public DbSet<StoryStartReceipt> StoryStarts => Set<StoryStartReceipt>();
+    public DbSet<HeroGrowthReceipt> HeroGrowthReceipts => Set<HeroGrowthReceipt>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -42,6 +44,9 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
         model.Entity<StoryStartReceipt>().HasKey(x => new { x.AccountId, x.Generation, x.RequestKey });
         model.Entity<StoryStartReceipt>().HasOne<StoryRun>().WithMany()
             .HasForeignKey(x => new { x.AccountId, x.Generation, x.GameKey }).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<HeroGrowthReceipt>().HasKey(x => new { x.AccountId, x.Generation, x.RequestKey });
+        model.Entity<HeroGrowthReceipt>().HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
+using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 using MFFemulator.Infrastructure.Persistence;
 using MFFemulator.Infrastructure.Content;
 using Microsoft.Data.Sqlite;
@@ -12,7 +14,7 @@ public sealed class AccountAdministration(
     IDbContextFactory<GameDbContext> contexts,
     AccountTemplate template,
     TimeProvider clock,
-    string backupDirectory) : IAccountAdministration, IGameAccountStore, IStoryAccountStore, IDisposable
+    string backupDirectory) : IAccountAdministration, IGameAccountStore, IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IDisposable
 {
     // Administration writes, session creation and pre-reset backups share this process-local gate.
     private readonly SemaphoreSlim mutationGate = new(1, 1);
@@ -114,6 +116,7 @@ public sealed class AccountAdministration(
             db.RemoveRange(account.Items);
             db.RemoveRange(account.Progress);
             await db.StoryRuns.Where(x => x.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
+            await db.HeroGrowthReceipts.Where(x => x.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
             await db.Sessions.Where(x => x.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             ApplyTemplate(account, clock.GetUtcNow().ToUnixTimeSeconds());
@@ -222,6 +225,49 @@ public sealed class AccountAdministration(
         CancellationToken cancellationToken = default) where T : class =>
         ExecuteTransactionAsync<T>(session, (account, db, now, token) =>
             operation(account, new StoryRunStore(db, session), now, token), cancellationToken);
+
+    public Task<T?> ExecuteGrowthAsync<T>(AccountSession session,
+        Func<Account, IHeroGrowthReceiptStore, long, CancellationToken, Task<T?>> operation,
+        CancellationToken cancellationToken = default) where T : class =>
+        ExecuteTransactionAsync<T>(session, (account, db, now, token) =>
+            operation(account, new HeroGrowthReceiptStore(db, session), now, token), cancellationToken);
+
+    public async Task<GameMasterAccountState?> ReadGameMasterStateAsync(long accountId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var account = await db.Accounts.AsNoTracking().AsSplitQuery().Include(x => x.Balances)
+            .Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == accountId, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return account is null ? null : new GameMasterAccountState(account.Id, account.Label, account.Generation,
+            account.Balances.ToDictionary(x => x.Resource, x => x.Amount, StringComparer.Ordinal),
+            account.Items.OrderBy(x => x.InstanceId).Select(x => new GameMasterItemStack(
+                x.InstanceId, x.ItemId, x.ItemType, x.Quantity, x.DetailsJson)).ToArray());
+    }
+
+    public async Task<T> ExecuteManagementAsync<T>(long accountId, string operation,
+        Func<Account, long, GameMasterMutation<T>> mutation, CancellationToken cancellationToken = default)
+    {
+        await mutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            var account = await db.Accounts.AsSplitQuery().Include(x => x.Balances).Include(x => x.Characters)
+                .Include(x => x.Items).Include(x => x.Progress)
+                .SingleOrDefaultAsync(x => x.Id == accountId, cancellationToken)
+                ?? throw new KeyNotFoundException("账号不存在。");
+            var now = clock.GetUtcNow().ToUnixTimeSeconds();
+            var result = mutation(account, now);
+            account.UpdatedAt = now;
+            AddEvent(db, accountId, operation, result.AuditDetails);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return result.Value;
+        }
+        finally { mutationGate.Release(); }
+    }
 
     private async Task<T?> ExecuteTransactionAsync<T>(AccountSession session,
         Func<Account, GameDbContext, long, CancellationToken, Task<T?>> operation,

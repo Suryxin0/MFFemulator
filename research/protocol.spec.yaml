@@ -352,6 +352,35 @@ hero_rank_identity:
   score_and_rank: unchanged_legacy_compatibility_pending_computation
   retry_loop_reduction: pending_client_log_comparison
 
+hero_basic_growth_phase13:
+  evidence: E26
+  target_version: 12.4.1
+  response_shape_version: 12.2.0_pending_current_client_acceptance
+  scope: ordinary_native_T1_and_existing_starter_no_material_skills
+  story_stages: [490101, 490102, 490103, 490201, 490202, 490203]
+  operations: [UseItem, EvolveHeroMulti, AwakenHeroMulti, EnhanceSkill, GetHeroExpBounsRateList]
+  summon: {itemType: 100, fields: [isn, heroGroupID]}
+  exp_chip: {itemType: 302, type: 1, fields: [cnt, data], data: Base64_ASCII_group_serial_quantity_comma_list}
+  rank_fields: [heroID, heroGroupID, targetGrade, materialISNList]
+  rank_materials: Base64_ASCII_selected_serial_comma_list
+  mastery_fields: [heroMapISN, artefactISN, heroGroupID, targetAwakeLv]
+  response_format: packet_key_AES_plain_JSON
+  receipt_table: HeroGrowthReceipts
+  receipt_identity: [AccountId, Generation, RequestKey]
+  irreversible_receipts: summon_group_rank_target_mastery_target
+  repeatable_chip_receipt: SHA256_request_fields_including_cKey_excluding_uID
+  transaction: resources_hero_agent_and_receipt_same_reset_coordinated_transaction
+  rank_projection: new_hero_id_learned_skill_levels_and_saved_deck_references
+  experience: persisted_StartStory_expList_current_threshold_subtraction_star_cap
+  legacy_run_without_expList: retain_original_result_without_inventing_experience
+  agent_progress: own_saved_ARO_else_current_E16_starter_baseline
+  inventory_identity: selected_serials_and_persisted_monotonic_watermark
+  automatic_equipment: current_level_edges_with_saved_option_type_and_value
+  content_reproduction: six_outputs_byte_identical_from_current_bundle_and_fixed_captures
+  ordinary_skill_transitions: 16225
+  daily_first_exp_and_dynamic_bonus: pending_no_new_cycle_rules_zero_extra_bonus_compatibility
+  client_acceptance: pending_consolidated_phase13
+
 story_receipt_storage:
   evidence: E25
   tables: [StoryRuns, StoryStarts]
@@ -366,3 +395,24 @@ story_receipt_storage:
   validation: old_schema_failure_rollback_backup_roundtrip_encrypted_HTTP_and_actual_save_copy
   original_runtime_database: unchanged_until_next_start
   client_acceptance: pending_next_gameplay_stage
+
+# Phase18: ordinary equipment + hero type. Current static facts are 12.4.1;
+# wire shapes reuse pinned old successful samples and current bounded callback analysis.
+phase18_hero_development:
+  static_content: [content/12.4.1/equipment-content.json, content/12.4.1/hero-type-content.json]
+  write_ownership: Characters + Balances + Items + HeroGrowthReceipts in one account transaction
+  operations:
+    EnchantEquipment: {params: [heroGroupID, equipType, useCash, isn, cKey], mode: ordinary_useCash_0}
+    AutoEnchantEquipment: {params: [heroGroupID, equipType, useCash, cKey], mode: ordinary_useCash_0}
+    ChangeEquipmentOption: {params: [heroGroupID, equipType, flag, targetOptionType, cKey]}
+    EnchantHeroAttribute: {params: [heroGroupID, isn, cKey], isn_encoding: base64_ascii_decimal}
+    UseItem_321: {params: [heroGroupID, itemType, isn, cKey], isn_encoding: decimal}
+  client_unlocks:
+    source: GAME_CONFIG and StagePlayInfo.IsStageClear
+    type: {stage: 540301, level: 60, potential: 1}
+    iso8: {stage: 540103}
+    uru: {stage: 540104}
+    special_equipment: {stage: 540205}
+    artifact: {stage: 540402}
+  client_acceptance: pending
+  no_synthetic_clears: true
