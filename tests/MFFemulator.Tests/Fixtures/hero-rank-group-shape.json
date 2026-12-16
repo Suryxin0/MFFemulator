@@ -1,0 +1,23 @@
+{
+  "evidence": "E24",
+  "sampleCount": 32,
+  "sourceCaptureSampleSha256": "40d759730f68c1d625ea8755c855e5d4588f53837004ceec31f1e93b1d2006a1",
+  "observedRequestedGroups": [
+    4,
+    8,
+    14,
+    28,
+    42,
+    44,
+    121,
+    124,
+    126,
+    129,
+    140,
+    153,
+    237,
+    244
+  ],
+  "expectedRelation": "response.desc.hgi equals request.hgi",
+  "scope": "identity only; score computation and retry-loop causality unresolved"
+}

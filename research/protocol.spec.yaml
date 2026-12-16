@@ -340,4 +340,14 @@ first_chapter_growth:
   known_costs: {iron_man_1_to_2: 50000, iron_man_2_to_3: 130000}
   receipt_identity: account_generation_hero_id_transition_independent_of_cKey
   transaction: hero_DetailsJson_balance_and_receipt_atomic_with_reset_gate
-  client_acceptance: pending_first_chapter_and_skill_growth
+  client_acceptance: passed_user_first_chapter_skill_and_persistence
+
+hero_rank_identity:
+  evidence: E24
+  request_field: hgi
+  response_field: desc.hgi
+  observed_samples: 32
+  mapping: echo_requested_hero_group
+  account_state_mutation: none
+  score_and_rank: unchanged_legacy_compatibility_pending_computation
+  retry_loop_reduction: pending_client_log_comparison

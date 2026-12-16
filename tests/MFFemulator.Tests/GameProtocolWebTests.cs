@@ -21,6 +21,46 @@ public sealed class GameProtocolWebTests
     private readonly MffPacketCodec codec = new();
 
     [Fact]
+    public async Task HeroRankResponseEchoesRequestedGroupWithoutChangingAccountState()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-rank-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var server = new TestServer(directory);
+            using var client = server.CreateClient();
+            var accounts = server.Services.GetRequiredService<AccountAdministration>();
+            await accounts.CreateAsync("Rank projection");
+            var session = await LoginAsync(client);
+            var before = (await accounts.LoadGameAccountAsync(session.Binding))!;
+            using var evidence = JsonDocument.Parse(File.ReadAllBytes(
+                Path.Combine(AppContext.BaseDirectory, "Fixtures", "hero-rank-group-shape.json")));
+            foreach (var group in evidence.RootElement.GetProperty("observedRequestedGroups").EnumerateArray())
+            {
+                var hgi = group.GetInt32();
+                using var result = await SendPacketAsync(client,
+                    codec.WriteRequest($"ViewEnhancedHeroRank?hgi={hgi}&uID=999999999", session.PacketKey, session.Binding.Token));
+                result.EnsureSuccessStatusCode();
+                var payload = JsonNode.Parse(codec.ReadResponse(await result.Content.ReadAsByteArrayAsync(), session.PacketKey, false))!;
+                Assert.Equal(0, (int)payload["err"]!);
+                Assert.Equal(hgi, (int)payload["desc"]!["hgi"]!);
+                Assert.Equal(before.Balances.Single(x => x.Resource == "gcoin").Amount,
+                    (long)payload["desc"]!["ugi"]!["gcoin"]!);
+            }
+            var after = (await accounts.LoadGameAccountAsync(session.Binding))!;
+            Assert.Equal(before.UpdatedAt, after.UpdatedAt);
+            Assert.Equal(before.Progress.Select(x => (x.Name, x.ValueJson)).Order(),
+                after.Progress.Select(x => (x.Name, x.ValueJson)).Order());
+            Assert.Equal(before.Characters.Select(x => (x.CharacterId, x.DetailsJson)).Order(),
+                after.Characters.Select(x => (x.CharacterId, x.DetailsJson)).Order());
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public async Task CreatedReloggedAndResetAccountsMatchVisibleStarterEvidence()
     {
         using var evidence = JsonDocument.Parse(await File.ReadAllBytesAsync(

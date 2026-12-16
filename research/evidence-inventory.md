@@ -2,9 +2,9 @@
 
 更新于 2026-12-16，目标客户端 12.4.1。以下本地路径用于追溯资料，服务运行使用项目内的内容文件。
 
-审查报告记录开发前时点；当前进度以[本轮交接](../docs/session-2026-12-16.md)为准。E16/E17两号采集、E18清单修复及E19实机A/B/A与重启验收已完成。自动测试为.NET18、Python离线8、采集工具5，全通过。当前游戏与测试服务已停止，本轮新增连接配置及转发已移除。
+历史审查与M2交接均为对应时点记录。当前已由用户确认普通第一章、队伍、首通唯一性、基础普通技能及重登/服务重启持久化验收通过，M3最小可玩切片完成，见[成长验收结果](../docs/m3-growth-acceptance.md)。本轮审查跟进新增CI、模型回归和排名响应hgi修复；本机公开文件独立验证为.NET36、Python12+5、双PS宿主各5项、EF模型检查及Release构建通过。托管CI和排名修复后实机效果分别记录；不能沿用M2收尾文字假定当前设备/服务已停止。
 
-## E17/E18/E19 当前验收结果
+## E17/E18/E19 M2验收结果（历史时点）
 
 - E17最新大号会话 `20261216_010303_main_account_1241`，9组请求/响应全部解码，278名角色、1367条物品。私有账号快照SHA-256为 `e4a6a9c5cdb0e86322fc47a91f3d9068433c7f02e11a8fc1dc727922ab11d0d7`；目录 `research/private/capture/sessions/20261216_010303_main_account_1241/`。
 - E18当前公开清单样例 `tests/MFFemulator.Tests/Fixtures/official-get-version-current-manifest.json`。请求platform=0&ver=12.4.0，响应94368字节，SHA-256为 `bb07bbf5cbf6e782c507bbbd988bb345279ec173704508cb9455bf579e3864e4`。1029项名称、大小、MD5全匹配设备。旧E13的8项过时，正好对应19.79MiB误更新；当前清单修复已实机验证。
@@ -189,3 +189,15 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 同一阶段按当前STAGE/STORY_*及ITEM扩展第一章490102/490103：每次4体力，首通金币65000/85000，其余首次物品按表生成。完整通关三关总首通金币175000，可正常衔接两次普通技能1→2，各扣50000；不调整初始余额。
 - 当前bundle直接提取的story-content、skill-content及协议shape逐字节重现，报告research/private/12.4.1/growth/content-verification.json；完整当前目录和原始HERO_SKILL仅保留research/private，依赖环境/.local均不提交。运行内容中不复制真实玩家余额/技能/任务状态。
 - .NET34/34、Python离线/内容12/12及采集5/5通过，Release全解决方案0warning/0error。HTTP回归覆盖三关→技能→宿主重建→Login，事务回归覆盖费用/回执/并发/迟到请求/失败回滚/重置/账号隔离。新关卡与技能实机待用户集中验收，见docs/m3-growth-acceptance.md。
+
+### E23 第一章与基础技能最终实机结果
+
+用户已完成本阶段测试并明确反馈未发现明显问题，确认第一章/普通技能及重登、服务重启存档保持。此为真实客户端验收反馈；不包括高级材料技能、其他技能组、后续章节和周期玩法。
+
+## E24 审查跟进与排名响应英雄组
+
+- 用户审查建议基于0764e67，当前275455a已推进基础成长且实机通过；逐项采纳/延后依据见docs/review-followup-2026-12-16.md，开发原则去重后补充AGENTS。
+- 当前本机M3日志为UTF16，807个操作中556条ViewEnhancedHeroRank；M2历史日志477条操作中419条排名。重复现象存在，不据此直接推断全部原因。当前兼容响应hgi始终1；旧真实team_item的32份成功排名响应均回显请求hgi，私有核对research/private/12.4.1/review-followup/rank-group-evidence.json，公开字段证据Fixtures/hero-rank-group-shape.json。
+- 修复AccountResponses按请求hgi投影英雄组，保留已有响应形状、账号余额和兼容score/rank，无新增请求拒绝、限流或游戏错误。HTTP回归对所有已观察的不同英雄组逐项核对，确认不写账号进度或英雄。排名评分完整计算与请求循环是否减少仍需后续实机日志，不能将字段修复等同全排名完成。
+- 新增公开Windows/Ubuntu CI、模型快照回归与最小离线抓包依赖。干净公开文件导出无账号库/资源/私有样本，restore/tool restore/Release/.NET36/Python12+5/模型检查/PS5.1和7各5项通过；本机依赖复用项目缓存。托管环境运行结果以实际GitHub Actions为准。
+- 只读测量当前M3库131072字节、story60507/10场、teamReceipts6088/7条、skillReceipts2478/3条，未修改、裁剪回执或迁移运行库。下一阶段在扩大剧情前迁移独立回执存储并验证旧存档和备份。

@@ -1,0 +1,4 @@
+# Offline codec/export tests only; no proxy, device driver or game data required.
+dpkt==1.9.8
+python-snappy==0.7.3
+pycryptodome>=3.20,<5

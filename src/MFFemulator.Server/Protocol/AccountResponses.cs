@@ -7,7 +7,8 @@ namespace MFFemulator.Server.Protocol;
 
 public sealed class AccountResponses(StartupResponses responses)
 {
-    public JsonObject Project(string operation, Account account, long now)
+    public JsonObject Project(string operation, Account account, long now,
+        IReadOnlyDictionary<string, string>? parameters = null)
     {
         var response = responses.Copy(operation == "RenewData" ? "SyncData" : operation, now);
         var desc = response["desc"]!.AsObject();
@@ -22,7 +23,17 @@ public sealed class AccountResponses(StartupResponses responses)
             return response;
         }
 
-        if (operation is "AttendanceInfo" or "ViewEnhancedHeroRank") return response;
+        if (operation == "ViewEnhancedHeroRank")
+        {
+            // Real samples echo the requested group. The old fixed hgi=1
+            // associates every response with Iron Man in the client cache.
+            // Score/rank remain the documented compatibility baseline until
+            // their computation is independently migrated.
+            if (parameters is not null && parameters.TryGetValue("hgi", out var groupText)
+                && int.TryParse(groupText, out var group)) desc["hgi"] = group;
+            return response;
+        }
+        if (operation == "AttendanceInfo") return response;
 
         if (operation == "GetAchievementList")
         {

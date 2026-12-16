@@ -5,11 +5,12 @@ scope: personal_local_accounts_HTTP_and_PVE
 method:
   inputs: [client_binary, metadata, current_official_captures, legacy_implementation]
   approach: legacy_reuse_plus_current_packet_capture_and_client_analysis
-  evidence: [E03, E09, E16, E17, E18]
+  evidence: [E03, E09, E16, E17, E18, E20, E21, E22, E23, E24]
   capture_pipeline: tools/capture
   current_starter: post-tutorial-12.4.1-guest-v1
   account_acceptance: A_B_A_inventory_and_restart_passed
+accepted_slice: first_chapter_ordinary_skills_and_relogin_restart_persistence
 next:
-  - First ordinary story stage start and settlement.
-  - One evidence-supported growth operation and atomic persistence.
-  - Investigate historical hero-rank repetition when exercising that feature.
+  - Migrate independently growing story runs and receipts while preserving saves and retries.
+  - Compare client hero-rank request volume after requested-hgi response fix.
+  - Reuse legacy inventory logic for material growth and later story chapters.

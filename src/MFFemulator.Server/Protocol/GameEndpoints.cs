@@ -81,7 +81,7 @@ public static class GameEndpoints
                 case "Login" or "Login2" or "SyncData" or "RenewData" or "AttendanceInfo" or "ViewEnhancedHeroRank" or "GetAchievementList" when session is not null:
                     var account = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (account is null) return Results.StatusCode(401);
-                    var login = accountResponses.Project(decoded.Operation, account, now);
+                    var login = accountResponses.Project(decoded.Operation, account, now, decoded.GetParameters());
                     return Results.Bytes(codec.WriteResponse(login.ToJsonString(), session.PacketKey,
                         decoded.Operation is "Login" or "Login2"),
                         "application/octet-stream");
