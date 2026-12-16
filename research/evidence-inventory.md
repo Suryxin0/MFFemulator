@@ -179,3 +179,13 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 ### E22 最终实机结果
 
 用户在修复通关记录后明确反馈“没问题了，继续”，确认1-2解锁在游戏重登及服务重启后保留。此前开战、结算、复打和首通奖励不重复已经通过。普通剧情1-1、队伍和存档构成已验收切片，基础成长仍待后续阶段。
+
+## E23 第一章扩展与普通技能成长
+
+- 前阶段E22已由用户确认通过，本阶段先检索旧hero_skill_transaction.py、account_store._enhance_skill、旧测试及真实技能采集，迁移普通技能的替换、金币、响应与英雄+转移回执语义，不复制旧invalid及多材料堆叠拒绝。旧事务源码SHA256 `f68c3bf404131cc86effb5645fbb6b64288ea0118104012a47aa0a9d6d7f5475`。
+- 直接复用旧 `work/extract_skill_catalog.py`（SHA256 `d2fb4730e778d3121e0c570285b71cb72fe9fb9ad441f89e589df8f388b40b1b`）读取当前text（SHA256 `623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7`），得到168531行、20816组、130498条转移。迁入本项目tools，仅移除旧WORK_ROOT/vendor搜索路径，分组/费用/锚点逻辑不重写；迁移后完整目录与旧工具当前输出相同。
+- 从初始六名英雄现有技能组选择150条普通无材料转移，另120条高级材料转移待实现。公开skill-content.json记录当前来源和范围。钢铁侠100013501→100013502金币50000、2→3金币130000，当前表与旧真实样本一致。
+- 旧真实抓包 `F:/Codex/openmff/work/decoded_private/hero_skill_upgrade/mff_hero_skill_upgrade_002.json`，SHA256 `16c06211bc5d88dde123c35f8c2b0ecb3d5570ce75ab34f71a858f4e0358d46a`；EnhanceSkill请求heroID/heroGroupID/skillIDs，skillIDs为Base64编码的before-after；响应plain JSON中的skill为完整技能列表、coin及ugi为操作后余额。公开Fixtures/enhance-skill-shape.json只含无账号字段形状及公开角色技能锚点。
+- 同一阶段按当前STAGE/STORY_*及ITEM扩展第一章490102/490103：每次4体力，首通金币65000/85000，其余首次物品按表生成。完整通关三关总首通金币175000，可正常衔接两次普通技能1→2，各扣50000；不调整初始余额。
+- 当前bundle直接提取的story-content、skill-content及协议shape逐字节重现，报告research/private/12.4.1/growth/content-verification.json；完整当前目录和原始HERO_SKILL仅保留research/private，依赖环境/.local均不提交。运行内容中不复制真实玩家余额/技能/任务状态。
+- .NET34/34、Python离线/内容12/12及采集5/5通过，Release全解决方案0warning/0error。HTTP回归覆盖三关→技能→宿主重建→Login，事务回归覆盖费用/回执/并发/迟到请求/失败回滚/重置/账号隔离。新关卡与技能实机待用户集中验收，见docs/m3-growth-acceptance.md。

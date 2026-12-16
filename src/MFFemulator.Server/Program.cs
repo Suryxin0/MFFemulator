@@ -1,4 +1,5 @@
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Characters;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Teams;
 using MFFemulator.Infrastructure.Accounts;
@@ -34,6 +35,9 @@ builder.Services.AddSingleton<StoryService>();
 builder.Services.AddSingleton(TeamContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "team-response.json")));
 builder.Services.AddSingleton<TeamService>();
+builder.Services.AddSingleton(SkillContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "skill-content.json")));
+builder.Services.AddSingleton<SkillService>();
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton<MffPacketCodec>();
 builder.Services.AddSingleton(new StartupResponses(

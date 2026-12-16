@@ -6,9 +6,9 @@
 
 账号管理已实现建号、管理备注、下次登录账号选择、重置前完整数据库备份、事务回滚、账号隔离和持久化游戏会话。管理网页已经通过实际浏览器检查。
 
-协议入口已覆盖 GetVersion、PreLogin、CheckAccount、IamAlive、Login、Login2，以及 SyncData、RenewData、AttendanceInfo、ViewEnhancedHeroRank、GetAchievementList、ChangeNMSCommonLog。账号余额、角色、背包和已归属进度从 SQLite 投影。30 项 .NET 测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的投影、重置失效、备份恢复和新号可见状态。另有 8 项 Python 离线测试和 5 项抓取工具测试。
+协议入口已覆盖 GetStoryInfo、StartStory、FinishStory、ChangeDeck、EnhanceSkill，以及 GetVersion、PreLogin、CheckAccount、IamAlive、Login、Login2 和 SyncData、RenewData、AttendanceInfo、ViewEnhancedHeroRank、GetAchievementList、ChangeNMSCommonLog。账号余额、角色、背包和已归属进度从 SQLite 投影。34 项 .NET 测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的投影、重置失效、备份恢复和新号可见状态。另有 12 项 Python 离线及内容测试和 5 项抓取工具测试。
 
-12.4.1 客户端已通过本地服务进入可操作主页、队伍和钢铁侠详情。A/B/A切换、背包、重登和服务重启已通过用户实机验收；普通剧情1-1开战、结算、队伍保存、首通奖励唯一性及重登/服务重启后的关卡解锁已通过用户实机验收；基础成长正在接续。当前新号模板来自 E16：用户指定游客号的 12.4.1 实际 Login/Login2，含六名角色、两条背包记录和八项进度。其他运营响应仍有旧版兼容值，日历语义需继续核对。账号昵称暂用 `Agent{账号ID}`，公告、邮箱提示和已确认社交身份使用空状态。签到只返回兼容状态，任务列表尚有旧版基线。
+12.4.1 客户端已通过本地服务进入可操作主页、队伍和钢铁侠详情。A/B/A切换、背包、重登和服务重启已通过用户实机验收；普通剧情1-1开战、结算、队伍保存、首通奖励唯一性及重登/服务重启后的关卡解锁已通过用户实机验收；第一章1-2/1-3及六名初始角色的普通无材料技能升级已实现并通过自动测试，新增部分待[集中实机验收](docs/m3-growth-acceptance.md)。当前新号模板来自 E16：用户指定游客号的 12.4.1 实际 Login/Login2，含六名角色、两条背包记录和八项进度。其他运营响应仍有旧版兼容值，日历语义需继续核对。账号昵称暂用 `Agent{账号ID}`，公告、邮箱提示和已确认社交身份使用空状态。签到只返回兼容状态，任务列表尚有旧版基线。
 
 启动使用E18当前12.4.0资源清单，1,029条记录的名称、大小及MD5均与设备实际12.4.1资源匹配。旧E13清单有8项过时，曾导致19.79MB更新提示，现已修复。直接请求 `ver=12.4.1` 得到空清单，会触发标题页 `JSON_00000002`。未实现操作通过 HTTP 200 返回加密游戏错误 `err=1`，供客户端进入错误回调。
 

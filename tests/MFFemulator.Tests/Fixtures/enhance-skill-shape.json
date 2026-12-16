@@ -1,0 +1,30 @@
+{
+  "sourceSha256": "16c06211bc5d88dde123c35f8c2b0ecb3d5570ce75ab34f71a858f4e0358d46a",
+  "operation": "EnhanceSkill",
+  "responseCodec": "plain",
+  "responseFieldNames": [
+    "applyStoryMode",
+    "achievement",
+    "shadowLandOpenYN",
+    "teamBattleArenaOpenYN",
+    "gq",
+    "probVersion",
+    "eqInfo",
+    "nslc",
+    "webShopQuickLink",
+    "ugi",
+    "skill",
+    "shadowLandChallengeOpenYN",
+    "webShopLink",
+    "coin",
+    "aro",
+    "warZoneOpenYN"
+  ],
+  "anchor": {
+    "heroId": 1061000126,
+    "heroGroupId": 1,
+    "before": 100013501,
+    "after": 100013502,
+    "coinCost": 50000
+  }
+}

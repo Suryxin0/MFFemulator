@@ -1,4 +1,4 @@
-"""Extract the first normal Story stage from current client tables and legacy wire shapes."""
+"""Extract selected normal Story stages from current tables and legacy wire shapes."""
 
 import argparse
 import copy
@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def extract(bundle: Path, capture: Path, output: Path, tables_dir: Path | None = None,
-            finish_capture: Path | None = None) -> None:
+            finish_capture: Path | None = None, stage_ids: tuple[int, ...] = (490101,)) -> None:
     wanted = {"STAGE", "STORY_FIRST_CLEAR_REWARD", "STORY_CLEAR_REWARD", "STORY_EXP", "ITEM"}
     tables = {}
     if tables_dir is not None:
@@ -25,13 +25,15 @@ def extract(bundle: Path, capture: Path, output: Path, tables_dir: Path | None =
             tree = obj.read_typetree()
             if tree.get("m_Name") in wanted:
                 tables[tree["m_Name"]] = tree["values"]
-    stage = next(x for x in tables["STAGE"] if x["stageId"] == 490101)
-    first = [x for x in tables["STORY_FIRST_CLEAR_REWARD"] if x["stageId"] == stage["stageId"]]
-    normal = [x for x in tables["STORY_CLEAR_REWARD"] if x["stageId"] == stage["stageId"]]
-    exp = next(x for x in tables["STORY_EXP"] if x["stageId"] == stage["stageId"])
+    selected = [next(x for x in tables["STAGE"] if x["stageId"] == stage_id) for stage_id in stage_ids]
+    if any(row["stageType"] != 49 or row["chapter"] != 1 for row in selected):
+        raise ValueError("This extractor currently models ordinary first-chapter stages only")
+    stage = selected[0]
     items = {x["itemID"]: x for x in tables["ITEM"]}
     def reward(row, first_clear):
         item = items.get(row["rewardValue"], {})
+        if row["rewardType"] != 3 and (not item or item.get("maxStackCount", 0) <= 0):
+            raise ValueError(f"Missing current item metadata for reward {row['rewardValue']}")
         return {"type": row["rewardType"], "value": row["rewardValue"],
                 "minQuantity": row["rewardQty"] if first_clear else row["rewardQtyMin"],
                 "maxQuantity": row["rewardQty"] if first_clear else row["rewardQtyMax"],
@@ -49,14 +51,21 @@ def extract(bundle: Path, capture: Path, output: Path, tables_dir: Path | None =
     info["achievement"] = []
     info["sbhsList"] = []
     info["sbhsEndTime"] = 0
+    stages = []
+    for current in selected:
+        stage_id = current["stageId"]
+        following = sorted(x["stageId"] for x in tables["STAGE"]
+                           if x["stageType"] == current["stageType"] and x["stageId"] > stage_id)
+        exp = next(x for x in tables["STORY_EXP"] if x["stageId"] == stage_id)
+        stages.append({"stageId": stage_id, "nextStageId": following[0] if following else stage_id,
+                       "themeId": 1, "energyCost": current["requireTicketCount_"],
+                       "heroExp": exp["heroExp"], "heroExpFirst": exp["heroExpFirst"],
+                       "firstRewards": [reward(x, True) for x in tables["STORY_FIRST_CLEAR_REWARD"] if x["stageId"] == stage_id],
+                       "clearRewards": [reward(x, False) for x in tables["STORY_CLEAR_REWARD"] if x["stageId"] == stage_id]})
     result = {"sourceVersion": "12.4.1", "wireShapeVersion": "12.2.0",
               "bundleSha256": hashlib.sha256(bundle.read_bytes()).hexdigest(),
               "wireShapeSha256": hashlib.sha256(capture.read_bytes()).hexdigest(),
-              "info": info, "stages": [{"stageId": stage["stageId"], "nextStageId": 490102,
-                  "themeId": stage["chapter"], "energyCost": stage["requireTicketCount_"],
-                  "heroExp": exp["heroExp"], "heroExpFirst": exp["heroExpFirst"],
-                  "firstRewards": [reward(x, True) for x in first],
-                  "clearRewards": [reward(x, False) for x in normal]}]}
+              "info": info, "stages": stages}
     if finish_capture is not None:
         finish = json.loads(finish_capture.read_bytes())
         if finish["request"]["plaintext"].split("?", 1)[0] != "FinishStory":
@@ -77,5 +86,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--tables-dir", type=Path, help="Use previously exported Unity table trees")
     parser.add_argument("--finish-capture", type=Path)
+    parser.add_argument("--stages", default="490101", help="Comma-separated supported stage IDs")
     args = parser.parse_args()
-    extract(args.bundle, args.shape, args.output, args.tables_dir, args.finish_capture)
+    extract(args.bundle, args.shape, args.output, args.tables_dir, args.finish_capture,
+            tuple(int(x) for x in args.stages.split(",")))

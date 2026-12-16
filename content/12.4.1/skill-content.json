@@ -1,0 +1,1120 @@
+{
+  "sourceVersion": "12.4.1",
+  "wireShapeVersion": "12.2.0",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "wireShapeSha256": "16c06211bc5d88dde123c35f8c2b0ecb3d5570ce75ab34f71a858f4e0358d46a",
+  "scope": "ordinary no-material upgrades for starter skill groups; advanced material upgrades pending",
+  "omittedMaterialTransitions": 120,
+  "response": {
+    "err": 0,
+    "now": 0,
+    "desc": {
+      "applyStoryMode": 1,
+      "achievement": [],
+      "shadowLandOpenYN": 1,
+      "teamBattleArenaOpenYN": 1,
+      "gq": {
+        "gqsi": -1,
+        "gqri": -1,
+        "cngq": "0",
+        "gqdata": 0
+      },
+      "probVersion": "1788316230",
+      "eqInfo": {
+        "isEnableEpicQuest": 1,
+        "eqList": []
+      },
+      "nslc": [
+        5,
+        14,
+        15,
+        19,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        32,
+        33,
+        35,
+        41,
+        43,
+        45,
+        63,
+        69,
+        71,
+        72,
+        73,
+        74,
+        76
+      ],
+      "webShopQuickLink": "https://mffshop.netmarble.com/event",
+      "shadowLandChallengeOpenYN": 1,
+      "webShopLink": "https://mffshop.netmarble.com/item/",
+      "aro": {
+        "agel": 0,
+        "aggl": 4,
+        "aggroup": 1,
+        "agge": 7560,
+        "agee": 0,
+        "aggr": 11203,
+        "aglv": 4,
+        "agsp": 3
+      },
+      "warZoneOpenYN": 1
+    }
+  },
+  "transitions": {
+    "MTAwMDEzNTAxLTEwMDAxMzUwMg==": {
+      "before": 100013501,
+      "after": 100013502,
+      "heroGroupId": 1,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDEzNTAyLTEwMDAxMzUwMw==": {
+      "before": 100013502,
+      "after": 100013503,
+      "heroGroupId": 1,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDEzNTAzLTEwMDAxMzUwNA==": {
+      "before": 100013503,
+      "after": 100013504,
+      "heroGroupId": 1,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDEzNTA0LTEwMDAxMzUwNQ==": {
+      "before": 100013504,
+      "after": 100013505,
+      "heroGroupId": 1,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDEzNTA1LTEwMDAxMzUwNg==": {
+      "before": 100013505,
+      "after": 100013506,
+      "heroGroupId": 1,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMDEzOTAxLTEwMDAxMzkwMg==": {
+      "before": 100013901,
+      "after": 100013902,
+      "heroGroupId": 1,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDEzOTAyLTEwMDAxMzkwMw==": {
+      "before": 100013902,
+      "after": 100013903,
+      "heroGroupId": 1,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDEzOTAzLTEwMDAxMzkwNA==": {
+      "before": 100013903,
+      "after": 100013904,
+      "heroGroupId": 1,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDEzOTA0LTEwMDAxMzkwNQ==": {
+      "before": 100013904,
+      "after": 100013905,
+      "heroGroupId": 1,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDEzOTA1LTEwMDAxMzkwNg==": {
+      "before": 100013905,
+      "after": 100013906,
+      "heroGroupId": 1,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMDE0NDAxLTEwMDAxNDQwMg==": {
+      "before": 100014401,
+      "after": 100014402,
+      "heroGroupId": 1,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDE0NDAyLTEwMDAxNDQwMw==": {
+      "before": 100014402,
+      "after": 100014403,
+      "heroGroupId": 1,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDE0NDAzLTEwMDAxNDQwNA==": {
+      "before": 100014403,
+      "after": 100014404,
+      "heroGroupId": 1,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDE0NDA0LTEwMDAxNDQwNQ==": {
+      "before": 100014404,
+      "after": 100014405,
+      "heroGroupId": 1,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDE0NDA1LTEwMDAxNDQwNg==": {
+      "before": 100014405,
+      "after": 100014406,
+      "heroGroupId": 1,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMDE0ODAxLTEwMDAxNDgwMg==": {
+      "before": 100014801,
+      "after": 100014802,
+      "heroGroupId": 1,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDE0ODAyLTEwMDAxNDgwMw==": {
+      "before": 100014802,
+      "after": 100014803,
+      "heroGroupId": 1,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDE0ODAzLTEwMDAxNDgwNA==": {
+      "before": 100014803,
+      "after": 100014804,
+      "heroGroupId": 1,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDE0ODA0LTEwMDAxNDgwNQ==": {
+      "before": 100014804,
+      "after": 100014805,
+      "heroGroupId": 1,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDE0ODA1LTEwMDAxNDgwNg==": {
+      "before": 100014805,
+      "after": 100014806,
+      "heroGroupId": 1,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMDE2NDAxLTEwMDAxNjQwMg==": {
+      "before": 100016401,
+      "after": 100016402,
+      "heroGroupId": 1,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDE2NDAyLTEwMDAxNjQwMw==": {
+      "before": 100016402,
+      "after": 100016403,
+      "heroGroupId": 1,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDE2NDAzLTEwMDAxNjQwNA==": {
+      "before": 100016403,
+      "after": 100016404,
+      "heroGroupId": 1,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDE2NDA0LTEwMDAxNjQwNQ==": {
+      "before": 100016404,
+      "after": 100016405,
+      "heroGroupId": 1,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDE2NDA1LTEwMDAxNjQwNg==": {
+      "before": 100016405,
+      "after": 100016406,
+      "heroGroupId": 1,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTIwMDMzNzAxLTEyMDAzMzcwMg==": {
+      "before": 120033701,
+      "after": 120033702,
+      "heroGroupId": 3,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTIwMDMzNzAyLTEyMDAzMzcwMw==": {
+      "before": 120033702,
+      "after": 120033703,
+      "heroGroupId": 3,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTIwMDMzNzAzLTEyMDAzMzcwNA==": {
+      "before": 120033703,
+      "after": 120033704,
+      "heroGroupId": 3,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTIwMDMzNzA0LTEyMDAzMzcwNQ==": {
+      "before": 120033704,
+      "after": 120033705,
+      "heroGroupId": 3,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTIwMDMzNzA1LTEyMDAzMzcwNg==": {
+      "before": 120033705,
+      "after": 120033706,
+      "heroGroupId": 3,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTIwMDM1OTAxLTEyMDAzNTkwMg==": {
+      "before": 120035901,
+      "after": 120035902,
+      "heroGroupId": 3,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTIwMDM1OTAyLTEyMDAzNTkwMw==": {
+      "before": 120035902,
+      "after": 120035903,
+      "heroGroupId": 3,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTIwMDM1OTAzLTEyMDAzNTkwNA==": {
+      "before": 120035903,
+      "after": 120035904,
+      "heroGroupId": 3,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTIwMDM1OTA0LTEyMDAzNTkwNQ==": {
+      "before": 120035904,
+      "after": 120035905,
+      "heroGroupId": 3,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTIwMDM1OTA1LTEyMDAzNTkwNg==": {
+      "before": 120035905,
+      "after": 120035906,
+      "heroGroupId": 3,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTIwMDM2MzAxLTEyMDAzNjMwMg==": {
+      "before": 120036301,
+      "after": 120036302,
+      "heroGroupId": 3,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTIwMDM2MzAyLTEyMDAzNjMwMw==": {
+      "before": 120036302,
+      "after": 120036303,
+      "heroGroupId": 3,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTIwMDM2MzAzLTEyMDAzNjMwNA==": {
+      "before": 120036303,
+      "after": 120036304,
+      "heroGroupId": 3,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTIwMDM2MzA0LTEyMDAzNjMwNQ==": {
+      "before": 120036304,
+      "after": 120036305,
+      "heroGroupId": 3,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTIwMDM2MzA1LTEyMDAzNjMwNg==": {
+      "before": 120036305,
+      "after": 120036306,
+      "heroGroupId": 3,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTIwMDM2NjAxLTEyMDAzNjYwMg==": {
+      "before": 120036601,
+      "after": 120036602,
+      "heroGroupId": 3,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTIwMDM2NjAyLTEyMDAzNjYwMw==": {
+      "before": 120036602,
+      "after": 120036603,
+      "heroGroupId": 3,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTIwMDM2NjAzLTEyMDAzNjYwNA==": {
+      "before": 120036603,
+      "after": 120036604,
+      "heroGroupId": 3,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTIwMDM2NjA0LTEyMDAzNjYwNQ==": {
+      "before": 120036604,
+      "after": 120036605,
+      "heroGroupId": 3,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTIwMDM2NjA1LTEyMDAzNjYwNg==": {
+      "before": 120036605,
+      "after": 120036606,
+      "heroGroupId": 3,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTIwMDM3MDAxLTEyMDAzNzAwMg==": {
+      "before": 120037001,
+      "after": 120037002,
+      "heroGroupId": 3,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTIwMDM3MDAyLTEyMDAzNzAwMw==": {
+      "before": 120037002,
+      "after": 120037003,
+      "heroGroupId": 3,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTIwMDM3MDAzLTEyMDAzNzAwNA==": {
+      "before": 120037003,
+      "after": 120037004,
+      "heroGroupId": 3,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTIwMDM3MDA0LTEyMDAzNzAwNQ==": {
+      "before": 120037004,
+      "after": 120037005,
+      "heroGroupId": 3,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTIwMDM3MDA1LTEyMDAzNzAwNg==": {
+      "before": 120037005,
+      "after": 120037006,
+      "heroGroupId": 3,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMDcxNTAxLTEwMDA3MTUwMg==": {
+      "before": 100071501,
+      "after": 100071502,
+      "heroGroupId": 7,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDcxNTAyLTEwMDA3MTUwMw==": {
+      "before": 100071502,
+      "after": 100071503,
+      "heroGroupId": 7,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDcxNTAzLTEwMDA3MTUwNA==": {
+      "before": 100071503,
+      "after": 100071504,
+      "heroGroupId": 7,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDcxNTA0LTEwMDA3MTUwNQ==": {
+      "before": 100071504,
+      "after": 100071505,
+      "heroGroupId": 7,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDcxNTA1LTEwMDA3MTUwNg==": {
+      "before": 100071505,
+      "after": 100071506,
+      "heroGroupId": 7,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMDcxNzAxLTEwMDA3MTcwMg==": {
+      "before": 100071701,
+      "after": 100071702,
+      "heroGroupId": 7,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDcxNzAyLTEwMDA3MTcwMw==": {
+      "before": 100071702,
+      "after": 100071703,
+      "heroGroupId": 7,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDcxNzAzLTEwMDA3MTcwNA==": {
+      "before": 100071703,
+      "after": 100071704,
+      "heroGroupId": 7,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDcxNzA0LTEwMDA3MTcwNQ==": {
+      "before": 100071704,
+      "after": 100071705,
+      "heroGroupId": 7,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDcxNzA1LTEwMDA3MTcwNg==": {
+      "before": 100071705,
+      "after": 100071706,
+      "heroGroupId": 7,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMDcxODAxLTEwMDA3MTgwMg==": {
+      "before": 100071801,
+      "after": 100071802,
+      "heroGroupId": 7,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDcxODAyLTEwMDA3MTgwMw==": {
+      "before": 100071802,
+      "after": 100071803,
+      "heroGroupId": 7,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDcxODAzLTEwMDA3MTgwNA==": {
+      "before": 100071803,
+      "after": 100071804,
+      "heroGroupId": 7,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDcxODA0LTEwMDA3MTgwNQ==": {
+      "before": 100071804,
+      "after": 100071805,
+      "heroGroupId": 7,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDcxODA1LTEwMDA3MTgwNg==": {
+      "before": 100071805,
+      "after": 100071806,
+      "heroGroupId": 7,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMDcyMTAxLTEwMDA3MjEwMg==": {
+      "before": 100072101,
+      "after": 100072102,
+      "heroGroupId": 7,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDcyMTAyLTEwMDA3MjEwMw==": {
+      "before": 100072102,
+      "after": 100072103,
+      "heroGroupId": 7,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDcyMTAzLTEwMDA3MjEwNA==": {
+      "before": 100072103,
+      "after": 100072104,
+      "heroGroupId": 7,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDcyMTA0LTEwMDA3MjEwNQ==": {
+      "before": 100072104,
+      "after": 100072105,
+      "heroGroupId": 7,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDcyMTA1LTEwMDA3MjEwNg==": {
+      "before": 100072105,
+      "after": 100072106,
+      "heroGroupId": 7,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMDcyODAxLTEwMDA3MjgwMg==": {
+      "before": 100072801,
+      "after": 100072802,
+      "heroGroupId": 7,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMDcyODAyLTEwMDA3MjgwMw==": {
+      "before": 100072802,
+      "after": 100072803,
+      "heroGroupId": 7,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMDcyODAzLTEwMDA3MjgwNA==": {
+      "before": 100072803,
+      "after": 100072804,
+      "heroGroupId": 7,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMDcyODA0LTEwMDA3MjgwNQ==": {
+      "before": 100072804,
+      "after": 100072805,
+      "heroGroupId": 7,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMDcyODA1LTEwMDA3MjgwNg==": {
+      "before": 100072805,
+      "after": 100072806,
+      "heroGroupId": 7,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMTAzNTAxLTEwMDEwMzUwMg==": {
+      "before": 100103501,
+      "after": 100103502,
+      "heroGroupId": 10,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMTAzNTAyLTEwMDEwMzUwMw==": {
+      "before": 100103502,
+      "after": 100103503,
+      "heroGroupId": 10,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMTAzNTAzLTEwMDEwMzUwNA==": {
+      "before": 100103503,
+      "after": 100103504,
+      "heroGroupId": 10,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMTAzNTA0LTEwMDEwMzUwNQ==": {
+      "before": 100103504,
+      "after": 100103505,
+      "heroGroupId": 10,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMTAzNTA1LTEwMDEwMzUwNg==": {
+      "before": 100103505,
+      "after": 100103506,
+      "heroGroupId": 10,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMTAzNzAxLTEwMDEwMzcwMg==": {
+      "before": 100103701,
+      "after": 100103702,
+      "heroGroupId": 10,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMTAzNzAyLTEwMDEwMzcwMw==": {
+      "before": 100103702,
+      "after": 100103703,
+      "heroGroupId": 10,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMTAzNzAzLTEwMDEwMzcwNA==": {
+      "before": 100103703,
+      "after": 100103704,
+      "heroGroupId": 10,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMTAzNzA0LTEwMDEwMzcwNQ==": {
+      "before": 100103704,
+      "after": 100103705,
+      "heroGroupId": 10,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMTAzNzA1LTEwMDEwMzcwNg==": {
+      "before": 100103705,
+      "after": 100103706,
+      "heroGroupId": 10,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMTA0MDAxLTEwMDEwNDAwMg==": {
+      "before": 100104001,
+      "after": 100104002,
+      "heroGroupId": 10,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMTA0MDAyLTEwMDEwNDAwMw==": {
+      "before": 100104002,
+      "after": 100104003,
+      "heroGroupId": 10,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMTA0MDAzLTEwMDEwNDAwNA==": {
+      "before": 100104003,
+      "after": 100104004,
+      "heroGroupId": 10,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMTA0MDA0LTEwMDEwNDAwNQ==": {
+      "before": 100104004,
+      "after": 100104005,
+      "heroGroupId": 10,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMTA0MDA1LTEwMDEwNDAwNg==": {
+      "before": 100104005,
+      "after": 100104006,
+      "heroGroupId": 10,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMTA0MjAxLTEwMDEwNDIwMg==": {
+      "before": 100104201,
+      "after": 100104202,
+      "heroGroupId": 10,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMTA0MjAyLTEwMDEwNDIwMw==": {
+      "before": 100104202,
+      "after": 100104203,
+      "heroGroupId": 10,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMTA0MjAzLTEwMDEwNDIwNA==": {
+      "before": 100104203,
+      "after": 100104204,
+      "heroGroupId": 10,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMTA0MjA0LTEwMDEwNDIwNQ==": {
+      "before": 100104204,
+      "after": 100104205,
+      "heroGroupId": 10,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMTA0MjA1LTEwMDEwNDIwNg==": {
+      "before": 100104205,
+      "after": 100104206,
+      "heroGroupId": 10,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMTA0NTAxLTEwMDEwNDUwMg==": {
+      "before": 100104501,
+      "after": 100104502,
+      "heroGroupId": 10,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMTA0NTAyLTEwMDEwNDUwMw==": {
+      "before": 100104502,
+      "after": 100104503,
+      "heroGroupId": 10,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMTA0NTAzLTEwMDEwNDUwNA==": {
+      "before": 100104503,
+      "after": 100104504,
+      "heroGroupId": 10,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMTA0NTA0LTEwMDEwNDUwNQ==": {
+      "before": 100104504,
+      "after": 100104505,
+      "heroGroupId": 10,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMTA0NTA1LTEwMDEwNDUwNg==": {
+      "before": 100104505,
+      "after": 100104506,
+      "heroGroupId": 10,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMjcyOTAxLTEwMDI3MjkwMg==": {
+      "before": 100272901,
+      "after": 100272902,
+      "heroGroupId": 27,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMjcyOTAyLTEwMDI3MjkwMw==": {
+      "before": 100272902,
+      "after": 100272903,
+      "heroGroupId": 27,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMjcyOTAzLTEwMDI3MjkwNA==": {
+      "before": 100272903,
+      "after": 100272904,
+      "heroGroupId": 27,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMjcyOTA0LTEwMDI3MjkwNQ==": {
+      "before": 100272904,
+      "after": 100272905,
+      "heroGroupId": 27,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMjcyOTA1LTEwMDI3MjkwNg==": {
+      "before": 100272905,
+      "after": 100272906,
+      "heroGroupId": 27,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMjczMDAxLTEwMDI3MzAwMg==": {
+      "before": 100273001,
+      "after": 100273002,
+      "heroGroupId": 27,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMjczMDAyLTEwMDI3MzAwMw==": {
+      "before": 100273002,
+      "after": 100273003,
+      "heroGroupId": 27,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMjczMDAzLTEwMDI3MzAwNA==": {
+      "before": 100273003,
+      "after": 100273004,
+      "heroGroupId": 27,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMjczMDA0LTEwMDI3MzAwNQ==": {
+      "before": 100273004,
+      "after": 100273005,
+      "heroGroupId": 27,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMjczMDA1LTEwMDI3MzAwNg==": {
+      "before": 100273005,
+      "after": 100273006,
+      "heroGroupId": 27,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMjczMjAxLTEwMDI3MzIwMg==": {
+      "before": 100273201,
+      "after": 100273202,
+      "heroGroupId": 27,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMjczMjAyLTEwMDI3MzIwMw==": {
+      "before": 100273202,
+      "after": 100273203,
+      "heroGroupId": 27,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMjczMjAzLTEwMDI3MzIwNA==": {
+      "before": 100273203,
+      "after": 100273204,
+      "heroGroupId": 27,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMjczMjA0LTEwMDI3MzIwNQ==": {
+      "before": 100273204,
+      "after": 100273205,
+      "heroGroupId": 27,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMjczMjA1LTEwMDI3MzIwNg==": {
+      "before": 100273205,
+      "after": 100273206,
+      "heroGroupId": 27,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMjczNTAxLTEwMDI3MzUwMg==": {
+      "before": 100273501,
+      "after": 100273502,
+      "heroGroupId": 27,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMjczNTAyLTEwMDI3MzUwMw==": {
+      "before": 100273502,
+      "after": 100273503,
+      "heroGroupId": 27,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMjczNTAzLTEwMDI3MzUwNA==": {
+      "before": 100273503,
+      "after": 100273504,
+      "heroGroupId": 27,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMjczNTA0LTEwMDI3MzUwNQ==": {
+      "before": 100273504,
+      "after": 100273505,
+      "heroGroupId": 27,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMjczNTA1LTEwMDI3MzUwNg==": {
+      "before": 100273505,
+      "after": 100273506,
+      "heroGroupId": 27,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMjcyODAxLTEwMDI3MjgwMg==": {
+      "before": 100272801,
+      "after": 100272802,
+      "heroGroupId": 27,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMjcyODAyLTEwMDI3MjgwMw==": {
+      "before": 100272802,
+      "after": 100272803,
+      "heroGroupId": 27,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMjcyODAzLTEwMDI3MjgwNA==": {
+      "before": 100272803,
+      "after": 100272804,
+      "heroGroupId": 27,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMjcyODA0LTEwMDI3MjgwNQ==": {
+      "before": 100272804,
+      "after": 100272805,
+      "heroGroupId": 27,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMjcyODA1LTEwMDI3MjgwNg==": {
+      "before": 100272805,
+      "after": 100272806,
+      "heroGroupId": 27,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMzExOTAxLTEwMDMxMTkwMg==": {
+      "before": 100311901,
+      "after": 100311902,
+      "heroGroupId": 31,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMzExOTAyLTEwMDMxMTkwMw==": {
+      "before": 100311902,
+      "after": 100311903,
+      "heroGroupId": 31,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMzExOTAzLTEwMDMxMTkwNA==": {
+      "before": 100311903,
+      "after": 100311904,
+      "heroGroupId": 31,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMzExOTA0LTEwMDMxMTkwNQ==": {
+      "before": 100311904,
+      "after": 100311905,
+      "heroGroupId": 31,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMzExOTA1LTEwMDMxMTkwNg==": {
+      "before": 100311905,
+      "after": 100311906,
+      "heroGroupId": 31,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMzEyNzAxLTEwMDMxMjcwMg==": {
+      "before": 100312701,
+      "after": 100312702,
+      "heroGroupId": 31,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMzEyNzAyLTEwMDMxMjcwMw==": {
+      "before": 100312702,
+      "after": 100312703,
+      "heroGroupId": 31,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMzEyNzAzLTEwMDMxMjcwNA==": {
+      "before": 100312703,
+      "after": 100312704,
+      "heroGroupId": 31,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMzEyNzA0LTEwMDMxMjcwNQ==": {
+      "before": 100312704,
+      "after": 100312705,
+      "heroGroupId": 31,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMzEyNzA1LTEwMDMxMjcwNg==": {
+      "before": 100312705,
+      "after": 100312706,
+      "heroGroupId": 31,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMzEzMTAxLTEwMDMxMzEwMg==": {
+      "before": 100313101,
+      "after": 100313102,
+      "heroGroupId": 31,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMzEzMTAyLTEwMDMxMzEwMw==": {
+      "before": 100313102,
+      "after": 100313103,
+      "heroGroupId": 31,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMzEzMTAzLTEwMDMxMzEwNA==": {
+      "before": 100313103,
+      "after": 100313104,
+      "heroGroupId": 31,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMzEzMTA0LTEwMDMxMzEwNQ==": {
+      "before": 100313104,
+      "after": 100313105,
+      "heroGroupId": 31,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMzEzMTA1LTEwMDMxMzEwNg==": {
+      "before": 100313105,
+      "after": 100313106,
+      "heroGroupId": 31,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMzEzNTAxLTEwMDMxMzUwMg==": {
+      "before": 100313501,
+      "after": 100313502,
+      "heroGroupId": 31,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMzEzNTAyLTEwMDMxMzUwMw==": {
+      "before": 100313502,
+      "after": 100313503,
+      "heroGroupId": 31,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMzEzNTAzLTEwMDMxMzUwNA==": {
+      "before": 100313503,
+      "after": 100313504,
+      "heroGroupId": 31,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMzEzNTA0LTEwMDMxMzUwNQ==": {
+      "before": 100313504,
+      "after": 100313505,
+      "heroGroupId": 31,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMzEzNTA1LTEwMDMxMzUwNg==": {
+      "before": 100313505,
+      "after": 100313506,
+      "heroGroupId": 31,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    },
+    "MTAwMzEzOTAxLTEwMDMxMzkwMg==": {
+      "before": 100313901,
+      "after": 100313902,
+      "heroGroupId": 31,
+      "coinCost": 50000,
+      "requiredHeroLevel": 10
+    },
+    "MTAwMzEzOTAyLTEwMDMxMzkwMw==": {
+      "before": 100313902,
+      "after": 100313903,
+      "heroGroupId": 31,
+      "coinCost": 130000,
+      "requiredHeroLevel": 20
+    },
+    "MTAwMzEzOTAzLTEwMDMxMzkwNA==": {
+      "before": 100313903,
+      "after": 100313904,
+      "heroGroupId": 31,
+      "coinCost": 209000,
+      "requiredHeroLevel": 30
+    },
+    "MTAwMzEzOTA0LTEwMDMxMzkwNQ==": {
+      "before": 100313904,
+      "after": 100313905,
+      "heroGroupId": 31,
+      "coinCost": 288000,
+      "requiredHeroLevel": 40
+    },
+    "MTAwMzEzOTA1LTEwMDMxMzkwNg==": {
+      "before": 100313905,
+      "after": 100313906,
+      "heroGroupId": 31,
+      "coinCost": 368000,
+      "requiredHeroLevel": 50
+    }
+  }
+}

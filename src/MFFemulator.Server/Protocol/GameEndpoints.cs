@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Teams;
+using MFFemulator.Game.Characters;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
 
@@ -39,7 +40,7 @@ public static class GameEndpoints
 
     private static async Task<IResult> DispatchAsync(
         HttpRequest request, AccountAdministration accounts, StartupResponses responses,
-        MffPacketCodec codec, AccountResponses accountResponses, StoryService stories, TeamService teams, TimeProvider clock,
+        MffPacketCodec codec, AccountResponses accountResponses, StoryService stories, TeamService teams, SkillService skills, TimeProvider clock,
         ILoggerFactory loggers, CancellationToken cancellationToken)
     {
         try
@@ -58,6 +59,12 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "EnhanceSkill" when session is not null:
+                    var skill = await skills.EnhanceAsync(session.Binding, decoded.GetParameters(), cancellationToken);
+                    if (skill is not null)
+                        return Results.Bytes(codec.WriteResponse(skill.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "ChangeDeck" when session is not null:
                     var deck = await teams.ChangeDeckAsync(session.Binding, decoded.GetParameters(), cancellationToken);
                     if (deck is not null)

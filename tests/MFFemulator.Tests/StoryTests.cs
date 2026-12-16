@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Teams;
+using MFFemulator.Game.Characters;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
@@ -47,6 +48,104 @@ public sealed class StoryTests : IAsyncLifetime
         ["stageID"] = "490101", ["heroes"] = "MywxLDc=", ["cKey"] = key
     };
     private TeamService Teams() => new(accounts, TeamContent.Load(ContentPath("team-response.json")));
+    private SkillService Skills() => new(accounts, SkillContent.Load(ContentPath("skill-content.json")));
+    private static Dictionary<string, string> Upgrade(int before, int after) => new()
+    {
+        ["heroID"] = "1061000126", ["heroGroupID"] = "1",
+        ["skillIDs"] = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes($"{before}-{after}")),
+        ["cKey"] = Guid.NewGuid().ToString("N"), ["uID"] = "99999999"
+    };
+
+    [Fact]
+    public async Task FirstChapterRewardsFundSkillsAndRetriesDoNotRollbackLaterGrowth()
+    {
+        foreach (var stage in new[] { 490101, 490102, 490103 })
+        {
+            var start = Start($"chapter-{stage}"); start["stageID"] = stage.ToString();
+            var began = await Call("StartStory", start);
+            var finish = Finish(began); finish["stageID"] = stage.ToString();
+            await Call("FinishStory", finish);
+            await Call("FinishStory", finish);
+        }
+        var completed = await Stored();
+        Assert.Equal(175000, Balance(completed, "gcoin"));
+        Assert.Equal(328, Balance(completed, "ge"));
+        var progress = JsonNode.Parse(completed.Progress.Single(x => x.Name == "stagePlayInfo").ValueJson)!;
+        Assert.Equal(new[] { 490101, 490102, 490103 }, progress["stageClearInfo"]!.AsArray().Select(x => (int)x!["id"]!));
+        Assert.All(progress["stageClearInfo"]!.AsArray(), x => Assert.Equal(1, (int)x!["cc"]!));
+        var skills = Skills();
+        var request = Upgrade(100013501, 100013502);
+        var first = Assert.IsType<JsonObject>(await skills.EnhanceAsync(session, request));
+        Assert.Equal(125000, (long)first["desc"]!["coin"]!);
+        Assert.Equal(125000, (long)first["desc"]!["ugi"]!["gcoin"]!);
+        Assert.Contains(first["desc"]!["skill"]!.AsArray(), x => (int)x! == 100013502);
+        var repeated = await Task.WhenAll(Enumerable.Range(0, 4)
+            .Select(_ => skills.EnhanceAsync(session, Upgrade(100013501, 100013502))));
+        Assert.All(repeated, x => Assert.True(JsonNode.DeepEquals(first, x)));
+        await skills.EnhanceAsync(session, Upgrade(100013901, 100013902));
+        Assert.True(JsonNode.DeepEquals(first, await skills.EnhanceAsync(session, request)));
+        using var reopened = Administration();
+        var saved = Assert.IsType<Account>(await reopened.LoadGameAccountAsync(session));
+        Assert.Equal(75000, Balance(saved, "gcoin"));
+        Assert.Equal(328, Balance(saved, "ge"));
+        Assert.Equal(completed.Items.Select(x => (x.InstanceId, x.Quantity)).Order(),
+            saved.Items.Select(x => (x.InstanceId, x.Quantity)).Order());
+        var details = JsonNode.Parse(saved.Characters.Single(x => x.CharacterId == 1061000126).DetailsJson)!;
+        Assert.Equal(100013502, (int)details["skill"]![0]!);
+        Assert.Equal(100013902, (int)details["skill"]![1]!);
+        Assert.Equal(100014401, (int)details["skill"]![2]!);
+    }
+
+    [Fact]
+    public async Task SkillTransactionRollsBackAndResetRemovesOnlyItsGrowthAndReceipts()
+    {
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            account.Balances.Single(x => x.Resource == "gcoin").Amount = 200000;
+            return new JsonObject();
+        });
+        var before = await Stored();
+        failure.FailNext = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Skills().EnhanceAsync(session, Upgrade(100013501, 100013502)));
+        var rolledBack = await Stored();
+        Assert.Equal(200000, Balance(rolledBack, "gcoin"));
+        Assert.Equal(before.Characters.Single(x => x.CharacterId == 1061000126).DetailsJson,
+            rolledBack.Characters.Single(x => x.CharacterId == 1061000126).DetailsJson);
+        Assert.DoesNotContain(rolledBack.Progress, x => x.Name == "skillReceipts");
+        var b = await accounts.CreateAsync("Growth B");
+        await accounts.SelectAsync(b);
+        var bSession = await accounts.OpenSelectedSessionAsync();
+        Assert.NotNull(await Skills().EnhanceAsync(session, Upgrade(100013501, 100013502)));
+        Assert.Equal(150000, Balance(await Stored(), "gcoin"));
+        Assert.Equal(0, Balance(await Stored(bSession), "gcoin"));
+        Assert.DoesNotContain((await Stored(bSession)).Progress, x => x.Name == "skillReceipts");
+        await accounts.ResetAsync(id);
+        Assert.Null(await Skills().EnhanceAsync(session, Upgrade(100013501, 100013502)));
+        await accounts.SelectAsync(id);
+        var fresh = await accounts.OpenSelectedSessionAsync();
+        var reset = await Stored(fresh);
+        Assert.Equal(0, Balance(reset, "gcoin"));
+        Assert.DoesNotContain(reset.Progress, x => x.Name == "skillReceipts");
+        Assert.Equal(100013501, (int)JsonNode.Parse(reset.Characters.Single(x => x.CharacterId == 1061000126).DetailsJson)!["skill"]![0]!);
+        Assert.NotNull(await accounts.ResolveSessionAsync(bSession.Token));
+    }
+
+    [Fact]
+    public async Task OrdinarySkillSequentialCostsFollowCurrentTableAndOldReceiptDoesNotRevertLevelThree()
+    {
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            account.Balances.Single(x => x.Resource == "gcoin").Amount = 500000;
+            return new JsonObject();
+        });
+        var first = await Skills().EnhanceAsync(session, Upgrade(100013501, 100013502));
+        var next = Assert.IsType<JsonObject>(await Skills().EnhanceAsync(session, Upgrade(100013502, 100013503)));
+        Assert.Equal(320000, (long)next["desc"]!["coin"]!);
+        Assert.True(JsonNode.DeepEquals(first, await Skills().EnhanceAsync(session, Upgrade(100013501, 100013502))));
+        var saved = await Stored();
+        Assert.Equal(320000, Balance(saved, "gcoin"));
+        Assert.Equal(100013503, (int)JsonNode.Parse(saved.Characters.Single(x => x.CharacterId == 1061000126).DetailsJson)!["skill"]![0]!);
+    }
     private static Dictionary<string, string> Deck(string key, int deck = 2, string indexes = "0,1,0,0,0") => new()
     {
         ["heroID"] = "1091000326,1061000126,1041000726,1041000726,1091000326,0,0,0,0,0,0,0,0,0,0",

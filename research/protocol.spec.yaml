@@ -319,3 +319,25 @@ story_clear_persistence:
   legacy_unknown_rank: zero_until_new_known_rank
   persistence: FinishStory_same_transaction_and_GetStoryInfo_repair
   client_fix_acceptance: passed_user_relogin_and_server_restart
+
+first_chapter_growth:
+  evidence: E23
+  ordinary_story_stages: [490101, 490102, 490103]
+  next_visible_stage_after_chapter: 490201
+  energy_per_start: 4
+  first_clear_gold: [25000, 65000, 85000]
+  prerequisite_client_flow: [GetStoryInfo, SyncData, ChangeDeck, StartStory, FinishStory]
+  growth_operation: EnhanceSkill
+  request_fields: [heroID, heroGroupID, skillIDs]
+  skillIDs_encoding: Base64_ASCII_before_skill_id_hyphen_after_skill_id
+  response_fields: [skill, coin, ugi]
+  response_format: packet_key_AES_plain_JSON
+  source_catalog: current_HERO_SKILL_via_reused_legacy_extractor
+  current_complete_transition_count: 130498
+  runtime_transition_count: 150
+  runtime_scope: starter_hero_skill_groups_ordinary_no_material_transitions
+  advanced_material_transitions_deferred: 120
+  known_costs: {iron_man_1_to_2: 50000, iron_man_2_to_3: 130000}
+  receipt_identity: account_generation_hero_id_transition_independent_of_cKey
+  transaction: hero_DetailsJson_balance_and_receipt_atomic_with_reset_gate
+  client_acceptance: pending_first_chapter_and_skill_growth
