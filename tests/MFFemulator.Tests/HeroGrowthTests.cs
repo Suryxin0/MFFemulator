@@ -356,6 +356,32 @@ public sealed class HeroGrowthTests : IAsyncLifetime
         Assert.Equal(Json(ranked), Json(await growth.HandleAsync(session, "EvolveHeroMulti", Rank())));
     }
 
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RankUpdatesRepresentativeOnlyWhenItReferencesTheReplacedHero(bool representative)
+    {
+        await Seed(); await growth.HandleAsync(session, "UseItem", Summon());
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            var fragment = account.Progress.Single(x => x.Name == "accountInfo");
+            var profile = JsonNode.Parse(fragment.ValueJson)!.AsObject();
+            profile["repHeroId"] = representative ? 1001301L : 1091000326L;
+            profile["heroID"] = new JsonArray(1001301L, 1001301L, 0L);
+            fragment.ValueJson = profile.ToJsonString(); return new JsonObject();
+        });
+        var result = Assert.IsType<HeroGrowthResult>(await growth.HandleAsync(session, "EvolveHeroMulti", Rank()));
+        Assert.Equal(representative ? 1001302L : (long?)null, result.RepresentativeHero);
+        var projected = new MFFemulator.Server.Protocol.HeroGrowthResponses(PathFor("hero-growth-shapes.json")).Project(result);
+        Assert.Equal(representative ? 1001302L : (long?)null, (long?)projected["desc"]!["repHeroId"]);
+        using var reopened = Administration();
+        var state = (await reopened.LoadGameAccountAsync(session))!;
+        var info = JsonNode.Parse(state.Progress.Single(x => x.Name == "accountInfo").ValueJson)!;
+        Assert.Equal(representative ? 1001302L : 1091000326L, (long)info["repHeroId"]!);
+        Assert.Equal(new long[] { 1001302, 1001302, 0 }, info["heroID"]!.AsArray().Select(x => (long)x!));
+    }
+
     public Task DisposeAsync()
     {
         accounts.Dispose(); Directory.Delete(directory, true); return Task.CompletedTask;

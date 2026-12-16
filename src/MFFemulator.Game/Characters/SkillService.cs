@@ -42,14 +42,13 @@ public sealed class SkillService(IGameAccountStore accounts, SkillContent conten
         skills[index.Value] = upgrade.After;
         hero.DetailsJson = details.ToJsonString();
         var coin = account.Balances.Single(x => x.Resource == "gcoin");
-        coin.Amount -= upgrade.CoinCost;
+        CurrencyChanges.Spend(account, "gcoin", upgrade.CoinCost);
         var response = content.Response.DeepClone().AsObject();
         response["now"] = now;
         var desc = response["desc"]!.AsObject();
         desc["skill"] = skills.DeepClone();
         desc["coin"] = coin.Amount;
-        var ugi = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
-        foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
+        var ugi = CurrencyChanges.Project(account);
         desc["ugi"] = ugi;
         receipts[key] = response.DeepClone();
         if (receiptFragment is null)

@@ -71,7 +71,7 @@ public sealed class GameMasterService(IGameMasterStore store, ItemIndexContent i
                 ?? throw new ArgumentException("该账号没有此资源字段。", nameof(resource));
             var updated = checked(balance.Amount + delta);
             if (updated < 0) throw new ArgumentException("调整后余额不能小于 0。", nameof(delta));
-            balance.Amount = updated;
+            CurrencyChanges.Add(account, resource, delta);
             var details = JsonSerializer.Serialize(new { resource, delta, amount = updated });
             return new GameMasterMutation<long>(updated, details);
         }, cancellationToken);

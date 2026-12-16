@@ -147,7 +147,7 @@ public sealed class EquipmentService(IHeroGrowthAccountStore accounts, Equipment
             upgraded = ep >= point.Maximum;
         }
         var changes = selected.Select(x => InventoryChanges.Consume(account, x.Item, x.Quantity)).ToArray();
-        Coin(account).Amount -= edge.Coin;
+        CurrencyChanges.Spend(account, "gcoin", edge.Coin);
         if (upgraded)
         {
             equipment["id"] = edge.Target;
@@ -191,7 +191,7 @@ public sealed class EquipmentService(IHeroGrowthAccountStore accounts, Equipment
             selected = row.Type;
             value = draw(row.Minimum, row.Maximum + 1);
             attempts.Add(selected);
-            Coin(account).Amount -= definition.OptionChangePrice;
+            CurrencyChanges.Spend(account, "gcoin", definition.OptionChangePrice);
             if (target != 0 && target == selected) break;
         }
         if (attempts.Count == 0) return null;
@@ -213,8 +213,7 @@ public sealed class EquipmentService(IHeroGrowthAccountStore accounts, Equipment
     private static EquipmentResult Result(Account account, JsonObject equipment, string operation, long now,
         IReadOnlyList<InventoryAmount> items)
     {
-        var ugi = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
-        foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
+        var ugi = CurrencyChanges.Project(account);
         var aro = account.Progress.SingleOrDefault(x => x.Name == "aro");
         return new EquipmentResult(operation, now, equipment.DeepClone().AsObject(), items, ugi,
             aro is null ? new JsonObject() : JsonNode.Parse(aro.ValueJson)!.AsObject());

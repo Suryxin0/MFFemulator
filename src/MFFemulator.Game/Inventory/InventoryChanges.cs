@@ -11,6 +11,9 @@ public static class InventoryChanges
 {
     public static IReadOnlyList<AccountItem> Add(Account account, int itemId, int itemType, int maxStack, int quantity)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxStack);
+        ArgumentOutOfRangeException.ThrowIfNegative(quantity);
+        if (quantity == 0) return [];
         // ITEM's 999 is the client's unlimited sentinel, not a per-stack
         // capacity. Reuse an existing ISN even when its quantity exceeds 999;
         // leave pre-existing split stacks and their receipt identities intact.
@@ -43,11 +46,17 @@ public static class InventoryChanges
 
     public static InventoryAmount Consume(Account account, AccountItem item, long quantity)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        if (item.AccountId != account.Id || !account.Items.Contains(item))
+            throw new InvalidOperationException("Inventory mutation target is not owned by this account.");
+        if (quantity > item.Quantity)
+            throw new InvalidOperationException("Inventory mutation exceeds the selected stack.");
+        // Validate fields before touching either the serial watermark or item.
+        var lockYN = (int?)JsonNode.Parse(item.DetailsJson)!["lockYN"] ?? 0;
         SerialState(account); // Remember removed serials before dropping an exhausted stack.
         item.Quantity -= quantity;
         if (item.Quantity == 0) account.Items.Remove(item);
-        return new InventoryAmount(item.InstanceId, item.Quantity,
-            (int?)JsonNode.Parse(item.DetailsJson)!["lockYN"] ?? 0);
+        return new InventoryAmount(item.InstanceId, item.Quantity, lockYN);
     }
 
     private static (AccountProgress Fragment, long Last) SerialState(Account account)

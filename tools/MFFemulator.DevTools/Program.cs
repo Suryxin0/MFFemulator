@@ -1,0 +1,25 @@
+using System.Text.Json;
+using MFFemulator.DevTools;
+
+if (args.Length < 2)
+{
+    Console.Error.WriteLine("Usage: DevTools create <new-directory> <content-directory> | inspect <directory> | restore <directory>");
+    return 2;
+}
+try
+{
+    object result = args[0] switch
+    {
+        "create" when args.Length == 3 => await DevelopmentScenarios.CreateAsync(args[1], args[2]),
+        "inspect" when args.Length == 2 => await DevelopmentScenarios.InspectAsync(args[1]),
+        "restore" when args.Length == 2 => await DevelopmentScenarios.RestoreAsync(args[1]),
+        _ => throw new ArgumentException("Unknown development-tool command.")
+    };
+    Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerOptions.Web) { WriteIndented = true }));
+    return 0;
+}
+catch (Exception error)
+{
+    Console.Error.WriteLine(error.Message);
+    return 1;
+}

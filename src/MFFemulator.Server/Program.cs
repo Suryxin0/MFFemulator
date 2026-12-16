@@ -16,6 +16,12 @@ builder.WebHost.UseUrls(builder.Configuration["Urls"] ?? "http://127.0.0.1:5080"
 var dataDirectory = Path.GetFullPath(
     builder.Configuration["MFF:DataDirectory"] ?? "runtime", builder.Environment.ContentRootPath);
 Directory.CreateDirectory(dataDirectory);
+// Isolated development directories are owned by DevTools. Holding a shared
+// lease prevents that tool from restoring a snapshot under a running server.
+// Ordinary player directories have no marker and keep the existing behavior.
+using var developmentLease = File.Exists(Path.Combine(dataDirectory, "development-scenarios.json"))
+    ? new FileStream(Path.Combine(dataDirectory, ".development-tool.lock"), FileMode.OpenOrCreate,
+        FileAccess.Read, FileShare.Read) : null;
 var templatePath = Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "starter-template.json");
 var template = StarterTemplateLoader.Load(templatePath);
 builder.Services.AddSingleton(template);

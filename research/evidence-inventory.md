@@ -265,3 +265,11 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 当前OpenHeroPotential/UpgradeHeroPotential/PHUseHeroMap/UpgradeHeroTier发送与回调有界证据在.local/higher-growth-20261216/current-tier-wire.txt及ready-and-level.txt；旧机制来自hero_potential_transaction、hero_potential_enhance_transaction、hero_tier_transaction、hero_level_transaction，不引入旧白名单/单堆拒绝/固定目录计数。
 - 新后端支持三段潜力开发/强化、PHUseHeroMap及普通T2/T3晋升。开发消耗已存psp，不产生探索点或写关卡。当前T4折扣、探索点真实产出、材料型高级技能、潜力券、原生角色低等级养成等缺口明确见docs/phase19-higher-growth.md。
 - 全量119.NET/26Python通过，新增20.NET含三潜力/等级、完整T2→潜力→T3加密HTTP、宿主重建、旧回执Down/Up、失败回滚/并发/隔离/重置备份。原客户端实机pending；无真实库、服务、设备或网络设置修改。
+
+
+## E32 Phase22开发测试隔离与正确性核查
+- 用户采纳GPT6.2审查建议，本批范围仅测试工具/正确性/内部契约/兼容迁移。新增DevTools可创建三段潜力人工起点、快照核验/恢复；生产服务不注册测试操作，不改真实库，客户端实机尚未验收。
+- 现12.4.1 WWWUtil.AddDefaultPacketParameter(0x1758854)用UnityEngine.Time.realtimeSinceStartup构造cKey；Retry(0x1759568)继续使用WWWData调用GetRoutine(0x1759264)，未重新追加cKey。证据.local/review-improvements-20261216/request-identity.txt、request-retry.txt。
+- 当前SynastryIntensionPopup.OnClickIntension(0x1628a3c)、PanelHeroPotentialEnhance.OnClickEnhance(0x158f48c)先读MyData.Coin与费用比较，不足时SYS_NOTENOUGH_GOLD原版提示，不走后续升级提交。本批据此不新增服务端余额拒绝；人工构造的不足余额测试与正常客户端范围区分。
+- 基础HeroGrowthService.Rank此前只改队伍未改repHeroId；已与高级Tier共用最小引用维护，并验证代表/非代表、重登投影及原有失败回滚。
+- 旧迁移处理列表曾改变，本批新增NormalizeLegacyGrowthReceipts归一已应用旧Up后留下的记录；冲突/未知项不覆盖。隔离旧库、写失败回滚和备份恢复通过。

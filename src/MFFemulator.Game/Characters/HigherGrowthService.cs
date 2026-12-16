@@ -89,7 +89,7 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
         var coin = checked(current.CoinPerPercent * (points * 100 / current.SuccessPoints));
         var success = points == current.SuccessPoints || draw(0, current.SuccessPoints) < points;
         var items = selected.Select(x => InventoryChanges.Consume(account, x.Item, x.Quantity)).ToArray();
-        account.Balances.Single(x => x.Resource == "gcoin").Amount -= coin;
+        CurrencyChanges.Spend(account, "gcoin", coin);
         value["rpup"] = success ? 0 : (int)(points / 2);
         if (success)
         {
@@ -168,24 +168,15 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
             if (remaining != 0) return null;
         }
         var changes = selected.Select(x => InventoryChanges.Consume(account, x.Item, x.Quantity)).ToArray();
-        account.Balances.Single(x => x.Resource == "gcoin").Amount -= rule.Coin;
+        CurrencyChanges.Spend(account, "gcoin", rule.Coin);
         var skills = value["skill"]!.AsArray();
         // Skills change base with tier/uniform, while learned levels survive.
         value["skill"] = new JsonArray(skills.Select((x, i) => (JsonNode)JsonValue.Create(
             target.Skills[i] - target.Skills[i] % 100 + (int)x! % 100)!).ToArray());
-        var oldId = hero.CharacterId;
         var replacement = new AccountCharacter { AccountId = account.Id, CharacterId = target.Id,
             Level = hero.Level, Experience = hero.Experience, DetailsJson = hero.DetailsJson };
         Save(replacement, value);
-        account.Characters.Remove(hero);
-        account.Characters.Add(replacement);
-        var fragment = account.Progress.Single(x => x.Name == "accountInfo");
-        var profile = JsonNode.Parse(fragment.ValueJson)!.AsObject();
-        if (profile["heroID"] is JsonArray deck)
-            for (var i = 0; i < deck.Count; i++) if ((long?)deck[i] == oldId) deck[i] = target.Id;
-        long? representative = null;
-        if ((long?)profile["repHeroId"] == oldId) profile["repHeroId"] = representative = target.Id;
-        fragment.ValueJson = profile.ToJsonString();
+        var representative = HeroIdentityChanges.Replace(account, hero, replacement);
         AddAgentGrowth(account, form.Tier, target.Tier);
         return Result(account, "tier", replacement, changes, now) with { RepresentativeHero = representative };
     }
@@ -239,8 +230,7 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
     private static HigherGrowthResult Result(Account account, string operation, AccountCharacter hero,
         IReadOnlyList<InventoryAmount> items, long now)
     {
-        var ugi = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
-        foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
+        var ugi = CurrencyChanges.Project(account);
         var aro = JsonNode.Parse(account.Progress.Single(x => x.Name == "aro").ValueJson)!.AsObject();
         return new(operation, now, HeroGrowthService.Snapshot(hero), items, ugi, aro);
     }

@@ -60,14 +60,13 @@ public sealed class HeroTypeService(IHeroGrowthAccountStore accounts, HeroTypeCo
                     || item.ItemId != rule.MaterialId || item.ItemType != rule.MaterialType
                     || item.Quantity < rule.Quantity) return null;
                 changed = InventoryChanges.Consume(account, item, rule.Quantity);
-                account.Balances.Single(x => x.Resource == "gcoin").Amount -= rule.Coin;
+                CurrencyChanges.Spend(account, "gcoin", rule.Coin);
                 success = draw(0, 1000000) < rule.Probability;
                 if (success) level++;
             }
             details["attrLv"] = level;
             hero.DetailsJson = details.ToJsonString();
-            var ugi = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
-            foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
+            var ugi = CurrencyChanges.Project(account);
             var aro = account.Progress.SingleOrDefault(x => x.Name == "aro");
             var result = new HeroTypeResult(ticket ? "heroAttributeTicket" : "heroAttribute", now, group, level,
                 success, changed, ugi, aro is null ? new JsonObject() : JsonNode.Parse(aro.ValueJson)!.AsObject());

@@ -26,3 +26,11 @@ Phase13更新：普通召唤/芯片/升阶/精通新增HeroGrowthReceipts独立�
 
 ## Phase18新增养成
 装备与类型强化继续以Characters.DetailsJson为权威，货币/材料走现有Balances/Items；回执复用HeroGrowthReceipts。派遣标签锁仍取stagePlayInfo.stageClearInfo，单英雄潜力取该英雄状态，不存在任务领取即解锁的替代映射。新模块不会写入假的关卡记录，详见phase18-hero-development.md。
+
+
+## Phase22补充
+- CurrencyChanges统一checked余额运算及当前ugi投影，但不拥有“金币不足是否拒绝”等玩法规则；本批保持客户端前置判断。
+- HeroIdentityChanges在基础升星/高阶晋升时同步当前队伍及代表英雄引用，不改历史回执或制服实例身份。
+- NormalizeLegacyGrowthReceipts作为新增迁移处理已应用旧迁移后的遗留JSON；相同记录归一，冲突/未知值保留。原迁移不继续扩改，技能/队伍回执仍为有意保留的技术债。
+- 人工开发起点位于独立、带development-scenarios.json标记的测试库，来源、目录和初始快照哈希明确记录；不得合并回自然游玩存档。服务运行期间持有共享文件锁，工具不能恢复覆盖正在运行的测试库。
+- 当前客户端cKey来源为启动后浮点时间，并非全局唯一ID；原回执键和旧回包暂不改。服务器状态不被迟到回执覆写已有回归，客户端是否消费旧状态回退仍待专门实机。

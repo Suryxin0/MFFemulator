@@ -43,8 +43,11 @@ jobs:
           python -m unittest discover -s tests -p 'test_*.py' -v
           python -m unittest discover -s tests/capture -p 'test_*.py' -v
           ./tests/Test-StoryAcceptance.ps1
+          ./tests/Test-DevelopmentScenario.ps1
       - name: Verify Windows PowerShell 5.1 compatibility
         if: runner.os == 'Windows'
         run: |
           powershell.exe -NoProfile -NonInteractive -File ./tests/Test-StoryAcceptance.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows PowerShell 5.1 regression failed.' }
+          powershell.exe -NoProfile -NonInteractive -File ./tests/Test-DevelopmentScenario.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Development tool PowerShell 5.1 regression failed.' }

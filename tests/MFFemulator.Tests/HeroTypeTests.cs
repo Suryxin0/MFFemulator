@@ -146,6 +146,57 @@ public sealed class HeroTypeTests : IAsyncLifetime
         Assert.Equal(untouched, Json(await accounts.LoadGameAccountAsync(other)));
     }
 
+
+    [Fact]
+    public async Task NewClientKeySpendsAgainButLateReplayCannotOverwriteGmBalance()
+    {
+        await Seed(attr: 1);
+        var failing = new HeroTypeService(accounts, content, (_, max) => max - 1);
+        var firstRequest = await Request("12.345");
+        var before = (await Stored())!;
+        var first = Assert.IsType<HeroTypeResult>(await failing.HandleAsync(session, "EnchantHeroAttribute", firstRequest));
+        var nextRequest = await Request("12.678");
+        var next = Assert.IsType<HeroTypeResult>(await failing.HandleAsync(session, "EnchantHeroAttribute", nextRequest));
+        var cost = content.Rules[$"{content.Heroes[Hero(before).CharacterId]}:2"].Coin;
+        Assert.Equal((long)first.Ugi["gcoin"]! - cost, (long)next.Ugi["gcoin"]!);
+        var gm = new MFFemulator.Game.Inventory.GameMasterService(accounts,
+            MFFemulator.Game.Inventory.ItemIndexContent.Load(PathFor("item-index.json.gz")));
+        await gm.AdjustBalanceAsync(session.AccountId, "gcoin", 12345);
+        var updated = Json(await Stored());
+        firstRequest["uID"] = "client-compatible-mirror";
+        Assert.Equal(Json(first), Json(await failing.HandleAsync(session, "EnchantHeroAttribute", firstRequest)));
+        Assert.Equal(updated, Json(await Stored()));
+        // Deliberately document the unresolved UI question: the replay's old
+        // balance is returned, but cannot rewrite the authoritative new one.
+        Assert.NotEqual((long)first.Ugi["gcoin"]!, (await Stored())!.Balances.Single(x => x.Resource == "gcoin").Amount);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task ExistingUnderfundedBehaviorIsMeasuredWithoutAddingARejectedGameRequest(int shortfall)
+    {
+        await Seed(); var p = await Request("boundary");
+        var hero = Hero((await Stored())!);
+        var cost = content.Rules[$"{content.Heroes[hero.CharacterId]}:1"].Coin;
+        await accounts.ExecuteAsync<JsonObject>(session, (a, _) =>
+        { a.Balances.Single(x => x.Resource == "gcoin").Amount = cost - shortfall; return new JsonObject(); });
+        var result = Assert.IsType<HeroTypeResult>(await service.HandleAsync(session, "EnchantHeroAttribute", p));
+        Assert.Equal(-shortfall, (long)result.Ugi["gcoin"]!);
+    }
+
+    [Fact]
+    public async Task ArithmeticOverflowRollsBackEarlierInventoryMutationAndReceipt()
+    {
+        await Seed(); var p = await Request("overflow");
+        await accounts.ExecuteAsync<JsonObject>(session, (a, _) =>
+        { a.Balances.Single(x => x.Resource == "gcoin").Amount = long.MinValue; return new JsonObject(); });
+        var before = Json(await Stored());
+        await Assert.ThrowsAsync<OverflowException>(() => service.HandleAsync(session, "EnchantHeroAttribute", p));
+        Assert.Equal(before, Json(await Stored()));
+        await using var db = factory.CreateDbContext(); Assert.Empty(await db.HeroGrowthReceipts.ToListAsync());
+    }
+
     public Task DisposeAsync() { accounts.Dispose(); SqliteConnection.ClearAllPools(); Directory.Delete(directory, true); return Task.CompletedTask; }
     private sealed class Factory(DbContextOptions<GameDbContext> options) : IDbContextFactory<GameDbContext>
     { public GameDbContext CreateDbContext() => new(options); }

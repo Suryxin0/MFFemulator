@@ -17,6 +17,7 @@ public sealed class HeroGrowthResponses(string path)
         var desc = shapes[name]!.DeepClone().AsObject();
         desc["ugi"] = result.Ugi.DeepClone();
         desc["aro"] = result.Aro.DeepClone();
+        if (result.RepresentativeHero is { } representative) desc["repHeroId"] = representative;
         if (result.Operation == "summon")
         {
             foreach (var field in result.Hero) desc[field.Key] = field.Value?.DeepClone();

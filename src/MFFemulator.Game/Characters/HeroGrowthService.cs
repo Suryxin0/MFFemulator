@@ -9,7 +9,7 @@ namespace MFFemulator.Game.Characters;
 
 public sealed record HeroGrowthResult(string Operation, long Now, JsonObject Hero,
     IReadOnlyList<InventoryAmount> Items, JsonObject Ugi, JsonObject Aro,
-    long MapIsn = 0, long MapQuantity = 0, long MaterialIsn = 0, long MaterialQuantity = 0);
+    long MapIsn = 0, long MapQuantity = 0, long MaterialIsn = 0, long MaterialQuantity = 0, long? RepresentativeHero = null);
 
 // Migrated from the old summon, rank/mastery and EXP-chip planners. The
 // account store owns the transaction; wire fields are projected by Server.
@@ -118,15 +118,8 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         value["mLv"] = target.MaximumLevel;
         value["skill"] = new JsonArray(target.SkillIds.Select(x => (JsonNode)JsonValue.Create(learned.GetValueOrDefault(x / 100, x))!).ToArray());
         var replacement = Character(account.Id, value);
-        account.Characters.Remove(hero);
-        account.Characters.Add(replacement);
-        var profileFragment = account.Progress.Single(x => x.Name == "accountInfo");
-        var profile = JsonNode.Parse(profileFragment.ValueJson)!.AsObject();
-        if (profile["heroID"] is JsonArray deck)
-            for (var index = 0; index < deck.Count; index++)
-                if ((long?)deck[index] == hero.CharacterId) deck[index] = target.HeroId;
-        profileFragment.ValueJson = profile.ToJsonString();
-        account.Balances.Single(x => x.Resource == "gcoin").Amount -= steps.Sum(x => x.CoinCost);
+        var representative = HeroIdentityChanges.Replace(account, hero, replacement);
+        CurrencyChanges.Spend(account, "gcoin", steps.Sum(x => x.CoinCost));
         var agent = Agent(account);
         var delta = content.AgentGrowth[$"{target.Tier}:{target.Grade}"] - content.AgentGrowth[$"{current.Tier}:{current.Grade}"];
         var exp = (long)agent["agge"]! + delta;
@@ -137,7 +130,7 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         agent["aggl"] = level;
         agent["aglv"] = level + (int)agent["agel"]!;
         account.Progress.Single(x => x.Name == "aro").ValueJson = agent.ToJsonString();
-        return Result(account, "rank", replacement, changes, now);
+        return Result(account, "rank", replacement, changes, now) with { RepresentativeHero = representative };
     }
 
     private HeroGrowthResult? Mastery(Account account, AccountCharacter hero, IReadOnlyDictionary<string, string> p, long now)
@@ -167,7 +160,7 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         changes.Add(consumed);
         value["aLv"] = target;
         hero.DetailsJson = Details(value);
-        account.Balances.Single(x => x.Resource == "gcoin").Amount -= steps.Sum(x => x.CoinCost);
+        CurrencyChanges.Spend(account, "gcoin", steps.Sum(x => x.CoinCost));
         return Result(account, "mastery", hero, changes, now) with
         { MapIsn = mapIsn, MapQuantity = mapItem?.Quantity ?? 0, MaterialIsn = materialIsn, MaterialQuantity = consumed.Quantity };
     }
@@ -177,8 +170,7 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
 
     private HeroGrowthResult Result(Account account, string operation, AccountCharacter hero, IReadOnlyList<InventoryAmount> changes, long now)
     {
-        var ugi = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
-        foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
+        var ugi = CurrencyChanges.Project(account);
         return new HeroGrowthResult(operation, now, Snapshot(hero), changes, ugi, Agent(account));
     }
 

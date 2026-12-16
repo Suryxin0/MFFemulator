@@ -1,0 +1,68 @@
+# 隔离养成验收工具
+
+此工具为原客户端准备可重复的**人工测试起点**，不代表自然游玩已经取得关卡进度、探索点或材料，也不代表潜力开发券等未实现功能已完成。正常游玩数据库、自然成长验收与此工具严格分开。
+
+## 三个场景
+
+| 管理页备注 | 英雄 | 起点 | 可以验收 |
+|---|---|---|---|
+| `[DEV ONLY] first-potential` | 美国队长 | T2、60级、装备20、pg0、搜索完成 | 开发首潜力、强化、60→70材料升级、T3晋升、类型强化 |
+| `[DEV ONLY] second-potential` | 美国队长 | T3、70级、装备25、pg6、搜索完成 | 开发二潜力、强化、70→80材料升级、装备25→30 |
+| `[DEV ONLY] third-potential` | 美国队长 | T4、80级、装备30、pg12、搜索完成 | 开发第三潜力、强化、80→90对应材料升级 |
+
+账号有足够金币及相关材料。有限堆叠材料只准备两堆；999无上限材料准备100万。五个养成标签所需关卡记录是**工具人工填入**，账号含`developmentScenario.synthetic=true`标记；不是伪装成正常通关、也不会写入你的真实号。没有伪造战斗回执、任务奖励或探索点产出逻辑。
+
+这个目录只用于养成独立验收，不用于证明自然通关、材料产出、潜力券、未接入的ISO8/神器或T4最终晋升等功能。
+
+## 创建、查看、启动
+
+Windows PowerShell 5.1 与 PowerShell 7 均可。先还原和构建；已构建可在脚本后加`-SkipBuild`。
+
+```powershell
+cd F:\Codex\MFFemulator
+. ./tools/Use-ProjectCache.ps1
+dotnet restore MFFemulator.slnx
+./tools/Manage-DevelopmentScenario.ps1 -Action Create -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test
+./tools/Manage-DevelopmentScenario.ps1 -Action Inspect -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test -SkipBuild
+./tools/Manage-DevelopmentScenario.ps1 -Action Run -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test -SkipBuild
+```
+
+`Create`只接受新/空目录，拒绝覆盖已有存档。参数不提供原账号库导入路径。
+
+`Run`在前台使用该测试目录监听`127.0.0.1:5080`。若端口已被正式服务占用，它会退出，**不会替你停止已有进程**。工具不操作模拟器、不修改ADB转发/客户端server_info，不改变VPN或代理。使用既有本地接入方式，让原客户端连到测试服务即可；没有准备本地接入时，先按项目既有连接文档操作，不能直接误连官服。
+
+在管理页选择对应`[DEV ONLY]`账号，然后完全退出并重新打开游戏。游戏内昵称仍为`Agent+ID`，**不能仅凭昵称区分数据库**；以启动窗口中的绝对目录和管理页备注为准。不要同时运行正式服务和测试服务占用同一端口。
+
+## 本轮集中验收清单
+
+1. 三个场景分别确认英雄起点、装备和材料数量；不要将人工解锁记作自然通关。
+2. 首潜力账号：开发潜力、材料强化、材料升级至当前上限，重复至70级，再进行T3晋升；查看代表英雄及队伍引用。
+3. 二/三潜力账号：分别开发、强化、使用对应材料升级，确认`mLv`提高不直接替代实际升级。
+4. 普通装备强化/属性变更、英雄类型强化按需同批测试；第三潜力升级材料使用对应材料，不用零经验生体数据代替。
+5. 退出游戏、重新登录，再重启测试服务，确认英雄、材料、金币保持。
+6. 如果看到异常，保留该测试目录及服务日志再反馈；无需重跑已经通过的999基础堆叠验收。
+
+部分客户端提示或概率结果仍需实机核对；自动测试通过不是以上清单已经通过。
+
+## 快照恢复
+
+```powershell
+# 先退出游戏，并用 Ctrl+C 停止该测试服务
+./tools/Manage-DevelopmentScenario.ps1 -Action Restore -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test -SkipBuild
+```
+
+- `Create`保存`initial-snapshot.db`和目录绑定/哈希清单`development-scenarios.json`。
+- `Restore`仅处理带有效清单的原目录；先验证快照哈希，再将当前测试库在线备份到`before-restore-*.db`，然后恢复初始起点。
+- 正在运行的测试服务持有文件锁，恢复会拒绝；恢复不删除历史备份，也不会覆盖普通无标记目录。
+- 初始快照没有准备会话，恢复后的旧客户端会话不能继续使用，应重新登录。
+- 不要复制标记文件到正式目录，不要把人工起点导入自然游玩库。需要保留某次实验时保留整个测试目录，而不是反向合并到正式号。
+
+## 直接CLI与验证
+
+```powershell
+dotnet tools/MFFemulator.DevTools/bin/Release/net10.0/MFFemulator.DevTools.dll inspect F:/Codex/MFFemulator/runtime/development/my-growth-test
+pwsh -NoProfile -File tests/Test-DevelopmentScenario.ps1
+powershell.exe -NoProfile -File tests/Test-DevelopmentScenario.ps1
+```
+
+CLI只包含`create/inspect/restore`，不注册到游戏协议入口。自动测试覆盖三个起点开发潜力、Login投影、会话失效、恢复、外来目录拒绝、快照损坏拒绝、实际测试服务器运行期间锁定；脚本测试仅模拟命令，不操作设备。

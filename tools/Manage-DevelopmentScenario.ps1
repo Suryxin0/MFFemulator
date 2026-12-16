@@ -1,0 +1,44 @@
+param(
+    [ValidateSet('Create', 'Inspect', 'Restore', 'Run')][string]$Action = 'Create',
+    [Parameter(Mandatory = $true)][string]$DataDirectory,
+    [switch]$SkipBuild,
+    [string]$ToolPath
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'Use-ProjectCache.ps1')
+$DataDirectory = [System.IO.Path]::GetFullPath($DataDirectory)
+if (-not $ToolPath) {
+    $ToolPath = Join-Path $root 'tools/MFFemulator.DevTools/bin/Release/net10.0/MFFemulator.DevTools.dll'
+}
+if (-not $SkipBuild) {
+    & dotnet build (Join-Path $root 'MFFemulator.slnx') -c Release --no-restore
+    if ($LASTEXITCODE -ne 0) { throw 'Development tools build failed.' }
+}
+if (-not (Test-Path -LiteralPath $ToolPath)) { throw 'Build the development tool before using -SkipBuild.' }
+
+function Invoke-DevelopmentTool([string[]]$ToolArguments) {
+    & dotnet $ToolPath @ToolArguments
+    if ($LASTEXITCODE -ne 0) { throw 'Development command failed; existing saves were not replaced without a backup.' }
+}
+
+switch ($Action) {
+    'Create' { Invoke-DevelopmentTool -ToolArguments @('create', $DataDirectory, (Join-Path $root 'content/12.4.1')) }
+    'Inspect' { Invoke-DevelopmentTool -ToolArguments @('inspect', $DataDirectory) }
+    'Restore' { Invoke-DevelopmentTool -ToolArguments @('restore', $DataDirectory) }
+    'Run' {
+        Invoke-DevelopmentTool -ToolArguments @('inspect', $DataDirectory)
+        $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+        if (@($listeners | Where-Object { $_.Port -eq 5080 }).Count -gt 0) {
+            throw 'Port 5080 is already used. Stop the existing server yourself before starting this isolated test server.'
+        }
+        $server = Join-Path $root 'src/MFFemulator.Server/bin/Release/net10.0/MFFemulator.Server.dll'
+        if (-not (Test-Path -LiteralPath $server)) { throw 'Build the server first.' }
+        Write-Host ('TEST ONLY server: ' + $DataDirectory)
+        Write-Host 'Synthetic prerequisites are not natural gameplay completion. No device/network settings are changed.'
+        & dotnet $server --MFF:DataDirectory $DataDirectory --urls http://127.0.0.1:5080
+        if ($LASTEXITCODE -ne 0) { throw 'Isolated server exited with an error.' }
+    }
+}
