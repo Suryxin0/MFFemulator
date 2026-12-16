@@ -34,7 +34,7 @@ namespace MFFemulator.Infrastructure.Persistence.Migrations
                 SELECT p.AccountId, a.Generation, j.key, j.value
                 FROM Progress p JOIN Accounts a ON a.Id = p.AccountId, json_each(p.ValueJson) j
                 WHERE p.Name = 'heroGrowthReceipts' AND j.type = 'object'
-                  AND json_extract(j.value, '$.operation') IN ('summon','rank','mastery','chip','equipment','equipmentAuto','equipmentOption','heroAttribute','heroAttributeTicket');
+                  AND json_extract(j.value, '$.operation') IN ('summon','rank','mastery','chip','equipment','equipmentAuto','equipmentOption','heroAttribute','heroAttributeTicket','potentialOpen','potentialEnhance','potentialLevel','tier');
                 UPDATE Progress AS p SET ValueJson = (
                     SELECT json_group_object(j.key, json(CASE j.type
                         WHEN 'text' THEN json_quote(j.value) WHEN 'null' THEN 'null'

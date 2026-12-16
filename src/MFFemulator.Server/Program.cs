@@ -56,6 +56,10 @@ builder.Services.AddSingleton(HeroTypeContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-type-content.json")));
 builder.Services.AddSingleton<HeroTypeService>();
 builder.Services.AddSingleton<HeroTypeResponses>();
+builder.Services.AddSingleton(HigherGrowthContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "higher-growth-content.json")));
+builder.Services.AddSingleton<HigherGrowthService>();
+builder.Services.AddSingleton<HigherGrowthResponses>();
 builder.Services.AddSingleton(new HeroGrowthResponses(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-growth-shapes.json")));
 builder.Services.AddRazorPages();

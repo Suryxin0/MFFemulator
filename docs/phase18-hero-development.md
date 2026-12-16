@@ -82,3 +82,7 @@ TRX在`.local/hero-development-20261216/tests/combined.trx`，Python日志同级
 提交仅包含公开代码、运行配置、脱敏证据摘要与文档。初次远端探测遇到Empty reply、schannel握手失败和openssl低速超时；本机VPN/代理未修改，远端结果尚不能宣称成功。先形成可恢复本地提交，能连接时再推送并核对真实SHA/CI。
 
 本轮改动前备份和关键源资料保存在`.local/hero-development-20261216/`，包括`before-equipment.zip`和`docs-before-final.zip`。当前项目包含前几轮未提交成果，阶段提交会一并保留；不会reset或覆盖用户成果。
+
+
+## 后续更新（Phase19，2026-12-16）
+上文“潜力未接线/等待用户决定”是Phase18交付时点：现已接入三段潜力开发、强化、等级及普通T2/T3晋升，详见[Phase19](phase19-higher-growth.md)。探索点产出及T4最终晋升等边界仍单列，未伪造存档。用户已选定下一步优先实现至派遣4-2的真实流程，用自然通关解锁各养成标签。

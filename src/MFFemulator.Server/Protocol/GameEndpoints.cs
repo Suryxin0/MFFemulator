@@ -43,7 +43,8 @@ public static class GameEndpoints
         MffPacketCodec codec, AccountResponses accountResponses, StoryService stories, TeamService teams, SkillService skills, TimeProvider clock,
         ILoggerFactory loggers, HeroGrowthService growth, HeroGrowthResponses growthResponses,
         EquipmentService equipment, EquipmentResponses equipmentResponses,
-        HeroTypeService heroTypes, HeroTypeResponses typeResponses, CancellationToken cancellationToken)
+        HeroTypeService heroTypes, HeroTypeResponses typeResponses,
+        HigherGrowthService higher, HigherGrowthResponses higherResponses, CancellationToken cancellationToken)
     {
         try
         {
@@ -61,6 +62,12 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "OpenHeroPotential" or "UpgradeHeroPotential" or "PHUseHeroMap" or "UpgradeHeroTier" when session is not null:
+                    var advanced = await higher.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    if (advanced is not null)
+                        return Results.Bytes(codec.WriteResponse(higherResponses.Project(advanced).ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "EnchantHeroAttribute":
                 case "UseItem" when decoded.GetParameters().GetValueOrDefault("itemType") == "321":
                     if (session is null) break;

@@ -258,3 +258,10 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 目标12.4.1 GAME_CONFIG + 当前STAGE：类型540301(派遣3-1)、ISO8 540103(1-3)、URU 540104(1-4)、特殊装备540205(2-5)、神器540402(4-2)。类型另需60级及pg>=1。SetTabLockState/SetMaterialAndLock→UnLock.IsStageClear→StagePlayInfo链已做当前有界核对，截图留research/private/12.4.1/phase18。
 - 从当前text重建两份配置，装备33336行/32160边/294组/60EP/192属性组；类型7629形态/144规则/5券。原始HASH和产物HASH、当前测试数字在equipment-content-12.4.1.json。
 - 普通材料装备单次/自动/属性及英雄类型强化/券已接线，99.NET/22Python通过；现金装备、潜力和派遣未冒充完成。当前原客户端实机pending，未动原库/设备/网络。详见docs/phase18-hero-development.md。
+
+
+## E31 Phase19潜力、阶级及等级
+- 当前text SHA256仍为623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7。独立提取器重建7989形态/517阶级材料规则/2628潜力行（294/138/6组首二三潜力）、5600EXP行及36材料经验映射，产物摘要见higher-growth-content-12.4.1.json。
+- 当前OpenHeroPotential/UpgradeHeroPotential/PHUseHeroMap/UpgradeHeroTier发送与回调有界证据在.local/higher-growth-20261216/current-tier-wire.txt及ready-and-level.txt；旧机制来自hero_potential_transaction、hero_potential_enhance_transaction、hero_tier_transaction、hero_level_transaction，不引入旧白名单/单堆拒绝/固定目录计数。
+- 新后端支持三段潜力开发/强化、PHUseHeroMap及普通T2/T3晋升。开发消耗已存psp，不产生探索点或写关卡。当前T4折扣、探索点真实产出、材料型高级技能、潜力券、原生角色低等级养成等缺口明确见docs/phase19-higher-growth.md。
+- 全量119.NET/26Python通过，新增20.NET含三潜力/等级、完整T2→潜力→T3加密HTTP、宿主重建、旧回执Down/Up、失败回滚/并发/隔离/重置备份。原客户端实机pending；无真实库、服务、设备或网络设置修改。

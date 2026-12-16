@@ -1,0 +1,39 @@
+{
+  "sourceVersion": "12.4.1",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "outputSha256": "8b63a4e05441ac028de1b72ddee1c6443d1ad617f268f258d1346833090ffa48",
+  "counts": {
+    "heroes": 7989,
+    "tiers": 517,
+    "potentials": 2628,
+    "thresholds": 5600,
+    "levelMaterials": 36
+  },
+  "potentialGroupsByBand": {
+    "1": 294,
+    "2": 138,
+    "3": 6
+  },
+  "runtimeOperations": [
+    "OpenHeroPotential",
+    "UpgradeHeroPotential",
+    "PHUseHeroMap",
+    "UpgradeHeroTier (T2/T3)"
+  ],
+  "automaticValidation": {
+    "dotnet": 119,
+    "python": 26,
+    "clientAcceptance": "pending",
+    "publicExportFiles": 182,
+    "publicDotnet": 119,
+    "releaseWarnings": 0,
+    "releaseErrors": 0,
+    "modelChanges": false
+  },
+  "boundaries": [
+    "No synthetic stage clear or potential search points",
+    "T4 discount upgrade pending",
+    "Native low-level growth, tickets, advanced material skills pending",
+    "Current official PHUseHeroMap overflow capture not available; old capped convention retained"
+  ]
+}
