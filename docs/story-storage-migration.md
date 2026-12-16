@@ -32,6 +32,8 @@
 
 私有证据：`research/private/12.4.1/story-storage/copy-1d592aa0/summary.json`、同目录数据库/日志与 `story-storage/test-results/story-storage.trx`。本阶段未迁移原验收库、未操作客户端；不能把副本及自动测试当作新存储实机验收。下一玩法阶段集中核对新存储的重登/重启，不要求单独重复整段旧验收。
 
+代码提交 `8bfceaf2a285160864e45b4a07b37c7cab226c83` 的[GitHub Actions](https://github.com/Suryxin0/MFFemulator/actions/runs/49729293249)已完成，Windows与Ubuntu均success；包含.NET50项、Python回归、模型迁移及PowerShell兼容检查。此为托管自动验证，与客户端实机结果分别记录。
+
 ## 使用与恢复
 
 下次按原启动方式运行时自动升级，无需删库、重置账号或重抓数据。不要让旧版和新版同时写同一数据库。启动失败时先保留数据库、备份及日志，在副本排查具体原因。

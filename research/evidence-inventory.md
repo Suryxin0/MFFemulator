@@ -214,3 +214,7 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - .NET50/50通过，新增14项存储专项用例，覆盖真实旧schema、账号/代次/资源/会话保持、成功/失败/未结算场次、原回执重放、重跑、未知字段、两个保存点失败、备份失败、冲突/失联索引、重置失败及隔离、备份恢复、Down/Up、启动后加密HTTP重放和热点读取边界。原业务失败回归补查新表回滚，未削弱旧通关断言。
 - 实机验收源库仅通过SQLite在线备份读取，转换只发生在 `research/private/12.4.1/story-storage/copy-1d592aa0/mff.db`。10场战斗/10条开始索引语义全部相等，账号、资源、英雄、物品、会话及其他进度不变；热点story60507→709字节，减少98.83%，历史未裁剪，不代表总库空间或耗时基准。升级幂等、完整备份、Down/Up往返、integrity_check和foreign_key_check通过；摘要同目录summary.json。恢复文档的EF CLI Down亦在额外副本实际通过。
 - Release全解决方案0warning/0error，模型与迁移快照一致。新存储实机验收留待下一玩法阶段集中核对；原运行库未迁移，不宣称本轮新增了章节或材料成长。公开使用与恢复说明见 `docs/story-storage-migration.md`。
+
+### E25 托管验证
+
+代码 `8bfceaf2a285160864e45b4a07b37c7cab226c83` 已推送main，远端SHA核对一致。实际[运行49729293249](https://github.com/Suryxin0/MFFemulator/actions/runs/49729293249)completed/success，Windows job153191290876与Ubuntu job153191291140均success，已通过Actions API核对。包含50项.NET、Python、模型迁移及PowerShell回归；私有摘要 `research/private/12.4.1/story-storage/remote-ci-status.json`。后续仅补录结果的文档提交不混称为该代码运行。
