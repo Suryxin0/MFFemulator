@@ -24,7 +24,7 @@ M2多账号、登录、队伍/背包及重启验收已通过。M3最小可玩切
 
 从当前公开文件导出干净目录，未复制runtime、research/private、gamefiles或planning；依赖缓存复用项目.local。该目录的依赖还原、工具还原、Release全解决方案构建、36项.NET、12项Python内容/离线、5项采集工具测试、EF模型检查及PowerShell7/WindowsPowerShell5.1各5项离线回归均通过。模型测试检查当前模型等于迁移快照，已有迁移升级及备份恢复测试继续保留。
 
-这证明本机上公开文件足以完成所述回归，不代表GitHub托管Windows/Ubuntu已执行通过，也不能替代本轮排名字段修复的实机观察。CI托管执行结果以GitHub Actions实际状态为准。
+本机结果最初只证明公开文件足以完成所述回归。随后代码提交293d5bf的[真实GitHub Actions运行](https://github.com/Suryxin0/MFFemulator/actions/runs/49724583093)已完成，Windows与Ubuntu两个作业均成功；此结果已通过Actions API核对。仍不能用CI替代本轮排名字段修复的实机观察。
 
 独立验证先发现EF CLI的 `-c` 代表上下文而非构建配置，已改为 `--configuration Release`；失败的模型检查及后续步骤重新执行通过。没有通过省略检查、放宽断言或改玩家数据来绕过失败。
 

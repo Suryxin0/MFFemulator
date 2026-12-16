@@ -201,3 +201,7 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 修复AccountResponses按请求hgi投影英雄组，保留已有响应形状、账号余额和兼容score/rank，无新增请求拒绝、限流或游戏错误。HTTP回归对所有已观察的不同英雄组逐项核对，确认不写账号进度或英雄。排名评分完整计算与请求循环是否减少仍需后续实机日志，不能将字段修复等同全排名完成。
 - 新增公开Windows/Ubuntu CI、模型快照回归与最小离线抓包依赖。干净公开文件导出无账号库/资源/私有样本，restore/tool restore/Release/.NET36/Python12+5/模型检查/PS5.1和7各5项通过；本机依赖复用项目缓存。托管环境运行结果以实际GitHub Actions为准。
 - 只读测量当前M3库131072字节、story60507/10场、teamReceipts6088/7条、skillReceipts2478/3条，未修改、裁剪回执或迁移运行库。下一阶段在扩大剧情前迁移独立回执存储并验证旧存档和备份。
+
+### E24 托管CI最终结果
+
+代码提交293d5bf1920313c3904ffbb0b73ce77c40193c29的GitHub Actions运行49724583093已completed/success，Windows与Ubuntu作业均success，已通过公开Actions API核对；[运行链接](https://github.com/Suryxin0/MFFemulator/actions/runs/49724583093)。本地结构解析、公开文件导出与云端实际执行三个结论分别保留。本次后续文档提交只记录该已完成运行，不冒充排名实机验收。
