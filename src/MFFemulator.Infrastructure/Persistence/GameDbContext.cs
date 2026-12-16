@@ -1,4 +1,5 @@
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Story;
 using Microsoft.EntityFrameworkCore;
 
 namespace MFFemulator.Infrastructure.Persistence;
@@ -13,6 +14,8 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
     public DbSet<ServerState> ServerStates => Set<ServerState>();
     public DbSet<StoredSession> Sessions => Set<StoredSession>();
     public DbSet<AdministrationEvent> AdministrationEvents => Set<AdministrationEvent>();
+    public DbSet<StoryRun> StoryRuns => Set<StoryRun>();
+    public DbSet<StoryStartReceipt> StoryStarts => Set<StoryStartReceipt>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -32,6 +35,13 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
         model.Entity<StoredSession>().HasKey(x => x.Token);
         model.Entity<StoredSession>().HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<AdministrationEvent>().HasKey(x => x.Id);
+        model.Entity<StoryRun>().HasKey(x => new { x.AccountId, x.Generation, x.GameKey });
+        model.Entity<StoryRun>().HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId)
+            .OnDelete(DeleteBehavior.Cascade);
+        model.Entity<StoryRun>().HasIndex(x => new { x.AccountId, x.Generation, x.StageId });
+        model.Entity<StoryStartReceipt>().HasKey(x => new { x.AccountId, x.Generation, x.RequestKey });
+        model.Entity<StoryStartReceipt>().HasOne<StoryRun>().WithMany()
+            .HasForeignKey(x => new { x.AccountId, x.Generation, x.GameKey }).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

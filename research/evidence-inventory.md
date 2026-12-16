@@ -205,3 +205,12 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 ### E24 托管CI最终结果
 
 代码提交293d5bf1920313c3904ffbb0b73ce77c40193c29的GitHub Actions运行49724583093已completed/success，Windows与Ubuntu作业均success，已通过公开Actions API核对；[运行链接](https://github.com/Suryxin0/MFFemulator/actions/runs/49724583093)。本地结构解析、公开文件导出与云端实际执行三个结论分别保留。本次后续文档提交只记录该已完成运行，不冒充排名实机验收。
+
+## E25 剧情战斗与回执独立存储
+
+- 继续复用已验收StoryService结算与AccountAdministration事务，核对旧 `F:/Codex/openmff/server/app/account_store.py` 的开始/结算回执；未采用旧单场限制、16场裁剪或invalid拒绝。只迁移存储，不增加玩法规则或奖励调整。
+- 新增StoryRuns/StoryStarts，以账号/代次/gameKey及开始签名索引，保留单场完整JSON、未知字段、null和多个开始签名。热点story保留themeInfo等根字段，登录不查询历史表。启动及导入工具在监听/写入前完成结构和旧数据升级。
+- 旧数据转换在线备份后，同一事务复制并保存，再去除旧JSON字段；保留旧通关修复且不重放奖励。EF Down逐键回填当前代次历史后删表；未使用会删除嵌套null的递归合并。
+- .NET50/50通过，新增14项存储专项用例，覆盖真实旧schema、账号/代次/资源/会话保持、成功/失败/未结算场次、原回执重放、重跑、未知字段、两个保存点失败、备份失败、冲突/失联索引、重置失败及隔离、备份恢复、Down/Up、启动后加密HTTP重放和热点读取边界。原业务失败回归补查新表回滚，未削弱旧通关断言。
+- 实机验收源库仅通过SQLite在线备份读取，转换只发生在 `research/private/12.4.1/story-storage/copy-1d592aa0/mff.db`。10场战斗/10条开始索引语义全部相等，账号、资源、英雄、物品、会话及其他进度不变；热点story60507→709字节，减少98.83%，历史未裁剪，不代表总库空间或耗时基准。升级幂等、完整备份、Down/Up往返、integrity_check和foreign_key_check通过；摘要同目录summary.json。恢复文档的EF CLI Down亦在额外副本实际通过。
+- Release全解决方案0warning/0error，模型与迁移快照一致。新存储实机验收留待下一玩法阶段集中核对；原运行库未迁移，不宣称本轮新增了章节或材料成长。公开使用与恢复说明见 `docs/story-storage-migration.md`。

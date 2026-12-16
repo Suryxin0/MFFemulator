@@ -6,19 +6,18 @@ using MFFemulator.Game.Accounts;
 
 namespace MFFemulator.Game.Story;
 
-public sealed class StoryService(IGameAccountStore accounts, StoryContent content,
+public sealed class StoryService(IStoryAccountStore accounts, StoryContent content,
     Func<int, int, int>? random = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
 
     public Task<JsonObject?> HandleAsync(AccountSession session, string operation,
         IReadOnlyDictionary<string, string> parameters, CancellationToken cancellationToken = default) =>
-        accounts.ExecuteAsync<JsonObject>(session, (account, now) =>
+        accounts.ExecuteStoryAsync<JsonObject>(session, async (account, runs, now, token) =>
         {
             var fragment = account.Progress.SingleOrDefault(x => x.Name == "story");
             var state = fragment is null
-                ? new JsonObject { ["themeInfo"] = content.Info["themeInfo"]!.DeepClone(),
-                    ["runs"] = new JsonObject(), ["starts"] = new JsonObject() }
+                ? new JsonObject { ["themeInfo"] = content.Info["themeInfo"]!.DeepClone() }
                 : JsonNode.Parse(fragment.ValueJson)!.AsObject();
             // Repair the omitted legacy M3 clear records transactionally, without
             // touching rewards or replay receipts. Login also projects this view.
@@ -31,8 +30,8 @@ public sealed class StoryService(IGameAccountStore accounts, StoryContent conten
                     || !int.TryParse(stageText, out var stageId)) return null;
                 var stage = content.Stages.SingleOrDefault(x => x.StageId == stageId);
                 if (stage is null) return null; // Existing unimplemented-operation path owns the response.
-                response = operation == "StartStory" ? Start(account, state, stage, parameters, now)
-                    : operation == "FinishStory" ? Finish(account, state, stage, parameters, now) : null;
+                response = operation == "StartStory" ? await StartAsync(account, state, runs, stage, parameters, now, token)
+                    : operation == "FinishStory" ? await FinishAsync(account, state, runs, stage, parameters, now, token) : null;
             }
             if (response is null) return null;
             if (fragment is null)
@@ -41,8 +40,8 @@ public sealed class StoryService(IGameAccountStore accounts, StoryContent conten
             return response;
         }, cancellationToken);
 
-    private JsonObject? Start(Account account, JsonObject state, StoryStage stage,
-        IReadOnlyDictionary<string, string> parameters, long now)
+    private async Task<JsonObject?> StartAsync(Account account, JsonObject state, IStoryRunStore runs, StoryStage stage,
+        IReadOnlyDictionary<string, string> parameters, long now, CancellationToken cancellationToken)
     {
         if (!parameters.TryGetValue("heroes", out var encodedHeroes)) return null;
         var gids = Encoding.UTF8.GetString(Convert.FromBase64String(encodedHeroes)).Split(',').Select(long.Parse).ToArray();
@@ -52,12 +51,11 @@ public sealed class StoryService(IGameAccountStore accounts, StoryContent conten
         var key = parameters.GetValueOrDefault("cKey");
         var signature = key is null ? null : Convert.ToHexString(SHA256.HashData(
             Encoding.UTF8.GetBytes($"{stage.StageId}:{encodedHeroes}:{key}")));
-        var runs = state["runs"]!.AsObject();
-        var starts = state["starts"]!.AsObject();
-        if (signature is not null && starts[signature] is { } previous)
-            return runs[previous.GetValue<string>()]!["start"]!.DeepClone().AsObject();
+        if (signature is not null && await runs.FindStartAsync(signature, cancellationToken) is { } previous)
+            return JsonNode.Parse(previous.ValueJson)!["start"]!.DeepClone().AsObject();
         int gameKey;
-        do { gameKey = RandomNumberGenerator.GetInt32(1, int.MaxValue); } while (runs.ContainsKey(gameKey.ToString()));
+        do { gameKey = RandomNumberGenerator.GetInt32(1, int.MaxValue); }
+        while (await runs.FindAsync(gameKey.ToString(), cancellationToken) is not null);
         account.Balances.Single(x => x.Resource == "ge").Amount -= stage.EnergyCost;
         var metadata = account.Progress.Single(x => x.Name == "ugi");
         var ugi = JsonNode.Parse(metadata.ValueJson)!.AsObject();
@@ -75,22 +73,24 @@ public sealed class StoryService(IGameAccountStore accounts, StoryContent conten
             ["slot"] = index + 1, ["exp"] = IsFirst(state, stage) ? stage.HeroExpFirst : stage.HeroExp,
             ["bestCond"] = 1
         }).ToArray());
-        runs[gameKey.ToString()] = new JsonObject
+        var run = new JsonObject
         {
             ["stageID"] = stage.StageId, ["heroes"] = JsonSerializer.SerializeToNode(gids),
             ["start"] = response.DeepClone(), ["finish"] = null
         };
-        if (signature is not null) starts[signature] = gameKey.ToString();
+        runs.Add(new StoryRun { GameKey = gameKey.ToString(), StageId = stage.StageId,
+            ValueJson = run.ToJsonString() }, signature);
         return response;
     }
 
-    private JsonObject? Finish(Account account, JsonObject state, StoryStage stage,
-        IReadOnlyDictionary<string, string> parameters, long now)
+    private async Task<JsonObject?> FinishAsync(Account account, JsonObject state, IStoryRunStore runs, StoryStage stage,
+        IReadOnlyDictionary<string, string> parameters, long now, CancellationToken cancellationToken)
     {
         if (!parameters.TryGetValue("gameKey", out var gameKey)
             || !parameters.TryGetValue("finished", out var finished)) return null;
-        var run = state["runs"]![gameKey];
-        if (run is null || run["stageID"]!.GetValue<int>() != stage.StageId) return null;
+        var storedRun = await runs.FindAsync(gameKey, cancellationToken);
+        if (storedRun is null || storedRun.StageId != stage.StageId) return null;
+        var run = JsonNode.Parse(storedRun.ValueJson)!.AsObject();
         if (run["finish"] is { } receipt) return receipt.DeepClone().AsObject();
         var cleared = finished is "1" or "true" or "True";
         var first = cleared && IsFirst(state, stage);
@@ -137,6 +137,7 @@ public sealed class StoryService(IGameAccountStore accounts, StoryContent conten
         // below/above this baseline needs its own current level-table evidence.
         run["cleared"] = cleared;
         run["finish"] = response.DeepClone();
+        storedRun.ValueJson = run.ToJsonString();
         return response;
     }
 

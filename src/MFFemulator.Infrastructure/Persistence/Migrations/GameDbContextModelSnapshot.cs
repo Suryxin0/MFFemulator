@@ -126,6 +126,53 @@ namespace MFFemulator.Infrastructure.Persistence.Migrations
                     b.ToTable("Progress");
                 });
 
+            modelBuilder.Entity("MFFemulator.Game.Story.StoryRun", b =>
+                {
+                    b.Property<long>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("GameKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("StageId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ValueJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("AccountId", "Generation", "GameKey");
+
+                    b.HasIndex("AccountId", "Generation", "StageId");
+
+                    b.ToTable("StoryRuns");
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Story.StoryStartReceipt", b =>
+                {
+                    b.Property<long>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RequestKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GameKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("AccountId", "Generation", "RequestKey");
+
+                    b.HasIndex("AccountId", "Generation", "GameKey");
+
+                    b.ToTable("StoryStarts");
+                });
+
             modelBuilder.Entity("MFFemulator.Infrastructure.Persistence.AdministrationEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -236,6 +283,24 @@ namespace MFFemulator.Infrastructure.Persistence.Migrations
                     b.HasOne("MFFemulator.Game.Accounts.Account", null)
                         .WithMany("Progress")
                         .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Story.StoryRun", b =>
+                {
+                    b.HasOne("MFFemulator.Game.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Story.StoryStartReceipt", b =>
+                {
+                    b.HasOne("MFFemulator.Game.Story.StoryRun", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId", "Generation", "GameKey")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

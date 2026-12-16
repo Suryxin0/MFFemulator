@@ -22,6 +22,7 @@ var contexts = new ImportContexts(options);
 await using (var db = contexts.CreateDbContext())
 {
     await db.Database.MigrateAsync();
+    await StoryRunMigration.MigrateLegacyAsync(db, template, Path.Combine(dataDirectory, "backups"));
     if (!await db.ServerStates.AnyAsync())
     {
         db.ServerStates.Add(new ServerState());

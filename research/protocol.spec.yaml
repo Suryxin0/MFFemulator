@@ -2,7 +2,7 @@ meta:
   project: MFFemulator
   target_client_version: 12.4.1
   updated: '2026-12-16'
-  status: home_roster_hero_details_client_verified_gameplay_pending
+  status: first_chapter_ordinary_skills_client_verified_story_storage_copy_verified
   evidence_index: evidence-inventory.md
 
 project:
@@ -351,3 +351,18 @@ hero_rank_identity:
   account_state_mutation: none
   score_and_rank: unchanged_legacy_compatibility_pending_computation
   retry_loop_reduction: pending_client_log_comparison
+
+story_receipt_storage:
+  evidence: E25
+  tables: [StoryRuns, StoryStarts]
+  run_identity: [AccountId, Generation, GameKey]
+  start_identity: [AccountId, Generation, RequestKey]
+  payload: original_single_run_JSON_including_unknown_and_null_fields
+  transaction: same_account_mutation_gate_and_SQLite_transaction_as_gameplay_and_reset
+  legacy_upgrade: online_backup_then_atomic_copy_repair_and_remove_runs_starts
+  startup: schema_then_data_upgrade_before_accepting_requests
+  down: rehydrate_current_generation_runs_and_starts_into_story_JSON
+  automatic_history_pruning: none
+  validation: old_schema_failure_rollback_backup_roundtrip_encrypted_HTTP_and_actual_save_copy
+  original_runtime_database: unchanged_until_next_start
+  client_acceptance: pending_next_gameplay_stage

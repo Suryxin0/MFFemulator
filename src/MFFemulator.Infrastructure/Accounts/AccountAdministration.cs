@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Story;
 using MFFemulator.Infrastructure.Persistence;
 using MFFemulator.Infrastructure.Content;
 using Microsoft.Data.Sqlite;
@@ -11,7 +12,7 @@ public sealed class AccountAdministration(
     IDbContextFactory<GameDbContext> contexts,
     AccountTemplate template,
     TimeProvider clock,
-    string backupDirectory) : IAccountAdministration, IGameAccountStore, IDisposable
+    string backupDirectory) : IAccountAdministration, IGameAccountStore, IStoryAccountStore, IDisposable
 {
     // Administration writes, session creation and pre-reset backups share this process-local gate.
     private readonly SemaphoreSlim mutationGate = new(1, 1);
@@ -112,6 +113,7 @@ public sealed class AccountAdministration(
             db.RemoveRange(account.Characters);
             db.RemoveRange(account.Items);
             db.RemoveRange(account.Progress);
+            await db.StoryRuns.Where(x => x.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
             await db.Sessions.Where(x => x.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             ApplyTemplate(account, clock.GetUtcNow().ToUnixTimeSeconds());
@@ -211,7 +213,18 @@ public sealed class AccountAdministration(
     private static string RandomHex(int byteCount) =>
         Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(byteCount));
 
-    public async Task<T?> ExecuteAsync<T>(AccountSession session, Func<Account, long, T?> operation,
+    public Task<T?> ExecuteAsync<T>(AccountSession session, Func<Account, long, T?> operation,
+        CancellationToken cancellationToken = default) where T : class =>
+        ExecuteTransactionAsync<T>(session, (account, _, now, _) => Task.FromResult(operation(account, now)), cancellationToken);
+
+    public Task<T?> ExecuteStoryAsync<T>(AccountSession session,
+        Func<Account, IStoryRunStore, long, CancellationToken, Task<T?>> operation,
+        CancellationToken cancellationToken = default) where T : class =>
+        ExecuteTransactionAsync<T>(session, (account, db, now, token) =>
+            operation(account, new StoryRunStore(db, session), now, token), cancellationToken);
+
+    private async Task<T?> ExecuteTransactionAsync<T>(AccountSession session,
+        Func<Account, GameDbContext, long, CancellationToken, Task<T?>> operation,
         CancellationToken cancellationToken = default) where T : class
     {
         // Use the same gate as reset/backup. Validation, state changes and receipts
@@ -234,7 +247,7 @@ public sealed class AccountAdministration(
             account.Progress.AddRange(StarterProgress.Create(template, account.CreatedAt)
                 .Where(x => !saved.Contains(x.Name)));
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
-            var result = operation(account, now);
+            var result = await operation(account, db, now, cancellationToken);
             if (result is null) return null;
             account.UpdatedAt = now;
             await db.SaveChangesAsync(cancellationToken);

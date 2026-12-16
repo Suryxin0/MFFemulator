@@ -238,17 +238,29 @@ public sealed class StoryTests : IAsyncLifetime
             progress.ValueJson = info.ToJsonString();
             var story = await db.Progress.SingleAsync(x => x.AccountId == id && x.Name == "story");
             var state = JsonNode.Parse(story.ValueJson)!;
-            foreach (var run in state["runs"]!.AsObject().Select(x => x.Value!.AsObject()))
+            var runs = new JsonObject();
+            foreach (var storedRun in await db.StoryRuns.Where(x => x.AccountId == id).ToListAsync())
             {
+                var run = JsonNode.Parse(storedRun.ValueJson)!.AsObject();
                 run.Remove("cleared");
                 run.Remove("clearRank");
+                runs[storedRun.GameKey] = run;
             }
+            state["runs"] = runs;
+            var starts = new JsonObject();
+            foreach (var receipt in await db.StoryStarts.Where(x => x.AccountId == id).ToListAsync())
+                starts[receipt.RequestKey] = receipt.GameKey;
+            state["starts"] = starts;
+            await db.StoryRuns.Where(x => x.AccountId == id).ExecuteDeleteAsync();
             story.ValueJson = state.ToJsonString();
             await db.SaveChangesAsync();
         }
         var before = await Stored();
+        await using (var db = contexts.CreateDbContext())
+            await StoryRunMigration.MigrateLegacyAsync(db,
+                StarterTemplateLoader.Load(ContentPath("starter-template.json")), Path.Combine(directory, "backups"));
         var login = new AccountResponses(new StartupResponses(ContentPath("startup-responses.json")))
-            .Project("Login", before, 1);
+            .Project("Login", await Stored(), 1);
         var restored = Assert.Single(login["desc"]!["stagePlayInfo"]!["stageClearInfo"]!.AsArray(),
             x => (int)x!["id"]! == 490101);
         Assert.Equal(490101, (int)restored!["id"]!);
@@ -351,6 +363,11 @@ public sealed class StoryTests : IAsyncLifetime
         var failed = await Stored();
         Assert.Equal(Balance(before, "ge"), Balance(failed, "ge"));
         Assert.DoesNotContain(failed.Progress, x => x.Name == "story");
+        await using (var db = contexts.CreateDbContext())
+        {
+            Assert.Empty(await db.StoryRuns.ToListAsync());
+            Assert.Empty(await db.StoryStarts.ToListAsync());
+        }
         var started = await Call("StartStory", Start("retry"));
         failure.FailNext = true;
         await Assert.ThrowsAsync<InvalidOperationException>(() => stories.HandleAsync(session, "FinishStory", Finish(started)));
@@ -359,6 +376,12 @@ public sealed class StoryTests : IAsyncLifetime
         Assert.Equal(before.Items.Count, failed.Items.Count);
         Assert.DoesNotContain("490102", failed.Progress.Single(x => x.Name == "story").ValueJson);
         Assert.Empty(JsonNode.Parse(failed.Progress.Single(x => x.Name == "stagePlayInfo").ValueJson)!["stageClearInfo"]!.AsArray());
+        await using (var db = contexts.CreateDbContext())
+        {
+            var run = Assert.Single(await db.StoryRuns.ToListAsync());
+            Assert.Null(JsonNode.Parse(run.ValueJson)!["finish"]);
+            Assert.Single(await db.StoryStarts.ToListAsync());
+        }
         await Call("FinishStory", Finish(started));
         Assert.Equal(Balance(before, "gcoin") + 25000, Balance(await Stored(), "gcoin"));
     }

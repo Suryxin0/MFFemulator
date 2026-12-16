@@ -6,7 +6,9 @@
 
 账号管理已实现建号、管理备注、下次登录账号选择、重置前完整数据库备份、事务回滚、账号隔离和持久化游戏会话。管理网页已经通过实际浏览器检查。
 
-协议入口已覆盖 GetStoryInfo、StartStory、FinishStory、ChangeDeck、EnhanceSkill，以及 GetVersion、PreLogin、CheckAccount、IamAlive、Login、Login2 和 SyncData、RenewData、AttendanceInfo、ViewEnhancedHeroRank、GetAchievementList、ChangeNMSCommonLog。账号余额、角色、背包和已归属进度从 SQLite 投影。36 项 .NET 测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的投影、重置失效、备份恢复和新号可见状态。另有 12 项 Python 离线及内容测试和 5 项抓取工具测试。
+协议入口已覆盖 GetStoryInfo、StartStory、FinishStory、ChangeDeck、EnhanceSkill，以及 GetVersion、PreLogin、CheckAccount、IamAlive、Login、Login2 和 SyncData、RenewData、AttendanceInfo、ViewEnhancedHeroRank、GetAchievementList、ChangeNMSCommonLog。账号余额、角色、背包和已归属进度从 SQLite 投影。50 项 .NET 测试覆盖加密 multipart HTTP 请求、账号隔离、服务重启后的投影、重置失效、旧剧情存档升级、备份恢复和新号可见状态。另有 12 项 Python 离线及内容测试和 5 项抓取工具测试。
+
+剧情战斗及回执已迁入独立表，登录不再加载全部战斗历史；下次启动自动备份并转换旧存档，所有历史回执保留。真实验收库副本核对通过，热点剧情JSON从60,507字节降至709字节，原运行库尚未升级。使用与恢复见[剧情存储升级](docs/story-storage-migration.md)。此阶段未增加新章节或材料成长，下一阶段集中实机验收。
 
 12.4.1 客户端已通过本地服务进入可操作主页、队伍和钢铁侠详情。A/B/A切换、背包、重登和服务重启已通过用户实机验收；普通剧情1-1开战、结算、队伍保存、首通奖励唯一性及重登/服务重启后的关卡解锁已通过用户实机验收；普通第一章三关、队伍保存、首通奖励和基础普通技能升级，以及重登/服务重启持久化均已通过用户实机验收，见[成长验收记录](docs/m3-growth-acceptance.md)。M3最小可玩切片完成，后续章节、材料技能、任务与时间周期尚未完成。当前新号模板来自 E16：用户指定游客号的 12.4.1 实际 Login/Login2，含六名角色、两条背包记录和八项进度。其他运营响应仍有旧版兼容值，日历语义需继续核对。账号昵称暂用 `Agent{账号ID}`，公告、邮箱提示和已确认社交身份使用空状态。签到只返回兼容状态，任务列表尚有旧版基线。
 
@@ -33,7 +35,7 @@ dotnet run --project src/MFFemulator.Server -- --MFF:DataDirectory=F:/Codex/MFFe
 
 `MFF:DataDirectory` 支持命令行参数或 `MFF__DataDirectory` 环境变量。相对路径按 ASP.NET Core 内容根目录解析。通过上述项目命令启动时，省略该参数会使用 `src/MFFemulator.Server/runtime`。建议采用绝对路径，便于定位账号数据。
 
-数据目录内的 `mff.db` 保存所有账号、选定账号、会话和管理操作记录，`backups/` 保存重置前备份。模板和兼容响应位于 `content/12.4.1`，构建和发布时会复制到输出目录。
+数据目录内的 `mff.db` 保存所有账号、选定账号、会话、剧情战斗回执和管理操作记录，`backups/` 保存重置及旧剧情数据转换前的完整备份。模板和兼容响应位于 `content/12.4.1`，构建和发布时会复制到输出目录。
 
 ## 账号管理
 

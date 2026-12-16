@@ -29,6 +29,7 @@ builder.Services.AddSingleton(service => new AccountAdministration(
     template, service.GetRequiredService<TimeProvider>(), Path.Combine(dataDirectory, "backups")));
 builder.Services.AddSingleton<IAccountAdministration>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IGameAccountStore>(service => service.GetRequiredService<AccountAdministration>());
+builder.Services.AddSingleton<IStoryAccountStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton(StoryContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "story-content.json")));
 builder.Services.AddSingleton<StoryService>();
@@ -51,6 +52,10 @@ await using (var scope = app.Services.CreateAsyncScope())
     await using (db)
     {
         await db.Database.MigrateAsync();
+        var storyMigration = await StoryRunMigration.MigrateLegacyAsync(db, template, Path.Combine(dataDirectory, "backups"));
+        if (storyMigration.Accounts > 0)
+            app.Logger.LogInformation("Migrated story storage for {Accounts} accounts, {Runs} runs and {Starts} start receipts; backup retained",
+                storyMigration.Accounts, storyMigration.Runs, storyMigration.Starts);
         if (!await db.ServerStates.AnyAsync())
         {
             db.ServerStates.Add(new ServerState());
