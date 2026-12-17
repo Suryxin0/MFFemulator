@@ -72,12 +72,18 @@ builder.Services.AddSingleton(HigherGrowthContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "higher-growth-content.json")));
 builder.Services.AddSingleton<HigherGrowthService>();
 builder.Services.AddSingleton<HigherGrowthResponses>();
+builder.Services.AddSingleton(Iso8Content.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "iso8-content.json")));
+builder.Services.AddSingleton<Iso8Service>();
 builder.Services.AddSingleton(new HeroGrowthResponses(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-growth-shapes.json")));
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton<MffPacketCodec>();
 builder.Services.AddSingleton(new StartupResponses(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "startup-responses.json")));
+builder.Services.AddSingleton(services => new Iso8PopularRankResponses(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "iso8-popular-rank.json"),
+    services.GetRequiredService<StartupResponses>()));
 builder.Services.AddSingleton<AccountResponses>();
 
 var app = builder.Build();

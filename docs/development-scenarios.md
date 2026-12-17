@@ -6,13 +6,15 @@
 
 | 管理页备注 | 英雄 | 起点 | 可以验收 |
 |---|---|---|---|
-| `[DEV ONLY] first-potential` | 美国队长 | T2、60级、装备20、pg0、搜索完成 | 开发首潜力、强化、60→70材料升级、T3晋升、类型强化 |
-| `[DEV ONLY] second-potential` | 美国队长 | T3、70级、装备25、pg6、搜索完成 | 开发二潜力、强化、70→80材料升级、装备25→30 |
-| `[DEV ONLY] third-potential` | 美国队长 | T4、80级、装备30、pg12、搜索完成 | 开发第三潜力、强化、80→90对应材料升级 |
+| `[DEV ONLY] first-potential` | 浩克 | T2、60级、装备20、pg0、搜索完成 | 开发首潜力、强化、60→70材料升级、T3晋升、类型和 ISO‑8 核心养成 |
+| `[DEV ONLY] second-potential` | 浩克 | T3、70级、装备25、pg6、搜索完成 | 开发二潜力、强化、70→80材料升级、装备25→30 |
+| `[DEV ONLY] third-potential` | 浩克 | T4、80级、装备30、pg12、搜索完成 | 开发第三潜力、强化、80→90对应材料升级 |
 
 账号有足够金币及相关材料。有限堆叠材料只准备两堆；999无上限材料准备100万。五个养成标签所需关卡记录是**工具人工填入**，账号含`developmentScenario.synthetic=true`标记；不是伪装成正常通关、也不会写入你的真实号。没有伪造战斗回执、任务奖励或探索点产出逻辑。
 
-这个目录只用于养成独立验收，不用于证明自然通关、材料产出、潜力券、未接入的ISO8/神器或T4最终晋升等功能。
+此工具只用于养成独立验收，不证明自然通关或材料来源。ISO‑8 测试物品仅在新建的首潜力夹具中放置；其他夹具不会自动获得。第三潜力夹具以 T4 起步，不等于实际执行过晋升；测试账号 2 的普通 T4 故障应在原目录单独复验。神器等未接入部分不能用夹具证明。
+
+新建首潜力夹具也预置了已觉醒 +4 的强力能源、六星强化 +5 的混乱能源和终极成长能源，可直接用后两者（1+4）复测 +4→+5。旧夹具不会自动增加这些物品。
 
 ## 创建、查看、启动
 
@@ -22,9 +24,9 @@ Windows PowerShell 5.1 与 PowerShell 7 均可。先还原和构建；已构建�
 cd F:\Codex\MFFemulator
 . ./tools/Use-ProjectCache.ps1
 dotnet restore MFFemulator.slnx
-./tools/Manage-DevelopmentScenario.ps1 -Action Create -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test
-./tools/Manage-DevelopmentScenario.ps1 -Action Inspect -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test -SkipBuild
-./tools/Manage-DevelopmentScenario.ps1 -Action Run -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test -SkipBuild
+./tools/Manage-DevelopmentScenario.ps1 -Action Create -DataDirectory F:/Codex/MFFemulator/runtime/development/phase25-growth-test
+./tools/Manage-DevelopmentScenario.ps1 -Action Inspect -DataDirectory F:/Codex/MFFemulator/runtime/development/phase25-growth-test -SkipBuild
+./tools/Manage-DevelopmentScenario.ps1 -Action Run -DataDirectory F:/Codex/MFFemulator/runtime/development/phase25-growth-test -SkipBuild
 ```
 
 `Create`只接受新/空目录，拒绝覆盖已有存档。参数不提供原账号库导入路径。
@@ -48,7 +50,7 @@ dotnet restore MFFemulator.slnx
 
 ```powershell
 # 先退出游戏，并用 Ctrl+C 停止该测试服务
-./tools/Manage-DevelopmentScenario.ps1 -Action Restore -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test -SkipBuild
+./tools/Manage-DevelopmentScenario.ps1 -Action Restore -DataDirectory F:/Codex/MFFemulator/runtime/development/phase25-growth-test -SkipBuild
 ```
 
 - `Create`保存`initial-snapshot.db`和目录绑定/哈希清单`development-scenarios.json`。
@@ -60,7 +62,7 @@ dotnet restore MFFemulator.slnx
 ## 直接CLI与验证
 
 ```powershell
-dotnet tools/MFFemulator.DevTools/bin/Release/net10.0/MFFemulator.DevTools.dll inspect F:/Codex/MFFemulator/runtime/development/my-growth-test
+dotnet tools/MFFemulator.DevTools/bin/Release/net10.0/MFFemulator.DevTools.dll inspect F:/Codex/MFFemulator/runtime/development/phase25-growth-test
 pwsh -NoProfile -File tests/Test-DevelopmentScenario.ps1
 powershell.exe -NoProfile -File tests/Test-DevelopmentScenario.ps1
 ```
@@ -70,7 +72,7 @@ CLI只包含`create/inspect/restore`，不注册到游戏协议入口。自动�
 
 ## 2026-12-17 接入与动画资源补充
 
-本页旧场景表描述初始夹具；用户活动目录已经变化，第三账号当前为浩克，不能按表重置推断。当前问题及集中验收见[Phase23/24状态](phase24-growth-fixes-2026-12-17.md)。
+场景表描述当前工具创建的夹具，并不反映已有活动目录的存档。Phase23/24 的高级技能、种子页签和动画已获用户实机确认；新增普通 T4 与 ISO‑8 的验收见[Phase25](phase25-growth-2026-12-17.md)。
 
 `Run`显式传入服务ContentRoot；在默认私有动画目录找到manifest时自动提供BundleEach参数。新增独立连接脚本，`Status`只读配置/转发，必要时建立ADB连接；`Connect -LocalCdn`可设置本机websvr转发和客户端已有cdn.txt覆盖；`Restore`按各自所有权记录撤销。调用前确认DataDirectory是要使用的隔离库。
 

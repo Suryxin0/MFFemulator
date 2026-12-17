@@ -226,6 +226,149 @@ public sealed class HigherGrowthTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TierThreeHulkUpgradesToTierFourWithCurrentPrerequisitesAndPersists()
+    {
+        // Mirrors the read-only state observed on development account 2 without
+        // touching its live database: T3 Hulk, level/cap 80, potential 12, gear 30.
+        await Seed(tier: 3, pg: 12, level: 80, rank: 30);
+        await SetTierFourReadyHulkSkills();
+        var before = (await Stored())!;
+        var rule = content.Tiers["2:3"];
+        var request = P("hulk-t4");
+        request["isn"] = B64(string.Join(',', rule.Materials.Select(x => x.Id)));
+
+        var result = Assert.IsType<HigherGrowthResult>(
+            await service.HandleAsync(session, "UpgradeHeroTier", request));
+
+        Assert.Equal(1000246, (long)result.Hero["id"]!);
+        Assert.Equal(80, (int)result.Hero["lv"]!);
+        Assert.Equal(80, (int)result.Hero["mLv"]!);
+        Assert.Equal(12, (int)result.Hero["pg"]!);
+        Assert.Equal(new[] { 100020110, 100020210, 100020310, 100023101, 100020510, 100022610 },
+            result.Hero["skill"]!.AsArray().Select(x => (int)x!).ToArray());
+        Assert.Equal(100000000 - rule.Coin, (long)result.Ugi["gcoin"]!);
+        Assert.Equal(100000 - 1000, (long)result.Items.Single(x => x.InstanceId == 1330001).Quantity);
+        var state = (await Stored())!;
+        Assert.DoesNotContain(state.Characters, x => x.CharacterId == 1000236);
+        Assert.Contains(state.Characters, x => x.CharacterId == 1000246);
+        Assert.Equal(1000246, (long)JsonNode.Parse(state.Progress.Single(x => x.Name == "accountInfo").ValueJson)!["repHeroId"]!);
+        Assert.Equal(Json(result), Json(await service.HandleAsync(session, "UpgradeHeroTier", request)));
+        using var reopened = Administration();
+        Assert.Equal(1000246, Hero((await reopened.LoadGameAccountAsync(session))!).CharacterId);
+        Assert.Equal(Json(result), Json(await service.HandleAsync(
+            await reopened.OpenSelectedSessionAsync(), "UpgradeHeroTier", request)));
+        Assert.Equal(1000236, Hero(before).CharacterId);
+    }
+
+    [Theory]
+    [InlineData("level", 79)]
+    [InlineData("cap", 81)]
+    [InlineData("potential", 11)]
+    [InlineData("gear", 25)]
+    [InlineData("skill", 100020109)]
+    public async Task TierFourRejectsIncompleteCurrentClientPrerequisitesWithoutMutation(string field, int value)
+    {
+        await Seed(tier: 3, pg: 12, level: 80, rank: 30);
+        await SetTierFourReadyHulkSkills();
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            var hero = Hero(account);
+            var details = JsonNode.Parse(hero.DetailsJson)!.AsObject();
+            switch (field)
+            {
+                case "level": hero.Level = value; break;
+                case "cap": details["mLv"] = value; hero.DetailsJson = details.ToJsonString(); break;
+                case "potential": details["pg"] = value; hero.DetailsJson = details.ToJsonString(); break;
+                case "gear":
+                    details["equipments"]![0]!["id"] = equipment.Equipment.Values
+                        .Single(x => x.Group == 2 && x.Slot == 1 && x.Rank == value).Id;
+                    hero.DetailsJson = details.ToJsonString();
+                    break;
+                case "skill":
+                    details["skill"]![0] = value;
+                    hero.DetailsJson = details.ToJsonString();
+                    break;
+            }
+            return new JsonObject();
+        });
+        var before = Json(await Stored());
+        var rule = content.Tiers["2:3"];
+        var request = P("hulk-t4-" + field);
+        request["isn"] = B64(string.Join(',', rule.Materials.Select(x => x.Id)));
+        Assert.Null(await service.HandleAsync(session, "UpgradeHeroTier", request));
+        Assert.Equal(before, Json(await Stored()));
+    }
+
+    [Fact]
+    public async Task TierFourAwakenedHeroKeepsTheAppendedAwakenSkill()
+    {
+        var form = content.Heroes.Values.Single(x => x.Group == 9 && x.Tier == 3 && x.Grade == 6 && x.Uniform == 0);
+        Assert.Equal(1, form.PotentialAwaken);
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            account.Characters.Clear(); account.Items.Clear();
+            var details = basic.Summons[9].Hero.DeepClone().AsObject();
+            foreach (var field in new[] { "id", "lv", "exp" }) details.Remove(field);
+            details["grade"] = 6; details["aLv"] = 6; details["pg"] = 12;
+            details["mLv"] = 80; details["psp"] = 0; details["rpup"] = 0;
+            details["skill"] = new JsonArray(form.Skills.Take(6).Select((id, i) =>
+                (JsonNode)JsonValue.Create(id - id % 100 + (i == 3 ? 1 : 10))!).Append(
+                JsonValue.Create(form.Skills[8] - form.Skills[8] % 100 + 6)).ToArray());
+            foreach (var gear in details["equipments"]!.AsArray())
+                gear!["id"] = equipment.Equipment.Values.Single(x => x.Group == 9 && x.Rank == 30
+                    && x.Slot == (int)gear["type"]!).Id;
+            account.Characters.Add(new AccountCharacter { AccountId = account.Id, CharacterId = form.Id,
+                Level = 80, DetailsJson = details.ToJsonString() });
+            var profile = JsonNode.Parse(account.Progress.Single(x => x.Name == "accountInfo").ValueJson)!.AsObject();
+            profile["heroID"]![0] = form.Id; profile["repHeroId"] = form.Id;
+            account.Progress.Single(x => x.Name == "accountInfo").ValueJson = profile.ToJsonString();
+            account.Balances.Single(x => x.Resource == "gcoin").Amount = 10000000;
+            var rule = content.Tiers["9:3"];
+            for (var i = 0; i < rule.Materials.Count; i++)
+            {
+                var material = rule.Materials[i];
+                account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 9100 + i,
+                    ItemId = material.Id, ItemType = material.Type, Quantity = material.Quantity,
+                    DetailsJson = "{\"lockYN\":0}" });
+            }
+            return new JsonObject();
+        });
+        var rule = content.Tiers["9:3"];
+        var request = new Dictionary<string, string> { ["heroGroupID"] = "9", ["cKey"] = "awake-t4",
+            ["isn"] = B64(string.Join(',', Enumerable.Range(0, rule.Materials.Count).Select(i => 9100 + i))) };
+        var result = Assert.IsType<HigherGrowthResult>(await service.HandleAsync(session, "UpgradeHeroTier", request));
+        Assert.Equal(form.Next, (long)result.Hero["id"]!);
+        Assert.Equal(form.Skills[8] - form.Skills[8] % 100 + 6, (int)result.Hero["skill"]![6]!);
+        Assert.Equal(7, result.Hero["skill"]!.AsArray().Count);
+    }
+
+    [Fact]
+    public async Task TierFourReceiptWriteFailureRollsBackThenSucceeds()
+    {
+        await Seed(tier: 3, pg: 12, level: 80, rank: 30);
+        await SetTierFourReadyHulkSkills();
+        var rule = content.Tiers["2:3"];
+        var request = P("hulk-t4-fault");
+        request["isn"] = B64(string.Join(',', rule.Materials.Select(x => x.Id)));
+        var before = Json(await Stored());
+        await using var db = factory.CreateDbContext();
+        await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailTierFour BEFORE INSERT ON HeroGrowthReceipts BEGIN SELECT RAISE(ABORT, 'tier four receipt fault'); END;");
+        await Assert.ThrowsAsync<DbUpdateException>(() => service.HandleAsync(session, "UpgradeHeroTier", request));
+        Assert.Equal(before, Json(await Stored()));
+        await db.Database.ExecuteSqlRawAsync("DROP TRIGGER FailTierFour;");
+        Assert.Equal(1000246, (long)(await service.HandleAsync(session, "UpgradeHeroTier", request))!.Hero["id"]!);
+    }
+
+    private Task<JsonObject?> SetTierFourReadyHulkSkills() => accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+    {
+        var hero = Hero(account);
+        var details = JsonNode.Parse(hero.DetailsJson)!.AsObject();
+        details["skill"] = new JsonArray(100020110, 100020210, 100020310, 100023101, 100020510, 100022610);
+        hero.DetailsJson = details.ToJsonString();
+        return new JsonObject();
+    });
+
+    [Fact]
     public async Task ReceiptFailureRollsBackAndAccountsStayIsolated()
     {
         await Seed(pg: 1);

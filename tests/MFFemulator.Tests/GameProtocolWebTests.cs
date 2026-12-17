@@ -21,6 +21,72 @@ public sealed class GameProtocolWebTests
     private readonly MffPacketCodec codec = new();
 
     [Fact]
+    public async Task LoginProjectsStoredUniformsWithoutBackfillingLegacyOwnership()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-uniform-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            GameSession ownerSession;
+            GameSession emptySession;
+            GameSession legacySession;
+            JsonArray starter;
+            await using (var server = new TestServer(directory))
+            {
+                using var client = server.CreateClient();
+                var accounts = server.Services.GetRequiredService<AccountAdministration>();
+                var owner = await accounts.CreateAsync("Owner");
+                var empty = await accounts.CreateAsync("Empty");
+                var legacy = await accounts.CreateAsync("Legacy import");
+                await accounts.SelectAsync(owner);
+                ownerSession = await LoginAsync(client);
+                await accounts.SelectAsync(empty);
+                emptySession = await LoginAsync(client);
+                await accounts.SelectAsync(legacy);
+                legacySession = await LoginAsync(client);
+                starter = await Costumes(client, ownerSession);
+                Assert.Equal(10, starter.Count);
+                var contexts = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
+                await using (var db = await contexts.CreateDbContextAsync())
+                {
+                    var row = await db.Progress.SingleAsync(x => x.AccountId == owner && x.Name == "costumeInfo");
+                    var uniforms = JsonNode.Parse(row.ValueJson)!.AsArray();
+                    uniforms[0]!["cosExp"] = 600;
+                    row.ValueJson = uniforms.ToJsonString();
+                    (await db.Progress.SingleAsync(x => x.AccountId == empty && x.Name == "costumeInfo")).ValueJson = "[]";
+                    db.Remove(await db.Progress.SingleAsync(x => x.AccountId == legacy && x.Name == "costumeInfo"));
+                    await db.SaveChangesAsync();
+                }
+                // A normal transaction must not turn the compatibility response
+                // into persistent ownership on an account from a former schema.
+                Assert.NotNull(await accounts.ExecuteAsync<JsonObject>(legacySession.Binding, (_, _) => new JsonObject()));
+                await using var after = await contexts.CreateDbContextAsync();
+                Assert.False(await after.Progress.AnyAsync(x => x.AccountId == legacy && x.Name == "costumeInfo"));
+            }
+            await using (var server = new TestServer(directory))
+            {
+                using var client = server.CreateClient();
+                Assert.Equal(600, (int)(await Costumes(client, ownerSession))[0]!["cosExp"]!);
+                Assert.Empty(await Costumes(client, emptySession));
+                Assert.True(JsonNode.DeepEquals(starter, await Costumes(client, legacySession)));
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+
+        async Task<JsonArray> Costumes(HttpClient client, GameSession session)
+        {
+            using var response = await SendPacketAsync(client,
+                codec.WriteRequest("Login?", session.PacketKey, session.Binding.Token));
+            response.EnsureSuccessStatusCode();
+            var payload = JsonNode.Parse(codec.ReadResponse(await response.Content.ReadAsByteArrayAsync(), session.PacketKey, true));
+            return payload!["desc"]!["costumeInfo"]!.AsArray();
+        }
+    }
+
+    [Fact]
     public async Task HeroRankResponseEchoesRequestedGroupWithoutChangingAccountState()
     {
         var directory = Path.Combine(Path.GetTempPath(), "mff-rank-tests", Guid.NewGuid().ToString("N"));

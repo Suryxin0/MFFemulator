@@ -33,6 +33,7 @@ public sealed class HigherGrowthWebTests
                 await accounts.ExecuteAsync<JsonObject>(session.Binding, (account, _) =>
                 {
                     var details = basic.Summons[2].Hero.DeepClone().AsObject();
+                    account.Characters.RemoveAll(x => (int?)JsonNode.Parse(x.DetailsJson)?["gid"] == 2);
                     foreach (var field in new[] { "id", "lv", "exp" }) details.Remove(field);
                     details["pg"] = 14; details["mLv"] = 82;
                     details["skill"] = new JsonArray(100020106, 100020206, 100020306);
@@ -182,6 +183,76 @@ public sealed class HigherGrowthWebTests
             }
         }
         finally { SqliteConnection.ClearAllPools(); Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task EncryptedTierThreeHulkEvolutionPersistsAndReplaysAfterHostRestart()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-hulk-tier4-http", Guid.NewGuid().ToString("N"));
+        string token, key;
+        JsonObject upgraded;
+        var request = $"UpgradeHeroTier?heroGroupID=2&isn={B64("1001,1002,1003,1004")}&cKey=hulk-t4";
+        try
+        {
+            await using (var server = new Server(directory))
+            {
+                using var client = server.CreateClient();
+                var accounts = server.Services.GetRequiredService<AccountAdministration>();
+                await accounts.CreateAsync("T3 Hulk HTTP fixture");
+                var session = await accounts.OpenSelectedGameSessionAsync();
+                token = session.Binding.Token; key = session.PacketKey;
+                var higher = server.Services.GetRequiredService<HigherGrowthContent>();
+                var basic = server.Services.GetRequiredService<HeroGrowthContent>();
+                var equipment = server.Services.GetRequiredService<EquipmentContent>();
+                var rule = higher.Tiers["2:3"];
+                await accounts.ExecuteAsync<JsonObject>(session.Binding, (account, _) =>
+                {
+                    var details = basic.Summons[2].Hero.DeepClone().AsObject();
+                    foreach (var field in new[] { "id", "lv", "exp" }) details.Remove(field);
+                    details["grade"] = 6; details["aLv"] = 6; details["pg"] = 12;
+                    details["mLv"] = 80; details["psp"] = 0; details["rpup"] = 0;
+                    details["skill"] = new JsonArray(100020110, 100020210, 100020310, 100023101, 100020510, 100022610);
+                    foreach (var gear in details["equipments"]!.AsArray())
+                        gear!["id"] = equipment.Equipment.Values.Single(x => x.Group == 2 && x.Rank == 30
+                            && x.Slot == (int)gear["type"]!).Id;
+                    account.Characters.Add(new AccountCharacter { AccountId = account.Id, CharacterId = 1000236,
+                        Level = 80, DetailsJson = details.ToJsonString() });
+                    account.Balances.Single(x => x.Resource == "gcoin").Amount = 6000000;
+                    var profile = account.Progress.Single(x => x.Name == "accountInfo");
+                    var info = JsonNode.Parse(profile.ValueJson)!.AsObject();
+                    info["repHeroId"] = 1000236; info["heroID"]![0] = 1000236;
+                    profile.ValueJson = info.ToJsonString();
+                    account.Items.Clear();
+                    for (var i = 0; i < rule.Materials.Count; i++)
+                    {
+                        var material = rule.Materials[i];
+                        account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 1001 + i,
+                            ItemId = material.Id, ItemType = material.Type, Quantity = material.Quantity,
+                            DetailsJson = "{\"lockYN\":0}" });
+                    }
+                    return new JsonObject();
+                });
+                upgraded = await Send(client, request, token, key);
+                Assert.Equal(1000246, (long)upgraded["desc"]!["hero"]!["id"]!);
+                Assert.Equal(1000000, (long)upgraded["desc"]!["coin"]!);
+                Assert.Equal(rule.Materials.Count, upgraded["desc"]!["item"]!.AsArray().Count);
+            }
+            await using (var server = new Server(directory))
+            {
+                using var client = server.CreateClient();
+                Assert.True(JsonNode.DeepEquals(upgraded, await Send(client, request, token, key)));
+                var login = await Send(client, "Login?", token, key, true);
+                var hero = login["desc"]!["heroList"]!.AsArray().Single(x => (int)x!["gid"]! == 2)!;
+                Assert.Equal(1000246, (long)hero["id"]!);
+                Assert.Equal(80, (int)hero["lv"]!); Assert.Equal(12, (int)hero["pg"]!);
+                Assert.Equal(100020110, (int)hero["skill"]![0]!);
+                Assert.Equal(1000000, (long)login["desc"]!["ugi"]!["gcoin"]!);
+                var inventory = await Send(client, "SyncData?", token, key);
+                foreach (var id in new[] { 1320001, 1330001, 1330002, 1330003 })
+                    Assert.DoesNotContain(inventory["desc"]!["inventory"]!.AsArray(), x => (int)x!["id"]! == id);
+            }
+        }
+        finally { SqliteConnection.ClearAllPools(); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }
 
     private static string B64(string text) => Convert.ToBase64String(Encoding.ASCII.GetBytes(text));

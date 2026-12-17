@@ -83,6 +83,8 @@ public sealed class AccountResponses(StartupResponses responses)
             value["exp"] = character.Experience;
             return (JsonNode)value;
         }).ToArray());
+        if (progress.TryGetValue("costumeInfo", out var costumes))
+            desc["costumeInfo"] = JsonNode.Parse(costumes);
         desc["inventory"] = ProjectInventory(account);
         foreach (var field in new[] { "tutorials", "introTutorialSkip", "afterTutorialBranch", "maxis", "stagePlayInfo" })
         {

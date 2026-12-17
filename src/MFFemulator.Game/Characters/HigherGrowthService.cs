@@ -139,16 +139,22 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
     private HigherGrowthResult? Tier(Account account, AccountCharacter hero, JsonObject value, HigherHero form,
         IReadOnlyDictionary<string, string> p, long now)
     {
-        // Current T4 has a separate discount system. Do not silently charge the
-        // legacy full-price row before that contract has been reconciled.
-        if (form.Tier is not (1 or 2) || !content.Heroes.TryGetValue(form.Next, out var target)
+        if (form.Tier is not (1 or 2 or 3) || !content.Heroes.TryGetValue(form.Next, out var target)
             || !content.Tiers.TryGetValue($"{form.Group}:{form.Tier}", out var rule)
             || target.Tier != form.Tier + 1 || !target.Visible || !form.Visible
             || form.Grade != 6 || (int)value["grade"]! != 6 || (int)value["aLv"]! < 6
             || hero.Level < (int)value["mLv"]!) return null;
-        var rank = form.Tier == 1 ? C("REQ_POTENTIAL_SEARCH_GEAR") : C("REQ_INFINITY_UPGRADE_GEAR");
+        var rank = form.Tier switch
+        {
+            1 => C("REQ_POTENTIAL_SEARCH_GEAR"),
+            2 => C("REQ_INFINITY_UPGRADE_GEAR"),
+            _ => C("REQ_INFINITY_UPGRADE_GEAR_TIER4")
+        };
         if (!EquipmentReady(value, form.Group, rank)
-            || (form.Tier == 2 && ((int)value["pg"]! < content.PotentialLimits[0] || form.PotentialAwaken != 0))) return null;
+            || (form.Tier == 2 && ((int)value["pg"]! < content.PotentialLimits[0] || form.PotentialAwaken != 0))
+            || (form.Tier == 3 && ((int)value["pg"]! < content.PotentialLimits[1]
+                || hero.Level < C("REQ_INFINITY_UPGRADE_LEVEL_TIER4")
+                || !TierFourSkillsReady(value, form, C("REQ_INFINITY_UPGRADE_SKILL_TIER4"))))) return null;
         if (!p.TryGetValue("isn", out var encoded)) return null;
         var serials = Encoding.ASCII.GetString(Convert.FromBase64String(encoded)).Split(',').Select(long.Parse).Distinct().ToArray();
         var selected = new List<(AccountItem Item, long Quantity)>();
@@ -171,14 +177,45 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
         CurrencyChanges.Spend(account, "gcoin", rule.Coin);
         var skills = value["skill"]!.AsArray();
         // Skills change base with tier/uniform, while learned levels survive.
-        value["skill"] = new JsonArray(skills.Select((x, i) => (JsonNode)JsonValue.Create(
-            target.Skills[i] - target.Skills[i] % 100 + (int)x! % 100)!).ToArray());
+        value["skill"] = new JsonArray(skills.Select((x, i) =>
+        {
+            // The awakened skill is appended to the learned-skill list, while
+            // its static HERO_LIST slot is 8; T4 slot 9 is a separate battle skill.
+            var targetSkill = form.Tier == 3 && form.PotentialAwaken == 1 && i == 6
+                ? form.Skills[8] : target.Skills[i];
+            return (JsonNode)JsonValue.Create(targetSkill - targetSkill % 100 + (int)x! % 100)!;
+        }).ToArray());
         var replacement = new AccountCharacter { AccountId = account.Id, CharacterId = target.Id,
             Level = hero.Level, Experience = hero.Experience, DetailsJson = hero.DetailsJson };
         Save(replacement, value);
         var representative = HeroIdentityChanges.Replace(account, hero, replacement);
         AddAgentGrowth(account, form.Tier, target.Tier);
         return Result(account, "tier", replacement, changes, now) with { RepresentativeHero = representative };
+    }
+
+    private static bool TierFourSkillsReady(JsonObject value, HigherHero form, int requiredLevel)
+    {
+        var skills = value["skill"]?.AsArray();
+        if (skills is null || form.Skills.Count < 9) return false;
+        var awakened = form.PotentialAwaken == 1;
+        var learnedCount = awakened ? 7 : 6;
+        if (skills.Count != learnedCount) return false;
+
+        for (var i = 0; i < 6; i++)
+        {
+            var skill = (int?)skills[i];
+            var expectedBase = form.Skills[i] - form.Skills[i] % 100;
+            if (skill is null || expectedBase <= 0 || skill.Value - skill.Value % 100 != expectedBase
+                || skill.Value % 100 is < 1 or > 10) return false;
+            if ((i is 0 or 1 or 2 or 4 or 5) && skill.Value % 100 < requiredLevel) return false;
+        }
+
+        if (!awakened) return true;
+        var awakeId = form.Skills[8];
+        var awake = (int?)skills[6];
+        return awakeId > 0 && awake is not null
+            && awake.Value - awake.Value % 100 == awakeId - awakeId % 100
+            && awake.Value % 100 is >= 1 and <= 6;
     }
 
     private static List<(AccountItem Item, long Quantity)>? Select(Account account, IReadOnlyDictionary<string, string> p)

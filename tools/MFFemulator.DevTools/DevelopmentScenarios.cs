@@ -37,6 +37,7 @@ public static class DevelopmentScenarios
         var basic = HeroGrowthContent.Load(Path.Combine(contentDirectory, "hero-growth-content.json"));
         var types = HeroTypeContent.Load(Path.Combine(contentDirectory, "hero-type-content.json"));
         var index = ItemIndexContent.Load(Path.Combine(contentDirectory, "item-index.json.gz"));
+        var iso8 = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(contentDirectory, "iso8-content.json")))!.AsObject();
         var template = StarterTemplateLoader.Load(Path.Combine(contentDirectory, "starter-template.json"));
         Directory.CreateDirectory(directory);
         using var lease = Lease(directory);
@@ -51,7 +52,7 @@ public static class DevelopmentScenarios
         foreach (var (name, tier, level, pg, rank) in new[]
         { ("first-potential", 2, 60, 0, 20), ("second-potential", 3, 70, 6, 25), ("third-potential", 4, 80, 12, 30) })
         {
-            // Captain America has all three potential bands in the current
+            // Hulk has all three potential bands in the current
             // configuration. Identity is looked up, never hard-coded by ID.
             const int group = 2;
             var form = content.Heroes.Values.Single(x => x.Group == group && x.Uniform == 0 && x.Tier == tier && x.Grade == 6);
@@ -83,6 +84,10 @@ public static class DevelopmentScenarios
                 account.Characters.Clear();
                 account.Characters.Add(new AccountCharacter { AccountId = account.Id, CharacterId = form.Id,
                     Level = level, Experience = 0, DetailsJson = value.ToJsonString() });
+                // These scenarios replace the starter roster with base Hulk.
+                // Do not retain uniforms belonging to the removed starter heroes.
+                if (account.Progress.SingleOrDefault(x => x.Name == "costumeInfo") is { } costumes)
+                    costumes.ValueJson = "[]";
                 var profile = account.Progress.Single(x => x.Name == "accountInfo");
                 var p = JsonNode.Parse(profile.ValueJson)!.AsObject();
                 p["heroID"] = new JsonArray(Enumerable.Range(0, 15).Select(i => (JsonNode)JsonValue.Create(i == 0 ? form.Id : 0L)!).ToArray());
@@ -116,6 +121,7 @@ public static class DevelopmentScenarios
                     var quantity = item.MaxStack == 999 ? 1_000_000 : checked(item.MaxStack * 2);
                     InventoryChanges.Add(account, item.ItemId, item.ItemType, item.MaxStack, quantity);
                 }
+                if (name == "first-potential") SeedIso8(account, iso8);
                 return new JsonObject();
             });
             scenarios.Add(new(id, name, tier, level, pg, rank, form.Id));
@@ -134,6 +140,38 @@ public static class DevelopmentScenarios
             "TEST ONLY: artificial search points and stage prerequisites. Not natural gameplay evidence; never merge into player saves.", scenarios);
         await File.WriteAllTextAsync(Path.Combine(directory, Marker), JsonSerializer.Serialize(manifest, JsonSerializerOptions.Web));
         return manifest;
+    }
+
+    private static void SeedIso8(Account account, JsonObject iso8)
+    {
+        // Artificial items only in a newly created development database. No
+        // production grant path, natural drop, or player-save edits are implied.
+        CurrencyChanges.Add(account, "gcashFree", 2000);
+        var rows = new (int Id, int Count, int Level)[]
+        {
+            (20005001, 1, 0), (20005001, 1, 5), (20006001, 1, 5),
+            (20106001, 1, 0), (20706001, 1, 5), (7106, 80, 0), (3361, 2, 0),
+            // Pre-awakened +4 target for the separate quick regression;
+            // the +5 chaotic row above is six-star ordinary enhancement.
+            (20010001, 1, 0)
+        };
+        foreach (var (id, count, level) in rows)
+        {
+            var row = iso8["items"]![id.ToString()]!;
+            var changes = InventoryChanges.Add(account, id, (int)row["item_type"]!, (int)row["max_stack"]!, count);
+            var options = row["option_groups"]!.AsArray().Select(group =>
+            {
+                var groupId = (int)group!;
+                var choice = iso8["random_options"]![groupId.ToString()]![0]!;
+                return $"{groupId}-{(int)choice["ability_id"]!}-{(int)choice["minimum"]!}";
+            });
+            foreach (var item in changes)
+            {
+                var state = JsonNode.Parse(item.DetailsJson)!.AsObject();
+                state["enLv"] = level; state["opt"] = string.Join(',', options);
+                item.DetailsJson = state.ToJsonString();
+            }
+        }
     }
 
     public static async Task<object> InspectAsync(string directory)

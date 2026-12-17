@@ -120,6 +120,10 @@
     {
       "name": "aro",
       "valueJson": "{\"agel\":0,\"aggl\":4,\"aggroup\":1,\"agge\":7560,\"agee\":0,\"aggr\":11203,\"agal\":[],\"aglv\":4,\"agsp\":3}"
+    },
+    {
+      "name": "costumeInfo",
+      "valueJson": "[{\"gid\":1,\"cosGrade\":1,\"cosID\":10100001,\"cosExp\":0,\"cosGID\":10100001,\"cosOpts\":\"\",\"equipYN\":0},{\"gid\":1,\"cosGrade\":1,\"cosID\":10600001,\"cosExp\":0,\"cosGID\":10600001,\"cosOpts\":\"\",\"equipYN\":1},{\"gid\":3,\"cosGrade\":1,\"cosID\":10100003,\"cosExp\":0,\"cosGID\":10100003,\"cosOpts\":\"\",\"equipYN\":0},{\"gid\":3,\"cosGrade\":1,\"cosID\":10400003,\"cosExp\":0,\"cosGID\":10400003,\"cosOpts\":\"\",\"equipYN\":0},{\"gid\":3,\"cosGrade\":1,\"cosID\":10900003,\"cosExp\":0,\"cosGID\":10900003,\"cosOpts\":\"\",\"equipYN\":1},{\"gid\":7,\"cosGrade\":1,\"cosID\":10100007,\"cosExp\":0,\"cosGID\":10100007,\"cosOpts\":\"\",\"equipYN\":0},{\"gid\":7,\"cosGrade\":1,\"cosID\":10400007,\"cosExp\":0,\"cosGID\":10400007,\"cosOpts\":\"\",\"equipYN\":1},{\"gid\":10,\"cosGrade\":1,\"cosID\":10500010,\"cosExp\":0,\"cosGID\":10500010,\"cosOpts\":\"\",\"equipYN\":1},{\"gid\":27,\"cosGrade\":1,\"cosID\":10400027,\"cosExp\":0,\"cosGID\":10400027,\"cosOpts\":\"\",\"equipYN\":1},{\"gid\":31,\"cosGrade\":1,\"cosID\":10300031,\"cosExp\":0,\"cosGID\":10300031,\"cosOpts\":\"\",\"equipYN\":1}]"
     }
   ]
 }

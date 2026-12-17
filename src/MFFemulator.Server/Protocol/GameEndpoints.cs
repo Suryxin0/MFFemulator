@@ -44,7 +44,8 @@ public static class GameEndpoints
         ILoggerFactory loggers, HeroGrowthService growth, HeroGrowthResponses growthResponses,
         EquipmentService equipment, EquipmentResponses equipmentResponses,
         HeroTypeService heroTypes, HeroTypeResponses typeResponses,
-        HigherGrowthService higher, HigherGrowthResponses higherResponses, CancellationToken cancellationToken)
+        HigherGrowthService higher, HigherGrowthResponses higherResponses, Iso8Service iso8Service,
+        Iso8PopularRankResponses iso8PopularRank, CancellationToken cancellationToken)
     {
         try
         {
@@ -62,6 +63,23 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "UsedHeroRank" when session is not null
+                    && decoded.GetParameters().GetValueOrDefault("rankType") == Iso8PopularRankResponses.Iso8RankType:
+                    var popularity = iso8PopularRank.Project(decoded.GetParameters(), now);
+                    if (popularity is not null)
+                        return Results.Bytes(codec.WriteResponse(popularity.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
+                case "UnlockIsoDeck" or "ChangeISODeck" or "ChangeISOSet" or "UnequipISO8"
+                    or "EnchantISO8" or "CombineISO8" or "CombineISO8Multi"
+                    or "AwakenISO8" or "AwakenDirectISO8" or "ChangeOptionISO8":
+                case "UseItem" when int.TryParse(decoded.GetParameters().GetValueOrDefault("itemType"), out var isoType)
+                    && (Iso8Service.IsIso8(isoType) || isoType == 340):
+                    if (session is null) break;
+                    var iso = await iso8Service.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    if (iso is not null)
+                        return Results.Bytes(codec.WriteResponse(iso.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
                 case "OpenHeroPotential" or "UpgradeHeroPotential" or "PHUseHeroMap" or "UpgradeHeroTier" when session is not null:
                     var advanced = await higher.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
                     if (advanced is not null)

@@ -41,7 +41,22 @@ public sealed class DevelopmentScenarioTests
                 var login = new AccountResponses(new StartupResponses(Path.Combine(Content, "startup-responses.json")))
                     .Project("Login", state, 1);
                 Assert.Equal(scenario.HeroId, (long)login["desc"]!["heroList"]![0]!["id"]!);
+                Assert.Empty(login["desc"]!["costumeInfo"]!.AsArray());
                 Assert.Equal(5, login["desc"]!["stagePlayInfo"]!["stageClearInfo"]!.AsArray().Count);
+                if (scenario.Name == "first-potential")
+                {
+                    var stones = state.Items.Where(x => x.ItemId == 20005001).ToArray();
+                    Assert.Equal(2, stones.Length);
+                    Assert.Equal(new[] { 0, 5 }, stones.Select(x => (int)JsonNode.Parse(x.DetailsJson)!["enLv"]!).Order());
+                    Assert.All(stones, x => Assert.Equal("101510100-21-108", (string?)JsonNode.Parse(x.DetailsJson)!["opt"]));
+                    Assert.Equal(80, state.Items.Single(x => x.ItemId == 7106).Quantity);
+                    var target = state.Items.Single(x => x.ItemId == 20010001);
+                    Assert.Equal(0, (int)JsonNode.Parse(target.DetailsJson)!["enLv"]!);
+                    Assert.Equal(0, (int)JsonNode.Parse(target.DetailsJson)!["wear"]!);
+                    var material = state.Items.Single(x => x.ItemId == 20706001);
+                    Assert.Equal(5, (int)JsonNode.Parse(material.DetailsJson)!["enLv"]!);
+                }
+                else Assert.DoesNotContain(state.Items, x => Iso8Service.IsIso8(x.ItemType));
                 Assert.NotNull(await service.HandleAsync(session, "OpenHeroPotential", new Dictionary<string, string>
                 { ["heroGroupID"] = "2", ["cKey"] = scenario.Name }));
             }

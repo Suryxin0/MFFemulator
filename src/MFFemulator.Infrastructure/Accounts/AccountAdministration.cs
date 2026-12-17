@@ -207,8 +207,7 @@ public sealed class AccountAdministration(
         // Earlier databases contain only five progress fragments. Supply new
         // defaults in the detached read without replacing their saved state.
         var saved = account.Progress.Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
-        account.Progress.AddRange(StarterProgress.Create(template, account.CreatedAt)
-            .Where(x => !saved.Contains(x.Name)));
+        account.Progress.AddRange(MissingProgressDefaults(account, saved));
         await transaction.CommitAsync(cancellationToken);
         return account;
     }
@@ -290,8 +289,7 @@ public sealed class AccountAdministration(
                     cancellationToken);
             if (account is null) return null;
             var saved = account.Progress.Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
-            account.Progress.AddRange(StarterProgress.Create(template, account.CreatedAt)
-                .Where(x => !saved.Contains(x.Name)));
+            account.Progress.AddRange(MissingProgressDefaults(account, saved));
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
             var result = await operation(account, db, now, cancellationToken);
             if (result is null) return null;
@@ -305,6 +303,12 @@ public sealed class AccountAdministration(
             mutationGate.Release();
         }
     }
+
+    private IEnumerable<AccountProgress> MissingProgressDefaults(Account account, HashSet<string> saved) =>
+        // Older saves may not be starter accounts. The shared Login costume
+        // fallback must never become authoritative ownership on their next write.
+        StarterProgress.Create(template, account.CreatedAt)
+            .Where(x => x.Name != "costumeInfo" && !saved.Contains(x.Name));
 
     private void ApplyTemplate(Account account, long initializedAt)
     {

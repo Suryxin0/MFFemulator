@@ -283,3 +283,11 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 官方CDN配置的真实token解决此前错目录404；证据`research/private/12.4.1/phase24-device-20261217/cdn-probe/`。两个10字节设备缓存之一属于shop，不直接证明动画请求失败。
 - 当前模型/制服动画链与RVA见`.local/phase24-followup-20261217/animation-current-chain.txt`。Hulk/CaptainAmerica/IronMan解析为AnimationClip，不是视频；PC/MuMu真实HTTP逐字节结果`real-resource-http.json`。没有原客户端成功播放结论。
 - 最后源码全量143.NET，33.Python、5采集及双PS回归通过；公开独立导出与GitHub结果以阶段页最终补录为准。用户活动库进度未写，只有连接工具元数据和设备新增cdn.txt。
+
+## E34 Phase25：普通 T4、ISO‑8 及制服
+
+- 浩克失败由仅接受 T1/T2 的后端分支造成；当前就绪谓词见 `.local/higher-growth-20261216/ready-and-level.txt`，费用来自目标表 `HERO_TIER_UP[2:3]`。用户原测试账号 2 的实机操作已通过；前后只读存档对照在 `.local/phase25-live-setup/t4-before.json`、`t4-after.json`。标准价只扣一次；未验证活动折扣。
+- ISO‑8 内容和制服规则均从 12.4.1 text 独立重提并字节匹配。产物哈希、已接操作和证据边界见[Phase25](../docs/phase25-growth-2026-12-17.md)。客户端声明及 URL 字符串与旧事务相互核对；响应随机语义仍区分旧版依据与当前验收。
+- 制服 E16 Login 明确提供 10 条 `costumeInfo`，与原 Login 兼容片段一致；E17 提供各自独立快照。旧存档没保存该字段时，默认显示不证明拥有。新号、显式空数据、独立账号和旧库缺片段均有隔离投影回归；未回写既有账号，也未把过往快照重导入。制服交易尚未接线。
+- ISO‑8 首轮实机说明与截图：进入套装窗口、+4→+5 混合觉醒触发通用 unsupported；其余已测项目暂无问题。当前客户端有 `GetHeroPopularISO8RankInfo` / `GetISO8PopularRankInfoOK`，榜单数据为旧 `iso8_popular_rank.py` 12.2 脱敏历史快照（非实时 12.4.1 数据）。只读夹具基线与后续回执区分六星强化 +5 和红星觉醒材料；已移除觉醒的材料强化零误判，未改洗词条限制。
+- 用户确认两处专项实机通过；服务端观察到 `UsedHeroRank` 与 `ChangeISOSet`，隔离库扣费和升级回执对照见 `.local/phase25-live-setup/iso8-recheck-confirmed.json`。混合觉醒实机为普通六星强化 +2 强力能源一颗加四颗成长能源；六星强化 +5 混乱能源是自动回归，不冒称同剂量同品种实机。

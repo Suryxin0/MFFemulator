@@ -70,6 +70,13 @@ def extract(source_path: Path, output_path: Path, allow_progressed: bool = False
     progress.update(accountInfo=account_info, ugi=ugi, cardContents=login2["cardContents"])
     if "aro" in login:
         progress["aro"] = copy.deepcopy(login["aro"])
+    # An explicit empty array is authoritative. An absent field is not enough
+    # to infer ownership, particularly for imported accounts.
+    if "costumeInfo" in login:
+        costumes = login["costumeInfo"]
+        if not isinstance(costumes, list) or any(not isinstance(row, dict) for row in costumes):
+            raise ValueError("Login costumeInfo must be an array of uniform records")
+        progress["costumeInfo"] = copy.deepcopy(costumes)
     result = {
         "id": ("post-tutorial-12.2.0-reference-v2" if source_version == "12.2.0"
                else f"post-tutorial-{source_version}-guest-v1"),
