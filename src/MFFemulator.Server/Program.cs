@@ -87,6 +87,10 @@ builder.Services.AddSingleton(services => new Iso8PopularRankResponses(
 builder.Services.AddSingleton<AccountResponses>();
 
 var app = builder.Build();
+// Release only after the host has drained and stopped serving requests.
+// The outer using still disposes the lease if startup fails.
+if (developmentLease is not null)
+    app.Lifetime.ApplicationStopped.Register(developmentLease.Dispose);
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<GameDbContext>>().CreateDbContextAsync();
