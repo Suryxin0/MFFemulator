@@ -14,6 +14,106 @@ namespace MFFemulator.Tests;
 public sealed class HigherGrowthWebTests
 {
     [Fact]
+    public async Task MaterialSkillHttpPersistsAndReplaysAfterHostRestart()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-material-skill-http", Guid.NewGuid().ToString("N"));
+        string token, key;
+        JsonObject upgraded;
+        var request = $"EnhanceSkill?heroID=1000246&heroGroupID=2&skillIDs={B64("100020106-100020110")}&cKey=material-http";
+        try
+        {
+            await using (var server = new Server(directory))
+            {
+                using var client = server.CreateClient();
+                var accounts = server.Services.GetRequiredService<AccountAdministration>();
+                await accounts.CreateAsync("Material skill HTTP");
+                var session = await accounts.OpenSelectedGameSessionAsync();
+                token = session.Binding.Token; key = session.PacketKey;
+                var basic = server.Services.GetRequiredService<HeroGrowthContent>();
+                await accounts.ExecuteAsync<JsonObject>(session.Binding, (account, _) =>
+                {
+                    var details = basic.Summons[2].Hero.DeepClone().AsObject();
+                    foreach (var field in new[] { "id", "lv", "exp" }) details.Remove(field);
+                    details["pg"] = 14; details["mLv"] = 82;
+                    details["skill"] = new JsonArray(100020106, 100020206, 100020306);
+                    account.Characters.Add(new AccountCharacter { AccountId = account.Id, CharacterId = 1000246,
+                        Level = 80, DetailsJson = details.ToJsonString() });
+                    account.Balances.Single(x => x.Resource == "gcoin").Amount = 3000000;
+                    account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 1330001,
+                        ItemId = 1330001, ItemType = 133, Quantity = 300, DetailsJson = "{\"lockYN\":0}" });
+                    return new JsonObject();
+                });
+                upgraded = await Send(client, request, token, key);
+                Assert.Equal(728000, (long)upgraded["desc"]!["coin"]!);
+                Assert.Equal(100020110, (int)upgraded["desc"]!["skill"]![0]!);
+                Assert.Equal(50, (long)upgraded["desc"]!["item"]![0]!["qty"]!);
+            }
+            await using (var server = new Server(directory))
+            {
+                using var client = server.CreateClient();
+                Assert.True(JsonNode.DeepEquals(upgraded, await Send(client, request, token, key)));
+                var login = await Send(client, "Login?", token, key, true);
+                var hero = login["desc"]!["heroList"]!.AsArray().Single(x => (long)x!["id"]! == 1000246)!;
+                Assert.Equal(100020110, (int)hero["skill"]![0]!);
+                Assert.Equal(728000, (long)login["desc"]!["ugi"]!["gcoin"]!);
+                var inventory = await Send(client, "SyncData?", token, key);
+                var material = inventory["desc"]!["inventory"]!.AsArray().Single(x => (int)x!["id"]! == 1330001)!;
+                Assert.Equal(50, (long)material["qty"]!);
+            }
+        }
+        finally { SqliteConnection.ClearAllPools(); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task RenewKeepsMaterialExpEnabledAndThirdPotentialSeedCanLevelHulk()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-third-material-http", Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var server = new Server(directory);
+            using var client = server.CreateClient();
+            var accounts = server.Services.GetRequiredService<AccountAdministration>();
+            await accounts.CreateAsync("Third potential HTTP fixture");
+            var session = await accounts.OpenSelectedGameSessionAsync();
+            var basic = server.Services.GetRequiredService<HeroGrowthContent>();
+            await accounts.ExecuteAsync<JsonObject>(session.Binding, (account, _) =>
+            {
+                var details = basic.Summons[2].Hero.DeepClone().AsObject();
+                foreach (var field in new[] { "id", "lv", "exp" }) details.Remove(field);
+                details["grade"] = 6; details["pg"] = 14; details["mLv"] = 82;
+                account.Characters.Add(new AccountCharacter { AccountId = account.Id, CharacterId = 1000246,
+                    Level = 80, DetailsJson = details.ToJsonString() });
+                account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 9982,
+                    ItemId = 9982, ItemType = 353, Quantity = 1000000, DetailsJson = "{\"lockYN\":0}" });
+                return new JsonObject();
+            });
+            var original = (await accounts.LoadGameAccountAsync(session.Binding))!;
+            var login = await Send(client, "Login?", session.Binding.Token, session.PacketKey, true);
+            var enabled = (int)login["desc"]!["levelupPopupTabOpenYn"]!;
+            Assert.Equal(1, enabled);
+            foreach (var i in Enumerable.Range(0, 3))
+            {
+                var renew = await Send(client, $"RenewData?cKey=refresh{i}", session.Binding.Token, session.PacketKey);
+                Assert.Equal(enabled, (int)renew["desc"]!["levelupPopupTabOpenYn"]!);
+                var seed = Assert.Single(renew["desc"]!["inventory"]!.AsArray(), x => (int)x!["id"]! == 9982)!;
+                Assert.Equal(353, (int)seed["type"]!); Assert.Equal(1000000, (long)seed["qty"]!);
+            }
+            var afterRefresh = (await accounts.LoadGameAccountAsync(session.Binding))!;
+            Assert.Equal(original.UpdatedAt, afterRefresh.UpdatedAt);
+            Assert.Equal(original.Characters.Select(x => (x.CharacterId, x.Level, x.DetailsJson)).Order(),
+                afterRefresh.Characters.Select(x => (x.CharacterId, x.Level, x.DetailsJson)).Order());
+            var request = $"PHUseHeroMap?heroGroupID=2&cnt=1000&data={B64("9982-1000")}&cKey=third-level";
+            var leveled = await Send(client, request, session.Binding.Token, session.PacketKey);
+            Assert.Equal(82, (int)leveled["desc"]!["hero"]![0]!["lv"]!);
+            Assert.True(JsonNode.DeepEquals(leveled,
+                await Send(client, request, session.Binding.Token, session.PacketKey)));
+            var state = (await accounts.LoadGameAccountAsync(session.Binding))!;
+            Assert.Equal(999000, state.Items.Single(x => x.ItemId == 9982).Quantity);
+        }
+        finally { SqliteConnection.ClearAllPools(); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
     public async Task EncryptedWholeFirstPotentialChainReplaysAfterHostRestart()
     {
         var directory = Path.Combine(Path.GetTempPath(), "mff-higher-http", Guid.NewGuid().ToString("N"));

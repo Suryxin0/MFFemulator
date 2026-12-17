@@ -1,5 +1,11 @@
 # MFFemulator
 
+## 最新状态（2026-12-17，Phase23/24）
+
+当前优先修复已接入养成，不继续扩展派遣。已接入12.4.1材料型高级技能事务、修复RenewData材料页签标志，并准备全部132个当前版本动画包的本地CDN接入。升阶是当前英雄/制服的模型动画，不是视频。143项.NET与33项Python通过；原客户端集中验收仍未完成。详见[本批完整状态与交接](docs/phase24-growth-fixes-2026-12-17.md)及[隔离工具](docs/development-scenarios.md)。
+
+**以下Phase19/22的测试计数与暂停安排保留为历史记录，不覆盖上述最新状态。**
+
 最新优先级：英雄养成及真实解锁前置。装备/类型之后，已接入三段潜力开发与强化、潜力等级提升及普通T2/T3晋升；全量119项.NET、26项Python通过，原客户端新增模块实机仍待验收。用户已确认下一步优先真实派遣至4-2，不伪造通关/探索点。见[Phase19高阶养成交接](docs/phase19-higher-growth.md)及[Phase18装备/类型](docs/phase18-hero-development.md)。以下旧计数和顺序按历史时点阅读。
 
 最新进展（Phase22）：已采纳审查建议，新增[隔离养成验收工具](docs/development-scenarios.md)，并修复代表英雄引用、强化内部库存契约及新增兼容迁移。当前137项.NET、26项Python通过；新工具PowerShell 7/5.1各6项离线检查通过。新功能原客户端验收仍待进行，派遣不自动恢复。见[阶段结果与待核对边界](docs/phase22-review-improvements.md)。

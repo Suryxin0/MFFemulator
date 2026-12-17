@@ -21,6 +21,12 @@ public sealed class AccountResponses(StartupResponses responses)
         if (operation is "SyncData" or "RenewData")
         {
             desc["inventory"] = ProjectInventory(account);
+            // 12.4.1 RenewData.LoadJson unconditionally resets this flag from
+            // GetInt(..., 0). The reduced SyncData template omits it, disabling
+            // material EXP even though Login enabled it and inventory is intact.
+            // Reuse the version-scoped Login value; never alter player progress.
+            if (operation == "RenewData")
+                desc["levelupPopupTabOpenYn"] = responses.Copy("Login", now)["desc"]!["levelupPopupTabOpenYn"]!.DeepClone();
             return response;
         }
 

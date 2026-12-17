@@ -273,3 +273,13 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 当前SynastryIntensionPopup.OnClickIntension(0x1628a3c)、PanelHeroPotentialEnhance.OnClickEnhance(0x158f48c)先读MyData.Coin与费用比较，不足时SYS_NOTENOUGH_GOLD原版提示，不走后续升级提交。本批据此不新增服务端余额拒绝；人工构造的不足余额测试与正常客户端范围区分。
 - 基础HeroGrowthService.Rank此前只改队伍未改repHeroId；已与高级Tier共用最小引用维护，并验证代表/非代表、重登投影及原有失败回滚。
 - 旧迁移处理列表曾改变，本批新增NormalizeLegacyGrowthReceipts归一已应用旧Up后留下的记录；冲突/未知项不覆盖。隔离旧库、写失败回滚和备份恢复通过。
+
+
+## E33 Phase23/24 当前养成反馈修复（2026-12-17）
+
+- 公开汇总：[Phase23/24完整状态](../docs/phase24-growth-fixes-2026-12-17.md)。当前text源SHA256为623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7。35,796技能边/15,256材料边；数据为12.4.1，协议及幂等机制复用旧证据，版本边界不混称。
+- 原生RenewData无条件默认0覆写levelupPopupTabOpenYn与材料type3独立门控；原生证据`.local/phase24-followup-20261217/flag-parse.txt`、`renew-callpath.txt`。服务端仅保留Login的原值，UI实证待验。
+- 当前BUNDLE_EACH为TextAsset Base64 UTF-16LE TSV，3,809条；全部132个anim_* ZIP按当前MD5/长度/CRC通过；私有资源、manifest、下载来源及SHA256在`research/private/12.4.1/bundle-each/`，不提交Git。
+- 官方CDN配置的真实token解决此前错目录404；证据`research/private/12.4.1/phase24-device-20261217/cdn-probe/`。两个10字节设备缓存之一属于shop，不直接证明动画请求失败。
+- 当前模型/制服动画链与RVA见`.local/phase24-followup-20261217/animation-current-chain.txt`。Hulk/CaptainAmerica/IronMan解析为AnimationClip，不是视频；PC/MuMu真实HTTP逐字节结果`real-resource-http.json`。没有原客户端成功播放结论。
+- 最后源码全量143.NET，33.Python、5采集及双PS回归通过；公开独立导出与GitHub结果以阶段页最终补录为准。用户活动库进度未写，只有连接工具元数据和设备新增cdn.txt。

@@ -9,9 +9,15 @@ using MFFemulator.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MFFemulator.Server.Protocol;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls(builder.Configuration["Urls"] ?? "http://127.0.0.1:5080");
+
+var bundleEachDirectory = builder.Configuration["MFF:BundleEachDirectory"];
+var bundleEachManifestPath = builder.Configuration["MFF:BundleEachManifest"];
+var bundleEachManifest = LoadBundleEachManifest(bundleEachDirectory, bundleEachManifestPath);
 
 var dataDirectory = Path.GetFullPath(
     builder.Configuration["MFF:DataDirectory"] ?? "runtime", builder.Environment.ContentRootPath);
@@ -108,7 +114,49 @@ app.Use(async (context, next) =>
 app.UseStaticFiles();
 app.MapRazorPages();
 app.MapGameEndpoints();
+app.MapGet("/BundleEach/{file}", (HttpContext context, string file) => ServeBundleEach(context, file, bundleEachManifest));
+app.MapGet("/mheroesgb/DIST/Android/{clientHash}/BundleEach/{file}",
+    (HttpContext context, string clientHash, string file) => ServeBundleEach(context, file, bundleEachManifest, clientHash));
 app.MapGet("/health", () => Results.Ok(new { status = "running", clientVersion = "12.4.1" }));
 app.Run();
+
+static IReadOnlyDictionary<string, string> LoadBundleEachManifest(string? directory, string? manifestPath)
+{
+    if (string.IsNullOrWhiteSpace(directory) || string.IsNullOrWhiteSpace(manifestPath)
+        || !Directory.Exists(directory) || !File.Exists(manifestPath))
+        return new Dictionary<string, string>(StringComparer.Ordinal);
+    var root = Path.GetFullPath(directory);
+    var input = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(manifestPath))
+        ?? throw new InvalidDataException("BundleEach manifest is not a JSON object.");
+    var result = new Dictionary<string, string>(StringComparer.Ordinal);
+    foreach (var pair in input)
+    {
+        if (!Regex.IsMatch(pair.Key, "\\A[0-9A-F]{32}\\.zip\\z", RegexOptions.CultureInvariant))
+            throw new InvalidDataException($"Invalid BundleEach resource key: {pair.Key}");
+        var candidate = Path.GetFullPath(Path.Combine(root, pair.Value));
+        if (!candidate.StartsWith(root + Path.DirectorySeparatorChar,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+            || !File.Exists(candidate))
+            throw new InvalidDataException($"BundleEach resource is missing or outside its root: {pair.Key}");
+        result[pair.Key] = candidate;
+    }
+    return result;
+}
+
+static IResult ServeBundleEach(HttpContext context, string file, IReadOnlyDictionary<string, string> manifest,
+    string? clientHash = null)
+{
+    context.Response.Headers.CacheControl = "no-store";
+    if ((clientHash is not null && !Regex.IsMatch(clientHash, "\\A[0-9a-f]{32}\\z", RegexOptions.CultureInvariant))
+        || !Regex.IsMatch(file, "\\A[0-9A-F]{32}\\.zip\\z", RegexOptions.CultureInvariant)
+        || !manifest.TryGetValue(file, out var path) || !File.Exists(path))
+    {
+        context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("MFFemulator.BundleEach")
+            .LogWarning("BundleEach resource unavailable: {File}", file);
+        return Results.NotFound();
+    }
+    context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    return Results.File(path, "application/zip", enableRangeProcessing: false);
+}
 
 public partial class Program;

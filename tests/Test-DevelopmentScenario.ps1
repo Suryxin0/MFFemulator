@@ -3,8 +3,20 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../tools/Use-ProjectCache.ps1')
 $scriptPath = Join-Path $PSScriptRoot '../tools/Manage-DevelopmentScenario.ps1'
 $errors = $null; $tokens = $null
-$null = [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errors)
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errors)
 if ($errors.Count -gt 0) { throw 'Development launcher syntax failed.' }
+$launch = @($ast.FindAll({ param($node)
+    $node -is [System.Management.Automation.Language.CommandAst] -and
+    $node.Extent.Text -match '--MFF:DataDirectory'
+}, $true))
+if ($launch.Count -ne 1 -or $launch[0].Extent.Text -notmatch '--contentRoot\s+\$serverDirectory') {
+    throw 'Run must explicitly forward the server content root from any working directory.'
+}
+if ($launch[0].Extent.Text -notmatch '@bundleArguments' -or
+    $ast.Extent.Text -notmatch "'--MFF:BundleEachDirectory'" -or
+    $ast.Extent.Text -notmatch "'--MFF:BundleEachManifest'") {
+    throw 'Run must forward the prepared resource directory and manifest together.'
+}
 $global:MffDevCalls = New-Object 'System.Collections.Generic.List[object]'
 $global:MffDevExit = 0
 function dotnet {
@@ -28,6 +40,6 @@ try {
     $global:MffDevExit = 0
     & $scriptPath -Action Inspect -DataDirectory $target -ToolPath $fake
     if (@($global:MffDevCalls | Where-Object { $_[0] -eq 'build' }).Count -ne 1) { throw 'Build forwarding failed.' }
-    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 6 offline development-tool checks passed.')
+    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 8 offline development-tool checks passed.')
 }
 finally { Remove-Item -LiteralPath $fake }

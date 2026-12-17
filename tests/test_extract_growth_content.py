@@ -21,7 +21,9 @@ class GrowthContentExtractionTests(unittest.TestCase):
                 "ordinary": {"skill_group_id": 1000135, "from_skill": 100013501, "to_skill": 100013502,
                              "hero_group_id": 1, "coin_cost": 50000, "required_hero_level": 10,
                              "material_id": 0, "material_qty": 0},
-                "advanced": {"skill_group_id": 1000135, "material_id": 9, "material_qty": 5},
+                "advanced": {"skill_group_id": 1000135, "from_skill": 100013506, "to_skill": 100013507,
+                             "hero_group_id": 1, "coin_cost": 448000, "required_hero_level": 72,
+                             "material_id": 9, "material_qty": 5},
                 "other": {"skill_group_id": 20}}})
             starter = self.write(root, "starter.json", {"characters": [{"detailsJson": '{"skill":[100013501]}'}]})
             capture = self.write(root, "capture.json", {"request": {"plaintext": "EnhanceSkill?heroID=7"},
@@ -33,8 +35,10 @@ class GrowthContentExtractionTests(unittest.TestCase):
             extract_skills(catalog, capture, starter, common, output, root / "fixture.json")
             result = json.loads(output.read_bytes())
             self.assertEqual(50000, result["transitions"]["ordinary"]["coinCost"])
-            self.assertEqual(1, len(result["transitions"]))
-            self.assertEqual(1, result["omittedMaterialTransitions"])
+            self.assertEqual(2, len(result["transitions"]))
+            self.assertEqual({"9": 5}, result["transitions"]["advanced"]["materials"])
+            self.assertEqual(1, result["materialTransitions"])
+            self.assertEqual(0, result["omittedMaterialTransitions"])
             self.assertEqual({"achievement": [], "gq": {"gqdata": 0}}, result["response"]["desc"])
             self.assertNotIn("do-not-copy", output.read_text())
             self.assertNotIn("private-quest", output.read_text())

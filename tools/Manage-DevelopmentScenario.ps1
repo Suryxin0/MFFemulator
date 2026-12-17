@@ -2,7 +2,8 @@ param(
     [ValidateSet('Create', 'Inspect', 'Restore', 'Run')][string]$Action = 'Create',
     [Parameter(Mandatory = $true)][string]$DataDirectory,
     [switch]$SkipBuild,
-    [string]$ToolPath
+    [string]$ToolPath,
+    [string]$BundleEachDirectory
 )
 
 Set-StrictMode -Version Latest
@@ -34,11 +35,21 @@ switch ($Action) {
         if (@($listeners | Where-Object { $_.Port -eq 5080 }).Count -gt 0) {
             throw 'Port 5080 is already used. Stop the existing server yourself before starting this isolated test server.'
         }
-        $server = Join-Path $root 'src/MFFemulator.Server/bin/Release/net10.0/MFFemulator.Server.dll'
+        $serverDirectory = Join-Path $root 'src/MFFemulator.Server'
+        $server = Join-Path $serverDirectory 'bin/Release/net10.0/MFFemulator.Server.dll'
         if (-not (Test-Path -LiteralPath $server)) { throw 'Build the server first.' }
+        if (-not $BundleEachDirectory) {
+            $BundleEachDirectory = Join-Path $root 'research/private/12.4.1/bundle-each'
+        }
+        $bundleArguments = @()
+        $bundleManifest = Join-Path $BundleEachDirectory 'manifest.json'
+        if (Test-Path -LiteralPath $bundleManifest) {
+            $bundleArguments = @('--MFF:BundleEachDirectory', [System.IO.Path]::GetFullPath($BundleEachDirectory),
+                '--MFF:BundleEachManifest', [System.IO.Path]::GetFullPath($bundleManifest))
+        }
         Write-Host ('TEST ONLY server: ' + $DataDirectory)
         Write-Host 'Synthetic prerequisites are not natural gameplay completion. No device/network settings are changed.'
-        & dotnet $server --MFF:DataDirectory $DataDirectory --urls http://127.0.0.1:5080
+        & dotnet $server --contentRoot $serverDirectory --MFF:DataDirectory $DataDirectory --urls http://127.0.0.1:5080 @bundleArguments
         if ($LASTEXITCODE -ne 0) { throw 'Isolated server exited with an error.' }
     }
 }

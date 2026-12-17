@@ -35,7 +35,8 @@ def main():
                      captures / "decoded/exp_chip_20260906_000124_013.json", args.starter_state)
         skill_extract(args.catalog, legacy / "hero_skill_upgrade/mff_hero_skill_upgrade_002.json",
                       rebuilt / "starter-template.json", runtime / "team-response.json", rebuilt / "skill-content.json",
-                      rebuilt / "enhance-skill-shape.json", rebuilt / "hero-growth-content.json")
+                      rebuilt / "enhance-skill-shape.json", rebuilt / "hero-growth-content.json",
+                      runtime / "higher-growth-content.json")
         story_extract(args.bundle, legacy / "local_guest_story_state.json", rebuilt / "story-content.json",
                       finish_capture=legacy / "story_1_1_repeat/mff_story_1_1_repeat_004.json",
                       stage_ids=(490101, 490102, 490103, 490201, 490202, 490203))
@@ -51,7 +52,8 @@ def main():
         summary = {"targetVersion": "12.4.1", "bundleSha256": hero["bundleSha256"],
                    "verification": "all six outputs reproduced byte-for-byte from local current bundle and pinned captures",
                    "counts": {name: len(hero[name]) for name in ["summons", "masteries", "ranks", "thresholds", "chips", "automaticEquipment", "options"]},
-                   "ordinarySkillTransitions": len(skill["transitions"]), "verifiedSha256": verified,
+                   "skillTransitions": len(skill["transitions"]),
+                   "materialSkillTransitions": skill["materialTransitions"], "verifiedSha256": verified,
                    "newNativeT1GroupsIncluded": [g for g in [294, 295, 296, 297] if str(g) in hero["summons"]],
                    "clientAcceptance": "pending consolidated Phase13 acceptance"}
         args.report.parent.mkdir(parents=True, exist_ok=True)

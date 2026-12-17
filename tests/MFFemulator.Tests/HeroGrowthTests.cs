@@ -382,6 +382,52 @@ public sealed class HeroGrowthTests : IAsyncLifetime
         Assert.Equal(new long[] { 1001302, 1001302, 0 }, info["heroID"]!.AsArray().Select(x => (long)x!));
     }
 
+    [Theory]
+    [InlineData(100020107, 40, 448000)]
+    [InlineData(100020110, 250, 2272000)]
+    public async Task CurrentHulkMaterialSkillConsumesMultipleStacksAndReplaysAfterReopening(int target, long material, long cost)
+    {
+        var catalog = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,
+            "content", "12.4.1", "skill-content.json"))).RootElement;
+        var transition = catalog.GetProperty("transitions").EnumerateObject().Single(x =>
+            x.Value.GetProperty("before").GetInt32() == 100020106 && x.Value.GetProperty("after").GetInt32() == 100020107);
+        Assert.Equal(448000, transition.Value.GetProperty("coinCost").GetInt64());
+        Assert.Equal(40, transition.Value.GetProperty("materials").GetProperty("1330001").GetInt32());
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            var original = account.Characters.First();
+            var details = JsonNode.Parse(original.DetailsJson)!.AsObject();
+            details["gid"] = 2;
+            details["skill"] = new JsonArray(100020106, 100020206, 100020306);
+            account.Characters.Remove(original);
+            account.Characters.Add(new AccountCharacter { AccountId = account.Id, CharacterId = 1000201,
+                Level = 80, DetailsJson = details.ToJsonString() });
+            account.Balances.Single(x => x.Resource == "gcoin").Amount = 3_000_000;
+            account.Items.AddRange(new[] { (90L, 20L), (91L, material - 20) }.Select(x => new AccountItem
+            { AccountId = account.Id, InstanceId = x.Item1, ItemId = 1330001, ItemType = 133,
+                Quantity = x.Item2, DetailsJson = "{\"lockYN\":0}" }));
+            return new JsonObject();
+        });
+        var before = Convert.ToBase64String(Encoding.ASCII.GetBytes($"100020106-{target}"));
+        var request = P(("heroID", "1000201"), ("heroGroupID", "2"), ("skillIDs", before), ("cKey", "hulk-6-7"));
+        var service = new SkillService(accounts, SkillContent.Load(PathFor("skill-content.json")));
+        failure.FailNext = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.EnhanceAsync(session, request));
+        var rolledBack = Assert.IsType<Account>(await Stored());
+        Assert.Equal(3_000_000, Gold(rolledBack));
+        Assert.Equal(new long[] { 20, material - 20 }, rolledBack.Items.Where(x => x.ItemId == 1330001).OrderBy(x => x.InstanceId).Select(x => x.Quantity));
+        var response = Assert.IsType<JsonObject>(await service.EnhanceAsync(session, request));
+        Assert.Equal(3_000_000 - cost, (long)response["desc"]!["coin"]!);
+        Assert.Equal(new long[] { 0, 0 }, (response["desc"]!["item"]!.AsArray().Select(x => (long)x!["qty"]!)));
+        using var reopened = Administration();
+        var replay = await new SkillService(reopened, SkillContent.Load(PathFor("skill-content.json"))).EnhanceAsync(session,
+            P(("heroID", "1000201"), ("heroGroupID", "2"), ("skillIDs", before), ("cKey", "new-key")));
+        Assert.True(JsonNode.DeepEquals(response, replay));
+        var persisted = Assert.IsType<Account>(await reopened.LoadGameAccountAsync(session));
+        Assert.Equal(target, (int)JsonNode.Parse(persisted.Characters.Single(x => x.CharacterId == 1000201).DetailsJson)!["skill"]![0]!);
+        Assert.Equal(3_000_000 - cost, Gold(persisted));
+    }
+
     public Task DisposeAsync()
     {
         accounts.Dispose(); Directory.Delete(directory, true); return Task.CompletedTask;

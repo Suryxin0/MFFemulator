@@ -66,3 +66,17 @@ powershell.exe -NoProfile -File tests/Test-DevelopmentScenario.ps1
 ```
 
 CLI只包含`create/inspect/restore`，不注册到游戏协议入口。自动测试覆盖三个起点开发潜力、Login投影、会话失效、恢复、外来目录拒绝、快照损坏拒绝、实际测试服务器运行期间锁定；脚本测试仅模拟命令，不操作设备。
+
+
+## 2026-12-17 接入与动画资源补充
+
+本页旧场景表描述初始夹具；用户活动目录已经变化，第三账号当前为浩克，不能按表重置推断。当前问题及集中验收见[Phase23/24状态](phase24-growth-fixes-2026-12-17.md)。
+
+`Run`显式传入服务ContentRoot；在默认私有动画目录找到manifest时自动提供BundleEach参数。新增独立连接脚本，`Status`只读配置/转发，必要时建立ADB连接；`Connect -LocalCdn`可设置本机websvr转发和客户端已有cdn.txt覆盖；`Restore`按各自所有权记录撤销。调用前确认DataDirectory是要使用的隔离库。
+
+```powershell
+./tools/Set-DevelopmentConnection.ps1 -Action Status -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test
+./tools/Set-DevelopmentConnection.ps1 -Action Connect -LocalCdn -DataDirectory F:/Codex/MFFemulator/runtime/development/my-growth-test
+```
+
+CDN覆盖不是全资源离线镜像；目前只准备当前表全部动画资源，缺失其他资源会404/no-store。最新自动验证、已做设备改动及待验范围见阶段页。不要为连接故障重建/恢复活动库。

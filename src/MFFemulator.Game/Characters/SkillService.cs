@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Game.Characters;
 
@@ -11,10 +12,11 @@ public sealed record SkillContent(JsonObject Response, IReadOnlyDictionary<strin
         File.ReadAllText(path), JsonSerializerOptions.Web) ?? throw new InvalidDataException("Skill content is empty.");
 }
 
-public sealed record SkillUpgrade(int Before, int After, int HeroGroupId, long CoinCost, int RequiredHeroLevel);
+public sealed record SkillUpgrade(int Before, int After, int HeroGroupId, long CoinCost, int RequiredHeroLevel,
+    IReadOnlyDictionary<int, long>? Materials = null);
 
 // Migrated from hero_skill_transaction.prepare_hero_skill_enhancement and
-// account_store._enhance_skill. Ordinary no-material transitions only; legacy
+// account_store._enhance_skill. Current ordinary and material transitions; legacy
 // invalid/restriction branches and cross-account captured progress are not copied.
 public sealed class SkillService(IGameAccountStore accounts, SkillContent content)
 {
@@ -39,6 +41,22 @@ public sealed class SkillService(IGameAccountStore accounts, SkillContent conten
         var index = skills.Select((value, i) => (value, i)).Where(x => x.value!.GetValue<int>() == upgrade.Before)
             .Select(x => (int?)x.i).SingleOrDefault();
         if (index is null) return null;
+        // Resolve every stack before mutating, then let the account transaction
+        // persist materials, gold, skills and the historical response together.
+        var selected = new List<(AccountItem Item, long Quantity)>();
+        foreach (var (itemId, quantity) in upgrade.Materials ?? new Dictionary<int, long>())
+        {
+            var remaining = quantity;
+            foreach (var item in account.Items.Where(x => x.ItemId == itemId).OrderBy(x => x.InstanceId))
+            {
+                var used = Math.Min(remaining, item.Quantity);
+                if (used > 0) selected.Add((item, used));
+                remaining -= used;
+                if (remaining == 0) break;
+            }
+            if (remaining != 0) return null;
+        }
+        var changed = selected.Select(x => InventoryChanges.Consume(account, x.Item, x.Quantity)).ToArray();
         skills[index.Value] = upgrade.After;
         hero.DetailsJson = details.ToJsonString();
         var coin = account.Balances.Single(x => x.Resource == "gcoin");
@@ -50,6 +68,9 @@ public sealed class SkillService(IGameAccountStore accounts, SkillContent conten
         desc["coin"] = coin.Amount;
         var ugi = CurrencyChanges.Project(account);
         desc["ugi"] = ugi;
+        if (changed.Length > 0)
+            desc["item"] = new JsonArray(changed.Select(x => (JsonNode)new JsonObject
+                { ["isn"] = x.InstanceId, ["qty"] = x.Quantity }).ToArray());
         receipts[key] = response.DeepClone();
         if (receiptFragment is null)
             account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "skillReceipts", ValueJson = receipts.ToJsonString() });
@@ -69,6 +90,7 @@ public sealed class SkillService(IGameAccountStore accounts, SkillContent conten
             var totalCost = 0L;
             var requiredLevel = 0;
             var group = 0;
+            var materials = new Dictionary<int, long>();
             var visited = new HashSet<int>();
             while (current != target && visited.Add(current))
             {
@@ -78,11 +100,14 @@ public sealed class SkillService(IGameAccountStore accounts, SkillContent conten
                 var edge = edges[0];
                 group = edge.HeroGroupId;
                 totalCost = checked(totalCost + edge.CoinCost);
+                if (edge.Materials is not null)
+                    foreach (var (item, quantity) in edge.Materials)
+                        materials[item] = checked(materials.GetValueOrDefault(item) + quantity);
                 requiredLevel = Math.Max(requiredLevel, edge.RequiredHeroLevel);
                 current = edge.After;
             }
             if (current != target || group == 0) return false;
-            upgrade = new SkillUpgrade(before, target, group, totalCost, requiredLevel);
+            upgrade = new SkillUpgrade(before, target, group, totalCost, requiredLevel, materials);
             return true;
         }
         catch (FormatException) { return false; }
