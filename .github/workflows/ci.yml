@@ -38,19 +38,39 @@ jobs:
           dotnet tool restore
           dotnet build MFFemulator.slnx -c Release --no-restore
       - name: Run .NET tests
+        id: dotnet_tests
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test tests/MFFemulator.Tests/MFFemulator.Tests.csproj -c Release --no-build --no-restore --logger trx --results-directory .local/test-results
+          . ./tools/Use-ProjectCache.ps1
+          dotnet test tests/MFFemulator.Tests/MFFemulator.Tests.csproj -c Release --no-build --no-restore --logger 'trx;LogFileName=public-regression.trx' --results-directory .local/test-results
+      - name: Report failed .NET tests
+        if: ${{ failure() && steps.dotnet_tests.outcome == 'failure' }}
+        run: |
+          $trx = '.local/test-results/public-regression.trx'
+          if (-not (Test-Path -LiteralPath $trx)) {
+            Write-Output '::error::The .NET test command failed before it wrote a TRX report.'
+            exit
+          }
+          $report = [xml](Get-Content -LiteralPath $trx -Raw)
+          $failed = $report.SelectNodes("//*[local-name()='UnitTestResult'][@outcome='Failed']")
+          foreach ($test in ($failed | Select-Object -First 10)) {
+            $message = $test.SelectSingleNode(".//*[local-name()='ErrorInfo']/*[local-name()='Message']")
+            $detail = if ($message) { ($message.InnerText -split '\r?\n', 2)[0] } else { '' }
+            $annotation = "$($test.GetAttribute('testName')) $detail"
+            Write-Output ('::error::' + $annotation.Substring(0, [Math]::Min(350, $annotation.Length)).Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A'))
+          }
       - name: Verify EF migrations
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet ef migrations has-pending-model-changes --project src/MFFemulator.Infrastructure --configuration Release --no-build
+          . ./tools/Use-ProjectCache.ps1
+          dotnet tool run dotnet-ef migrations has-pending-model-changes --project src/MFFemulator.Infrastructure --configuration Release --no-build
       - name: Run Python and capture tests
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
+          . ./tools/Use-ProjectCache.ps1
           python -m pip install -r tests/capture/requirements.txt
           python -m unittest discover -s tests -p 'test_*.py' -v
           python -m unittest discover -s tests/capture -p 'test_*.py' -v
