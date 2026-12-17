@@ -81,4 +81,6 @@ def tiny_source():
         "RANDOM_OPTION": {"keys": [123], "counts": [1],
                           "values": [{"id": 124, "type": 6, "min": 5, "max": 9, "prob": 10000}]},
         "UNIFORM_RANDOM_OPTION": {"keys": [96 + g for g in range(1, 7)], "values": [0., 1., 2., 3., 4., 5.]},
+        "UNIFORM_SYNERGY": {"keys": [], "values": []},
+        "GAME_CONFIG": {"UNIFORM_SYNERGY_SALE": 0, "UNIFORM_TOKEN_ITEMID": 80},
     }

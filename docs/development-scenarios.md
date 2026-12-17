@@ -86,3 +86,7 @@ CDN覆盖不是全资源离线镜像；目前只准备当前表全部动画资�
 ## Phase26 联合夹具
 
 上文的普通 `create` 流程保持原样。本批新增独立 `create-hero-closure` 模式（仍只接受新目录）。三个浩克账号没有预填搜索点，改为准备三段券；另加一个含觉醒、原生 T2/T3、普通装备／类型案例的合并账号。可复用原 `Run/Inspect/Restore`。见[Phase26 联合实机说明](phase26-hero-closure.md)。
+
+### Phase27 制服验收
+
+`create-uniform` 使用全新目录创建一个制服测试账号，预置可验穿脱、芯片、升品券、关联词条和限时券兑换的状态。与普通模式一样，支持 Run、Inspect、Restore；不接收正式库作为输入。详见 [Phase27 测试步骤](phase27-uniform.md)。

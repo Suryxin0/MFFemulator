@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Characters;
 using MFFemulator.Game.Story;
 
 namespace MFFemulator.Server.Protocol;
@@ -61,6 +62,7 @@ public sealed class AccountResponses(StartupResponses responses)
         if (operation == "Login2")
         {
             desc["cardContents"] = JsonNode.Parse(progress["cardContents"]);
+            desc[UniformService.FirstPurchaseField] = UniformService.FirstPriceEligible(account) ? 1 : 0;
             return response;
         }
 

@@ -25,7 +25,8 @@ public static class DevelopmentScenarios
     private const string Kind = "MFFemulator-isolated-development-only";
     private const string Snapshot = "initial-snapshot.db";
 
-    public static async Task<DevelopmentManifest> CreateAsync(string directory, string contentDirectory, bool heroClosure = false)
+    public static async Task<DevelopmentManifest> CreateAsync(string directory, string contentDirectory, bool heroClosure = false,
+        bool uniforms = false)
     {
         directory = Path.GetFullPath(directory);
         if (Directory.Exists(directory) && (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
@@ -51,6 +52,7 @@ public static class DevelopmentScenarios
         }
         using var accounts = new AccountAdministration(factory, template, TimeProvider.System, Path.Combine(directory, "backups"));
         var scenarios = new List<DevelopmentScenario>();
+        if (!uniforms)
         foreach (var (name, tier, level, pg, rank) in new[]
         { ("first-potential", 2, 60, 0, 20), ("second-potential", 3, 70, 6, 25), ("third-potential", 4, 80, 12, 30) })
         {
@@ -139,7 +141,12 @@ public static class DevelopmentScenarios
             var extra = await HeroClosureFixture.CreateAsync(accounts, content, closureContent, basic, equipment, types, index);
             scenarios.Add(extra);
         }
-        await accounts.SelectAsync((heroClosure ? scenarios[^1] : scenarios[0]).AccountId);
+        if (uniforms)
+        {
+            var rules = UniformContent.Load(Path.Combine(contentDirectory, "uniform-content.json"), content);
+            scenarios.Add(await UniformFixture.CreateAsync(accounts, content, basic, rules, index));
+        }
+        await accounts.SelectAsync((heroClosure || uniforms ? scenarios[^1] : scenarios[0]).AccountId);
         // Do not carry preparation sessions into an interactive client run.
         await using (var db = factory.CreateDbContext())
         {
@@ -150,7 +157,7 @@ public static class DevelopmentScenarios
             await BackupAsync(db, Path.Combine(directory, Snapshot));
         }
         var manifest = new DevelopmentManifest(Kind, 1, directory, Hash(Path.Combine(directory, Snapshot)), content.BundleSha256,
-            heroClosure
+            heroClosure || uniforms
                 ? "TEST ONLY: synthetic heroes, items and stage prerequisites. Not natural gameplay evidence; never merge into player saves."
                 : "TEST ONLY: artificial search points and stage prerequisites. Not natural gameplay evidence; never merge into player saves.", scenarios);
         await File.WriteAllTextAsync(Path.Combine(directory, Marker), JsonSerializer.Serialize(manifest, JsonSerializerOptions.Web));

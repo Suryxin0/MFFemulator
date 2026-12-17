@@ -45,7 +45,8 @@ public static class GameEndpoints
         EquipmentService equipment, EquipmentResponses equipmentResponses,
         HeroTypeService heroTypes, HeroTypeResponses typeResponses,
         HigherGrowthService higher, HigherGrowthResponses higherResponses, Iso8Service iso8Service,
-        Iso8PopularRankResponses iso8PopularRank, ItemUseDispatcher itemUse, HeroAwakeningService awakening, CancellationToken cancellationToken)
+        Iso8PopularRankResponses iso8PopularRank, ItemUseDispatcher itemUse, HeroAwakeningService awakening,
+        UniformService uniforms, CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
         string? operation = null;
@@ -68,6 +69,26 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "GetGoodsList" when session is not null:
+                    return Results.Bytes(codec.WriteResponse(uniforms.GoodsList(now,
+                            decoded.GetParameters().GetValueOrDefault("shopVersion")).ToJsonString(), session.PacketKey, true),
+                        "application/octet-stream");
+                case "GetRotationGoodsList" when session is not null:
+                    // The verified Login2 snapshot has no rotation entries.
+                    // Do not reopen historical goods as a rotation fallback.
+                    var rotation = new JsonObject { ["err"] = 0, ["now"] = now, ["desc"] = new JsonObject
+                        { ["rotationGoodsList"] = responses.Copy("Login2", now)["desc"]?["rotationGoodsList"]?.DeepClone() ?? new JsonArray() } };
+                    return Results.Bytes(codec.WriteResponse(rotation.ToJsonString(), session.PacketKey, false),
+                        "application/octet-stream");
+                case "EquipCostume" or "UpgradeCostume" or "ChangeCostumeOption" when session is not null:
+                case "BuyGoods" when session is not null && uniforms.IsUniformGoods(decoded.GetParameters()):
+                    knownHandler = true;
+                    if (session is null) break;
+                    var uniform = await uniforms.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    if (uniform is not null)
+                        return Results.Bytes(codec.WriteResponse(uniform.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "ItemLockAndUnLock" or "SellSeveralItems" or "ConvertItem" when session is not null:
                     var inventoryParameters = decoded.GetParameters();
                     if (Iso8InventoryRequests.Parse(decoded.Operation, inventoryParameters) is not { } action) break;

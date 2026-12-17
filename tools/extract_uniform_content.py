@@ -9,7 +9,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
-TABLES = {"ITEM", "HERO_LIST", "UNIFORM", "UNIFORM_UPGRADE", "RANDOM_OPTION", "UNIFORM_RANDOM_OPTION"}
+TABLES = {"ITEM", "HERO_LIST", "UNIFORM", "UNIFORM_UPGRADE", "RANDOM_OPTION", "UNIFORM_RANDOM_OPTION",
+          "UNIFORM_SYNERGY", "GAME_CONFIG"}
 GRADES = set(range(1, 7))
 CONSUMABLE_TYPES = {303, 317, 318, 334, 335}
 
@@ -114,10 +115,21 @@ def build(tables, bundle_hash):
         consumables[item] = {"type": kind, "value": value}
     if {row["type"] for row in consumables.values()} != CONSUMABLE_TYPES:
         raise ValueError("missing uniform consumable family")
+    synergy = {}
+    for row in keyed(tables["UNIFORM_SYNERGY"]).values():
+        left, right = row["uniform_group_1"], row["uniform_group_2"]
+        if left == right or left in synergy or right in synergy or left not in grades or right not in grades:
+            raise ValueError("ambiguous uniform synergy")
+        synergy[left], synergy[right] = right, left
+    config = tables["GAME_CONFIG"]
+    discount, token = config["UNIFORM_SYNERGY_SALE"], config["UNIFORM_TOKEN_ITEMID"]
+    if not 0 <= discount <= 10000 or token not in items:
+        raise ValueError("invalid uniform shopping configuration")
     return {
         "sourceVersion": "12.4.1", "bundleSha256": bundle_hash, "sourceTables": sorted(TABLES),
         "upgrades": upgrades, "optionPools": dict(sorted(pools.items())),
         "optionBonuses": dict(sorted(bonuses.items())), "consumables": consumables,
+        "synergy": dict(sorted(synergy.items())), "synergyDiscount": discount, "uniformToken": token,
     }
 
 

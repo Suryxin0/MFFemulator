@@ -77,6 +77,13 @@ builder.Services.AddSingleton(services => HeroClosureContent.Load(
 builder.Services.AddSingleton<HeroAwakeningService>();
 builder.Services.AddSingleton<PotentialTicketService>();
 builder.Services.AddSingleton<HeroPromotionTicketService>();
+builder.Services.AddSingleton(services => UniformContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uniform-content.json"),
+    services.GetRequiredService<HigherGrowthContent>()));
+builder.Services.AddSingleton(services => UniformShopContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uniform-shop.json"),
+    services.GetRequiredService<UniformContent>()));
+builder.Services.AddSingleton<UniformService>();
 builder.Services.AddSingleton<ItemUseDispatcher>();
 builder.Services.AddSingleton<HigherGrowthResponses>();
 builder.Services.AddSingleton(Iso8Content.Load(
