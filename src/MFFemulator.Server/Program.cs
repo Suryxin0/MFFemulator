@@ -71,6 +71,13 @@ builder.Services.AddSingleton<HeroTypeResponses>();
 builder.Services.AddSingleton(HigherGrowthContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "higher-growth-content.json")));
 builder.Services.AddSingleton<HigherGrowthService>();
+builder.Services.AddSingleton(services => HeroClosureContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-closure-content.json"),
+    services.GetRequiredService<HigherGrowthContent>()));
+builder.Services.AddSingleton<HeroAwakeningService>();
+builder.Services.AddSingleton<PotentialTicketService>();
+builder.Services.AddSingleton<HeroPromotionTicketService>();
+builder.Services.AddSingleton<ItemUseDispatcher>();
 builder.Services.AddSingleton<HigherGrowthResponses>();
 builder.Services.AddSingleton(Iso8Content.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "iso8-content.json")));

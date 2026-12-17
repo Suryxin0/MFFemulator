@@ -19,9 +19,14 @@ public sealed record HeroTypeResult(string Operation, long Now, int Group, int L
     bool Success, InventoryAmount Item, JsonObject Ugi, JsonObject Aro);
 
 public sealed class HeroTypeService(IHeroGrowthAccountStore accounts, HeroTypeContent content,
-    Func<int, int, int>? random = null)
+    Func<int, int, int>? random = null, ItemIndexContent? itemIndex = null, HigherGrowthContent? higher = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
+    private readonly IReadOnlyDictionary<int, ItemDefinition> additionalTickets = itemIndex?.Items
+        .Where(x => x.ItemType is 320 or 336 or 337).ToDictionary(x => x.ItemId)
+        ?? new Dictionary<int, ItemDefinition>();
+
+    public static bool HandlesTicket(string? itemType) => itemType is "320" or "321" or "336" or "337";
     public Task<HeroTypeResult?> HandleAsync(AccountSession session, string operation,
         IReadOnlyDictionary<string, string> p, CancellationToken cancellationToken = default) =>
         accounts.ExecuteGrowthAsync<HeroTypeResult>(session, async (account, receipts, now, token) =>
@@ -39,7 +44,8 @@ public sealed class HeroTypeService(IHeroGrowthAccountStore accounts, HeroTypeCo
             // and IsPotentialOpen (pg > 0). No invented quest/claim predicate.
             if (hero.Level < content.UnlockConditions["ATTR_ENCHANT_UNLOCK_LEVEL"]
                 || ((int?)details["pg"] ?? 0) < content.UnlockConditions["ATTR_ENCHANT_UNLOCK_POTENTIAL"]) return null;
-            var ticket = operation == "UseItem" && p.GetValueOrDefault("itemType") == "321";
+            var ticketType = p.GetValueOrDefault("itemType");
+            var ticket = operation == "UseItem" && HandlesTicket(ticketType);
             if (!ticket && operation != "EnchantHeroAttribute") return null;
             var serial = long.Parse(ticket ? encoded : Encoding.ASCII.GetString(Convert.FromBase64String(encoded)));
             var item = account.Items.SingleOrDefault(x => x.InstanceId == serial);
@@ -49,8 +55,23 @@ public sealed class HeroTypeService(IHeroGrowthAccountStore accounts, HeroTypeCo
             InventoryAmount changed;
             if (ticket)
             {
-                if (item.ItemType != 321 || !content.Tickets.TryGetValue(item.ItemId, out var target)
-                    || target <= level || item.Quantity < 1) return null;
+                if (item.Quantity < 1 || item.ItemType != int.Parse(ticketType!)) return null;
+                int target;
+                if (item.ItemType == 321)
+                {
+                    if (!content.Tickets.TryGetValue(item.ItemId, out target)) return null;
+                }
+                else
+                {
+                    if (!additionalTickets.TryGetValue(item.ItemId, out var definition) || definition.ItemType != item.ItemType)
+                        return null;
+                    target = definition.UseValue;
+                    if (item.ItemType is 320 or 336 && target != level + 1) return null;
+                    if (item.ItemType == 320 && (higher is null || !higher.Heroes.TryGetValue(hero.CharacterId, out var form)
+                        || HeroGrowTypes.StartTier(form.GrowType) != 1)) return null;
+                    if (!content.Rules.ContainsKey($"{typeGroup}:{target}")) return null;
+                }
+                if (target <= level) return null;
                 changed = InventoryChanges.Consume(account, item, 1);
                 level = target; success = true;
             }

@@ -41,19 +41,45 @@ public sealed class EquipmentService(IHeroGrowthAccountStore accounts, Equipment
                 || definition.Group != group || definition.Slot != slot) return null;
             EquipmentResult? result;
             if (operation == "ChangeEquipmentOption") result = ChangeOption(account, equipment, definition, p, now);
-            else
-            {
-                if (p.GetValueOrDefault("useCash") != "0") return null; // No observed cash wire contract in this module.
+            else if (p.GetValueOrDefault("useCash") == "1")
+                result = CrystalUpgrade(account, hero, equipment, operation, now);
+            else if (p.GetValueOrDefault("useCash") == "0")
                 result = operation == "AutoEnchantEquipment"
                     ? AutoUpgrade(account, hero, equipment, now)
                     : operation == "EnchantEquipment" ? ManualUpgrade(account, equipment, p, now) : null;
-            }
+            else return null;
             if (result is null) return null;
             hero.DetailsJson = details.ToJsonString();
             receipts.Add(new HeroGrowthReceipt { RequestKey = key,
                 ValueJson = JsonSerializer.Serialize(result, JsonSerializerOptions.Web) });
             return result;
         }, cancellationToken);
+
+    private EquipmentResult? CrystalUpgrade(Account account, AccountCharacter hero, JsonObject equipment,
+        string operation, long now)
+    {
+        var startingId = (int)equipment["id"]!;
+        if (operation is not ("AutoEnchantEquipment" or "EnchantEquipment")
+            || !content.Transitions.TryGetValue(startingId, out var edge)
+            || edge.Cash <= 0 || content.Equipment[edge.Target].Level > hero.Level
+            || !CurrencyChanges.TrySpendCrystals(account, edge.Cash))
+            return null;
+        var automatic = operation == "AutoEnchantEquipment";
+        var result = Step(account, equipment, edge, [], automatic ? "equipmentAuto" : "equipment", now, useCash: true);
+        if (!automatic || edge.Mode != "random") return result;
+
+        // For a random rank the client only queues the next auto request once
+        // the returned rank changes. Settle this rank here, as material auto does.
+        // Charge each actual roll at the same price; don't spend on the next rank.
+        var attempts = 1;
+        while ((int)equipment["id"]! == startingId &&
+               CurrencyChanges.TrySpendCrystals(account, edge.Cash))
+        {
+            result = Step(account, equipment, edge, [], "equipmentAuto", now, useCash: true);
+            attempts++;
+        }
+        return result with { TryCount = attempts, AddEp = null, BaseEp = null, SuccessType = null };
+    }
 
     private EquipmentResult? ManualUpgrade(Account account, JsonObject equipment,
         IReadOnlyDictionary<string, string> p, long now)
@@ -131,7 +157,7 @@ public sealed class EquipmentService(IHeroGrowthAccountStore accounts, Equipment
     }
 
     private EquipmentResult Step(Account account, JsonObject equipment, EquipmentTransition edge,
-        List<(AccountItem Item, long Quantity)> selected, string operation, long now)
+        List<(AccountItem Item, long Quantity)> selected, string operation, long now, bool useCash = false)
     {
         int? added = null, basis = null, success = null;
         var ep = (int?)equipment["ep"] ?? 0;
@@ -147,22 +173,10 @@ public sealed class EquipmentService(IHeroGrowthAccountStore accounts, Equipment
             upgraded = ep >= point.Maximum;
         }
         var changes = selected.Select(x => InventoryChanges.Consume(account, x.Item, x.Quantity)).ToArray();
-        CurrencyChanges.Spend(account, "gcoin", edge.Coin);
+        if (!useCash) CurrencyChanges.Spend(account, "gcoin", edge.Coin);
         if (upgraded)
         {
-            equipment["id"] = edge.Target;
-            var target = content.Equipment[edge.Target];
-            if (target.OptionGroup != 0)
-            {
-                var text = (string?)equipment["opt"] ?? "";
-                var inherited = text.Length == 0 ? (int?)null : int.Parse(text.Split(',')[0].Split('-')[1]);
-                var options = content.Options[target.OptionGroup];
-                var option = inherited is { } type ? options.Single(x => x.Type == type)
-                    : options[Weighted(options.Select(x => x.Weight).ToArray())];
-                var value = draw(option.Minimum, option.Maximum + 1);
-                var next = $"{target.OptionGroup}-{option.Type}-{value}";
-                equipment["opt"] = text.Length == 0 ? next : text + "," + next;
-            }
+            EquipmentRankChanges.Advance(equipment, content.Equipment[edge.Target], content, draw);
             ep = 0;
         }
         equipment["ep"] = ep;

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
@@ -80,6 +81,126 @@ public sealed class HigherGrowthTests : IAsyncLifetime
                     ItemType = type, Quantity = 100000, DetailsJson = "{\"lockYN\":1,\"unknown\":null}" });
             return new JsonObject();
         });
+
+    [Theory]
+    [InlineData(325, 3951, 2, 0, 60, 20, 1, 60)]
+    [InlineData(326, 3961, 2, 0, 60, 20, 1, 60)]
+    [InlineData(329, 3931, 3, 6, 70, 25, 7, 70)]
+    [InlineData(331, 3941, 3, 6, 70, 25, 7, 70)]
+    [InlineData(360, 9941, 4, 12, 80, 30, 13, 80)]
+    [InlineData(361, 9951, 4, 12, 80, 30, 13, 80)]
+    [InlineData(322, 3801, 2, 1, 60, 20, 2, 62)]
+    [InlineData(323, 3901, 2, 1, 60, 20, 3, 64)]
+    [InlineData(332, 3811, 3, 7, 70, 25, 8, 72)]
+    [InlineData(333, 3911, 3, 7, 70, 25, 9, 74)]
+    [InlineData(362, 9961, 4, 13, 80, 30, 14, 82)]
+    [InlineData(363, 9971, 4, 13, 80, 30, 15, 84)]
+    public async Task PotentialTicketsUseCurrentItemTargetsWithoutSpendingGold(int type, int id,
+        int tier, int pg, int level, int rank, int target, int targetLevel)
+    {
+        await Seed(tier, pg, level, rank, search: 321);
+        await AddPotentialTicket(type, id);
+        var tickets = PotentialTickets();
+        var result = Assert.IsType<PotentialTicketResult>(await tickets.UseAsync(session, type, 97801, 2, "same-ticket"));
+        Assert.Equal(target, (int)result.Hero["pg"]!);
+        Assert.Equal(targetLevel, (int)result.Hero["lv"]!);
+        Assert.Equal(targetLevel, (int)result.Hero["mLv"]!);
+        Assert.Equal(targetLevel == level ? 0 : 321, (int)result.Hero["psp"]!);
+        Assert.Equal(987654, (int)result.Hero["cosID"]!);
+        Assert.NotNull(result.Hero["preserved"]);
+        Assert.Equal(1, result.Ticket.Quantity);
+        using var restarted = Administration();
+        var retry = Assert.IsType<PotentialTicketResult>(await new PotentialTicketService(restarted, content,
+            ItemIndexContent.Load(PathFor("item-index.json.gz"))).UseAsync(session, type, 97801, 2, "same-ticket"));
+        Assert.True(JsonNode.DeepEquals(result.Hero, retry.Hero));
+        Assert.Equal(result.Ticket, retry.Ticket);
+        var account = (await Stored())!;
+        Assert.Equal(1, account.Items.Single(x => x.InstanceId == 97801).Quantity);
+        Assert.Equal(100000000, account.Balances.Single(x => x.Resource == "gcoin").Amount);
+        Assert.Equal(targetLevel, Hero(account).Level);
+        Assert.Equal(target, (int)JsonNode.Parse(Hero(account).DetailsJson)!["pg"]!);
+    }
+
+    [Fact]
+    public async Task PotentialTicketRollbackAndAccountOwnershipAreAtomic()
+    {
+        await Seed(search: 12);
+        await AddPotentialTicket(325, 3951);
+        var tickets = PotentialTickets();
+        var otherId = await accounts.CreateAsync("Ticket B");
+        await accounts.SelectAsync(otherId);
+        var other = await accounts.OpenSelectedSessionAsync();
+        Assert.Null(await tickets.UseAsync(other, 325, 97801, 2, "other"));
+        Assert.Null(await tickets.UseAsync(session, 326, 97801, 2, "wrong type"));
+        Assert.Null(await tickets.UseAsync(session, 325, 97801, 999999, "unknown group"));
+        await using var db = factory.CreateDbContext();
+        await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailPotentialTicket BEFORE INSERT ON HeroGrowthReceipts BEGIN SELECT RAISE(ABORT, 'potential ticket fault'); END;");
+        await Assert.ThrowsAsync<DbUpdateException>(() => tickets.UseAsync(session, 325, 97801, 2, "rollback"));
+        var account = (await Stored())!;
+        Assert.Equal(2, account.Items.Single(x => x.InstanceId == 97801).Quantity);
+        Assert.Equal(0, (int)JsonNode.Parse(Hero(account).DetailsJson)!["pg"]!);
+        Assert.Empty(await db.HeroGrowthReceipts.ToListAsync());
+        await db.Database.ExecuteSqlRawAsync("DROP TRIGGER FailPotentialTicket;");
+        Assert.NotNull(await tickets.UseAsync(session, 325, 97801, 2, "rollback"));
+    }
+
+    private PotentialTicketService PotentialTickets() => new(accounts, content, ItemIndexContent.Load(PathFor("item-index.json.gz")));
+
+    private Task<JsonObject?> AddPotentialTicket(int type, int id) => accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+    {
+        account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 97801, ItemId = id,
+            ItemType = type, Quantity = 2, DetailsJson = "{\"lockYN\":0}" });
+        return new JsonObject();
+    });
+
+    [Theory]
+    [InlineData(314, 2901, 1, 0, 60, 20, 0, 60)]
+    [InlineData(315, 2951, 1, 0, 50, 5, 0, 60)]
+    [InlineData(327, 3971, 2, 6, 70, 25, 6, 70)]
+    [InlineData(328, 3981, 2, 0, 60, 20, 6, 70)]
+    [InlineData(338, 3341, 2, 6, 70, 25, 6, 70)]
+    [InlineData(339, 3351, 2, 0, 60, 20, 6, 70)]
+    [InlineData(342, 3381, 3, 12, 80, 30, 12, 80)]
+    [InlineData(343, 3391, 3, 6, 70, 25, 12, 80)]
+    [InlineData(344, 3401, 3, 12, 80, 30, 12, 80)]
+    [InlineData(345, 3411, 3, 6, 70, 25, 12, 80)]
+    public async Task PromotionTicketsReachTheCurrentSuccessorWithoutASecondCharge(int type, int id,
+        int from, int pg, int level, int rank, int targetPotential, int targetLevel)
+    {
+        await Seed(from, pg, level, rank, search: 0);
+        await AddPotentialTicket(type, id);
+        var inventory = ItemIndexContent.Load(PathFor("item-index.json.gz"));
+        var closure = HeroClosureContent.Load(PathFor("hero-closure-content.json"), content);
+        var skill = SkillContent.Load(PathFor("skill-content.json"));
+        var promotion = new HeroPromotionTicketService(accounts, inventory, content, basic, closure, equipment, skill);
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            var hero = Hero(account);
+            var state = JsonNode.Parse(hero.DetailsJson)!.AsObject();
+            if (type == 315) state["aLv"] = 0;
+            foreach (var gear in state["equipments"]!.AsArray()) gear!["opt"] = "";
+            if (type is 342 or 344)
+            {
+                var skills = state["skill"]!.AsArray();
+                for (var i = 0; i < 6; i++)
+                    if (i != 3) skills[i] = (int)skills[i]! / 100 * 100 + 10;
+            }
+            hero.DetailsJson = state.ToJsonString();
+            return new JsonObject();
+        });
+        var h = Hero((await Stored())!);
+        var successor = content.Heroes[h.CharacterId].Next;
+        var result = Assert.IsType<HeroPromotionTicketResult>(await promotion.UseAsync(session, type, 97801, 2, h.CharacterId, "promotion"));
+        Assert.Equal(successor, (long)result.Hero["id"]!);
+        Assert.Equal(successor, result.Representative);
+        Assert.Equal(targetLevel, (int)result.Hero["lv"]!);
+        Assert.Equal(targetPotential, (int)result.Hero["pg"]!);
+        Assert.Equal(1, result.Ticket.Quantity);
+        Assert.Equal(100_000_000, (await Stored())!.Balances.Single(x => x.Resource == "gcoin").Amount);
+        Assert.Equal(Json(result), Json(await promotion.UseAsync(session, type, 97801, 2, h.CharacterId, "promotion")));
+        Assert.Equal(1, (await Stored())!.Items.Single(x => x.InstanceId == 97801).Quantity);
+        Assert.Null(await promotion.UseAsync(session, type, 97801, 2, h.CharacterId, "new request to stale hero"));
+    }
 
     private static Dictionary<string, string> MaterialRequest(string key, params (long Isn, long Quantity)[] selected)
     {

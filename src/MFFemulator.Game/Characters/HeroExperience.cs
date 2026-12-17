@@ -14,27 +14,43 @@ public static class HeroExperience
         if (!content.Ranks.TryGetValue(hero.CharacterId, out var rule)) return;
         if (hero.Level >= rule.MaximumLevel) return;
         var oldLevel = hero.Level;
-        hero.Experience = checked(hero.Experience + experience);
-        while (hero.Level < rule.MaximumLevel && hero.Experience >= content.Thresholds[hero.Level])
+        if (AddToCap(hero, experience, rule.MaximumLevel, level => content.Thresholds[level]) && hero.Level > oldLevel)
+            UpgradeEquipment(hero, content.AutomaticEquipment, content.Options, random);
+    }
+
+    internal static bool AddToCap(AccountCharacter hero, long added, int cap, Func<int, long> thresholdFor)
+    {
+        var level = hero.Level;
+        var exp = checked(hero.Experience + added);
+        while (level < cap)
         {
-            hero.Experience -= content.Thresholds[hero.Level];
-            hero.Level++;
+            var threshold = thresholdFor(level);
+            if (threshold <= 0) return false;
+            if (exp < threshold) break;
+            exp -= threshold;
+            level++;
         }
-        if (hero.Level == rule.MaximumLevel) hero.Experience = 0;
-        if (hero.Level == oldLevel) return;
+        hero.Level = level;
+        hero.Experience = level == cap ? 0 : exp;
+        return true;
+    }
+
+    internal static void UpgradeEquipment(AccountCharacter hero, IReadOnlyDictionary<int, HeroEquipmentRule> automatic,
+        IReadOnlyDictionary<int, IReadOnlyList<HeroOptionRule>> optionGroups, Func<int, int, int>? random = null)
+    {
         var draw = random ?? RandomNumberGenerator.GetInt32;
         var details = JsonNode.Parse(hero.DetailsJson)!.AsObject();
         foreach (var node in details["equipments"]!.AsArray())
         {
             var equipment = node!.AsObject();
-            if (!content.AutomaticEquipment.TryGetValue((int)equipment["id"]!, out var current)) continue;
-            while (content.AutomaticEquipment.TryGetValue(current.Id + 1, out var next)
+            if (!automatic.TryGetValue((int)equipment["id"]!, out var current)) continue;
+            while (automatic.TryGetValue(current.Id + 1, out var next)
                    && next.HeroGroupId == current.HeroGroupId && next.Slot == current.Slot
                    && next.Rank == current.Rank + 1 && next.RequiredLevel <= hero.Level)
             {
                 if (next.OptionGroup != 0)
                 {
-                    var options = content.Options[next.OptionGroup];
+                    var options = optionGroups[next.OptionGroup];
                     var text = (string)equipment["opt"]!;
                     var inherited = text.Length == 0 ? (int?)null : int.Parse(text.Split(',')[0].Split('-')[1]);
                     HeroOptionRule selected;

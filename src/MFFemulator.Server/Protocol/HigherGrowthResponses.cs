@@ -20,8 +20,29 @@ public sealed class HigherGrowthResponses(TeamContent common)
             desc["ugi"] = result.Ugi.DeepClone(); desc["aro"] = result.Aro.DeepClone();
             desc["coin"] = result.Ugi["gcoin"]!.DeepClone();
         }
+        if (result.Operation == "nativeLevel") desc["ugi"] = result.Ugi.DeepClone();
         if (result.Success is { } success) desc["upgradeRet"] = success ? 1 : 0;
         if (result.RepresentativeHero is { } representative) desc["repHeroId"] = representative;
+        return new JsonObject { ["err"] = 0, ["now"] = result.Now, ["desc"] = desc };
+    }
+    public JsonObject Project(HeroAwakeningResult result)
+    {
+        var desc = new JsonObject
+        {
+            ["item"] = new JsonArray(result.Items.Select(x => (JsonNode)new JsonObject
+                { ["isn"] = x.InstanceId, ["qty"] = x.Quantity }).ToArray()),
+            ["coin"] = result.Ugi["gcoin"]!.DeepClone(), ["ugi"] = result.Ugi.DeepClone(), ["aro"] = result.Aro.DeepClone(),
+        };
+        if (result.Operation == HeroAwakeningService.Transcend)
+        {
+            desc["hero"] = result.Hero.DeepClone();
+            if (result.RepresentativeHero is { } representative) desc["repHeroId"] = representative;
+        }
+        else
+        {
+            desc["id"] = result.Hero["id"]!.DeepClone();
+            desc["skill"] = result.Hero["skill"]!.DeepClone();
+        }
         return new JsonObject { ["err"] = 0, ["now"] = result.Now, ["desc"] = desc };
     }
 }

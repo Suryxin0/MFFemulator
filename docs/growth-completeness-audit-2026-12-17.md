@@ -27,3 +27,9 @@
 3. **并行做资料准备，不扩大执行范围**：核实普通装备水晶分支和余下类型券；保留制服作为下一全新模块（已有规则基础）。世界首领探索点、派遣真实解锁、奖励和商店发放、T4 活动定价需另定范围。没有改动这些玩法。
 
 主要本库依据：[基础成长](phase13-growth-acceptance.md)、[装备和类型](phase18-hero-development.md)、[潜力和阶级](phase19-higher-growth.md)、[已实机的高级技能和种子](phase24-growth-fixes-2026-12-17.md)、[普通 T4、ISO‑8 和制服](phase25-growth-2026-12-17.md)、[ISO‑8 库存验收](phase25-iso8-module-closure.md)、[物品类型目录](item-reference/types.zh-CN.md)。当前调度以 `GameEndpoints.cs` 为准，普通成长范围以 `extract_hero_growth_content.py`、`HeroGrowthService` 和 `HeroExperience` 为准。
+
+## Phase26 后续
+
+上表是 `781b0cc` 时点，不是现在的运行状态。[Phase26 开发与验收](phase26-hero-closure.md)已接入当前实际三阶段潜力券、升阶和超越券、觉醒链、已持有原生高阶成长、装备水晶和其余类型券；未扩大到其他装备模块或运营数据。
+
+用户已完成 Phase26 联合实机并确认水晶连续强化专项修复。上表有关英雄本体的缺口以 Phase26 实际范围为准；其余养成不自动视为完成。建议下一批候选为[制服完整事务](uniform-stage-preparation.md)，尚未开工。

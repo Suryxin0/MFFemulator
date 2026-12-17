@@ -45,7 +45,7 @@ public static class GameEndpoints
         EquipmentService equipment, EquipmentResponses equipmentResponses,
         HeroTypeService heroTypes, HeroTypeResponses typeResponses,
         HigherGrowthService higher, HigherGrowthResponses higherResponses, Iso8Service iso8Service,
-        Iso8PopularRankResponses iso8PopularRank, CancellationToken cancellationToken)
+        Iso8PopularRankResponses iso8PopularRank, ItemUseDispatcher itemUse, HeroAwakeningService awakening, CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
         string? operation = null;
@@ -89,23 +89,27 @@ public static class GameEndpoints
                 case "UnlockIsoDeck" or "ChangeISODeck" or "ChangeISOSet" or "UnequipISO8"
                     or "EnchantISO8" or "CombineISO8" or "CombineISO8Multi"
                     or "AwakenISO8" or "AwakenDirectISO8" or "ChangeOptionISO8":
-                case "UseItem" when int.TryParse(decoded.GetParameters().GetValueOrDefault("itemType"), out var isoType)
-                    && (Iso8Service.IsIso8(isoType) || isoType == 340):
                     knownHandler = true;
                     if (session is null) break;
                     var iso = await iso8Service.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
                     if (iso is not null)
                         return Results.Bytes(codec.WriteResponse(iso.ToJsonString(), session.PacketKey, false), "application/octet-stream");
                     break;
-                case "OpenHeroPotential" or "UpgradeHeroPotential" or "PHUseHeroMap" or "UpgradeHeroTier" when session is not null:
+                case "OpenHeroPotential" or "UpgradeHeroPotential" or "PHUseHeroMap" or "T2UseHeroMap" or "UpgradeHeroTier" when session is not null:
                     knownHandler = true;
                     var advanced = await higher.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
                     if (advanced is not null)
                         return Results.Bytes(codec.WriteResponse(higherResponses.Project(advanced).ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
                     break;
+                case HeroAwakeningService.Unlock or HeroAwakeningService.Enhance or HeroAwakeningService.Transcend when session is not null:
+                    knownHandler = true;
+                    var awakened = await awakening.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    if (awakened is not null)
+                        return Results.Bytes(codec.WriteResponse(higherResponses.Project(awakened).ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "EnchantHeroAttribute":
-                case "UseItem" when decoded.GetParameters().GetValueOrDefault("itemType") == "321":
                     knownHandler = true;
                     if (session is null) break;
                     var typed = await heroTypes.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
@@ -120,10 +124,15 @@ public static class GameEndpoints
                         return Results.Bytes(codec.WriteResponse(equipmentResponses.Project(equipped).ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
                     break;
-                case "UseItem" or "EvolveHeroMulti" or "AwakenHeroMulti" when session is not null:
+                case "UseItem" when session is not null:
+                    var use = await itemUse.DispatchAsync(session.Binding, decoded.GetParameters(), cancellationToken);
+                    knownHandler = use.Handled;
+                    if (use.Response is not null)
+                        return Results.Bytes(codec.WriteResponse(use.Response.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "EvolveHeroMulti" or "AwakenHeroMulti" when session is not null:
+                    knownHandler = true;
                     var growthParameters = decoded.GetParameters();
-                    knownHandler = decoded.Operation != "UseItem" || growthParameters.GetValueOrDefault("itemType") == "100"
-                        || (growthParameters.GetValueOrDefault("itemType") == "302" && growthParameters.GetValueOrDefault("type") == "1");
                     var grown = await growth.HandleAsync(session.Binding, decoded.Operation, growthParameters, cancellationToken);
                     if (grown is not null)
                         return Results.Bytes(codec.WriteResponse(growthResponses.Project(grown).ToJsonString(), session.PacketKey, false),

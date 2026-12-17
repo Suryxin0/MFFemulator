@@ -15,7 +15,7 @@ public sealed record HigherGrowthResult(string Operation, long Now, JsonObject H
 // Account persistence owns both mutation and replay. No synthetic game errors,
 // fake search progress, fixed hero whitelist, or one-stack-only rule is added.
 public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, HigherGrowthContent content,
-    EquipmentContent equipment, HeroGrowthContent basic, Func<int, int, int>? random = null)
+    EquipmentContent equipment, HeroGrowthContent basic, Func<int, int, int>? random = null, HeroClosureContent? closure = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
 
@@ -36,6 +36,7 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
                 "OpenHeroPotential" => Open(account, hero, value, form, now),
                 "UpgradeHeroPotential" => Enhance(account, hero, value, form, p, now),
                 "PHUseHeroMap" => Level(account, hero, value, form, p, now),
+                "T2UseHeroMap" => NativeLevel(account, hero, value, form, p, now),
                 "UpgradeHeroTier" => Tier(account, hero, value, form, p, now),
                 _ => null
             };
@@ -136,6 +137,37 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
         return Result(account, "potentialLevel", hero, items, now);
     }
 
+    private HigherGrowthResult? NativeLevel(Account account, AccountCharacter hero, JsonObject value, HigherHero form,
+        IReadOnlyDictionary<string, string> p, long now)
+    {
+        if (closure is null || !closure.NativeRanks.TryGetValue(hero.CharacterId, out var rank)
+            || !closure.NativeFragmentExperience.TryGetValue(hero.CharacterId, out var fragmentExp)
+            || (int?)value["pg"] != 0 || (int?)value["mLv"] is not { } cap || hero.Level >= cap)
+            return null;
+        var selected = Select(account, p);
+        if (selected is null) return null;
+        long added = 0;
+        foreach (var (item, count) in selected)
+        {
+            if (item.ItemType == 100 && content.Fragments.ContainsKey(item.ItemId))
+                added = checked(added + fragmentExp * count);
+            else if (closure.NativeMaterials.TryGetValue($"{form.GrowType}:{item.ItemId}", out var exp)
+                && closure.ItemTypes.TryGetValue(item.ItemId, out var type) && item.ItemType == type)
+                added = checked(added + exp * count);
+            else return null;
+        }
+        var oldLevel = hero.Level;
+        if (!HeroExperience.AddToCap(hero, added, Math.Min(rank.MaximumLevel, cap),
+            level => content.Thresholds.GetValueOrDefault($"{form.Status}:{form.Grade}:{level}")))
+            return null;
+        if (hero.Level > oldLevel)
+            HeroExperience.UpgradeEquipment(hero, closure.NativeAutomaticEquipment,
+                equipment.Options.ToDictionary(x => x.Key, x => (IReadOnlyList<HeroOptionRule>)x.Value
+                    .Select(o => new HeroOptionRule(o.Type, o.Minimum, o.Maximum, o.Weight)).ToArray()), draw);
+        var consumed = selected.Select(x => InventoryChanges.Consume(account, x.Item, x.Quantity)).ToArray();
+        return Result(account, "nativeLevel", hero, consumed, now);
+    }
+
     private HigherGrowthResult? Tier(Account account, AccountCharacter hero, JsonObject value, HigherHero form,
         IReadOnlyDictionary<string, string> p, long now)
     {
@@ -193,7 +225,7 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
         return Result(account, "tier", replacement, changes, now) with { RepresentativeHero = representative };
     }
 
-    private static bool TierFourSkillsReady(JsonObject value, HigherHero form, int requiredLevel)
+    internal static bool TierFourSkillsReady(JsonObject value, HigherHero form, int requiredLevel)
     {
         var skills = value["skill"]?.AsArray();
         if (skills is null || form.Skills.Count < 9) return false;

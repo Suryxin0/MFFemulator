@@ -13,7 +13,7 @@ public sealed record HeroGrowthResult(string Operation, long Now, JsonObject Her
 
 // Migrated from the old summon, rank/mastery and EXP-chip planners. The
 // account store owns the transaction; wire fields are projected by Server.
-public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrowthContent content)
+public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrowthContent content, HeroClosureContent? closure = null)
 {
     public Task<HeroGrowthResult?> HandleAsync(AccountSession session, string operation,
         IReadOnlyDictionary<string, string> parameters, CancellationToken cancellationToken = default) =>
@@ -91,26 +91,24 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
 
     private HeroGrowthResult? Rank(Account account, AccountCharacter hero, IReadOnlyDictionary<string, string> p, long now)
     {
-        if (!content.Ranks.TryGetValue(hero.CharacterId, out var current)
+        var native = closure?.NativeRanks.ContainsKey(hero.CharacterId) == true;
+        var ranks = native ? closure!.NativeRanks : content.Ranks;
+        if (!ranks.TryGetValue(hero.CharacterId, out var current)
             || !p.TryGetValue("targetGrade", out var gradeText) || !int.TryParse(gradeText, out var grade)
             || !p.TryGetValue("materialISNList", out var encoded) || grade <= current.Grade) return null;
-        var steps = content.Ranks.Values.Where(x => x.HeroGroupId == current.HeroGroupId && x.Tier == current.Tier
+        var steps = ranks.Values.Where(x => x.HeroGroupId == current.HeroGroupId && x.Tier == current.Tier
             && x.UniformId == current.UniformId && x.Grade > current.Grade && x.Grade <= grade).OrderBy(x => x.Grade).ToArray();
         if (steps.Length != grade - current.Grade) return null;
         var target = steps[^1];
-        var quantity = steps.Sum(x => (long)x.MapQuantity);
-        var serials = Encoding.ASCII.GetString(Convert.FromBase64String(encoded)).Split(',').Select(long.Parse).Distinct().ToArray();
-        var materials = serials.Select(isn => account.Items.SingleOrDefault(x => x.InstanceId == isn
-            && x.ItemId == target.MapId && x.ItemType == 100)).ToArray();
-        if (materials.Any(x => x is null) || materials.Sum(x => x!.Quantity) < quantity) return null;
-        var changes = new List<InventoryAmount>();
-        foreach (var material in materials)
-        {
-            if (quantity == 0) break;
-            var amount = Math.Min(quantity, material!.Quantity);
-            changes.Add(InventoryChanges.Consume(account, material, amount));
-            quantity -= amount;
-        }
+        if (!GrowthMaterials.TryDecode(encoded, out var wire) || !GrowthMaterials.TrySerials(wire, out var serials))
+            return null;
+        if (!native && serials.Any(id => !account.Items.Any(x => x.InstanceId == id
+            && x.ItemId == target.MapId && x.ItemType == 100))) return null;
+        var rules = steps.Where(x => x.MapQuantity > 0).Select(x =>
+            new EquipmentMaterial(x.MapId, native ? closure!.ItemTypes.GetValueOrDefault(x.MapId) : 100, x.MapQuantity));
+        var selected = GrowthMaterials.SelectMaterials(account, serials, rules);
+        if (selected is null) return null;
+        var changes = selected.Select(x => InventoryChanges.Consume(account, x.Item, x.Amount)).ToArray();
         var value = Snapshot(hero);
         var learned = value["skill"]!.AsArray().ToDictionary(x => (int)x! / 100, x => (int)x!);
         value["id"] = target.HeroId;
@@ -120,20 +118,8 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         var replacement = Character(account.Id, value);
         var representative = HeroIdentityChanges.Replace(account, hero, replacement);
         CurrencyChanges.Spend(account, "gcoin", steps.Sum(x => x.CoinCost));
-        var agent = Agent(account);
-        var delta = content.AgentGrowth[$"{target.Tier}:{target.Grade}"] - content.AgentGrowth[$"{current.Tier}:{current.Grade}"];
-        var exp = (long)agent["agge"]! + delta;
-        var level = content.AgentLevels.OrderBy(x => x.Level).FirstOrDefault(x => exp < x.MaximumExp)?.Level
-            ?? content.AgentLevels.Max(x => x.Level);
-        agent["agsp"] = (long)agent["agsp"]! + level - (int)agent["aggl"]!;
-        agent["agge"] = exp;
-        agent["aggl"] = level;
-        agent["aglv"] = level + (int)agent["agel"]!;
-        var agentJson = agent.ToJsonString();
-        if (account.Progress.SingleOrDefault(x => x.Name == "aro") is { } fragment)
-            fragment.ValueJson = agentJson;
-        else
-            account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "aro", ValueJson = agentJson });
+        HeroAgentGrowth.Add(account, content,
+            content.AgentGrowth[$"{target.Tier}:{target.Grade}"] - content.AgentGrowth[$"{current.Tier}:{current.Grade}"]);
         return Result(account, "rank", replacement, changes, now) with { RepresentativeHero = representative };
     }
 
@@ -149,7 +135,9 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         var steps = new List<HeroMasteryRule>();
         for (var i = current + 1; i <= target; i++)
         {
-            if (!content.Masteries.TryGetValue($"{group}:{i}", out var step)) return null;
+            var key = $"{group}:{i}";
+            if (!content.Masteries.TryGetValue(key, out var step)
+                && (closure is null || !closure.NativeMasteries.TryGetValue(key, out step))) return null;
             steps.Add(step);
         }
         var rule = steps[0];

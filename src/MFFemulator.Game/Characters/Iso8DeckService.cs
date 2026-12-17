@@ -117,7 +117,7 @@ public sealed partial class Iso8Service(IHeroGrowthAccountStore accounts, Iso8Co
         var state = JsonNode.Parse(item.DetailsJson)!.AsObject();
         if ((int?)state["wear"] != 1) return null;
         var grade = (int)content.Item(item.ItemId)!["grade"]!;
-        if (!SpendCrystals(account, content.RemovalPrices[grade - 1])) return null;
+        if (!CurrencyChanges.TrySpendCrystals(account, content.RemovalPrices[grade - 1])) return null;
         state["wear"] = 0;
         item.DetailsJson = state.ToJsonString();
         slots[slot] = 0;
@@ -129,7 +129,7 @@ public sealed partial class Iso8Service(IHeroGrowthAccountStore accounts, Iso8Co
     {
         if ((int?)details["addIsoDeckCount"] is not { } added || added < 0 || added >= content.DeckPrices.Count
             || decks.Count != added + 1 || decks.OfType<JsonObject>().Any(x => (int?)x["no"] == added + 2)
-            || !SpendCrystals(account, content.DeckPrices[added])) return null;
+            || !CurrencyChanges.TrySpendCrystals(account, content.DeckPrices[added])) return null;
         var deck = new JsonObject { ["no"] = added + 2, ["slots"] = EmptySlots, ["setID"] = 5 };
         decks.Add(deck);
         details["addIsoDeckCount"] = added + 1;
@@ -211,17 +211,6 @@ public sealed partial class Iso8Service(IHeroGrowthAccountStore accounts, Iso8Co
         for (var i = 0; i < fields.Length; i++)
             if (!long.TryParse(fields[i], NumberStyles.None, CultureInfo.InvariantCulture, out slots[i])) return false;
         slot = (int)index;
-        return true;
-    }
-
-    private static bool SpendCrystals(Account account, long price)
-    {
-        var free = account.Balances.Single(x => x.Resource == "gcashFree").Amount;
-        var paid = account.Balances.Single(x => x.Resource == "gcashPay").Amount;
-        var fromFree = Math.Min(free, price);
-        if (paid < price - fromFree) return false;
-        CurrencyChanges.Spend(account, "gcashFree", fromFree);
-        CurrencyChanges.Spend(account, "gcashPay", price - fromFree);
         return true;
     }
 

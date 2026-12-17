@@ -98,6 +98,104 @@ public sealed class EquipmentTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("EnchantEquipment", 5)]
+    [InlineData("EnchantEquipment", 15)]
+    [InlineData("AutoEnchantEquipment", 5)]
+    public async Task CrystalAttemptSpendsFreeThenPaidAndPreservesMaterials(string operation, int rank)
+    {
+        await Seed(rank);
+        var before = (await Stored())!;
+        var id = (int)JsonNode.Parse(Hero(before).DetailsJson)!["equipments"]![0]!["id"]!;
+        var edge = content.Transitions[id];
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            account.Balances.Single(x => x.Resource == "gcashFree").Amount = edge.Cash - 1;
+            account.Balances.Single(x => x.Resource == "gcashPay").Amount = 5;
+            return new JsonObject();
+        });
+        var p = Request("cash"); p["useCash"] = "1";
+        if (operation == "EnchantEquipment") p["isn"] = "";
+        var result = Assert.IsType<EquipmentResult>(await service.HandleAsync(session, operation, p));
+        Assert.Equal(0, (long)result.Ugi["gcashFree"]!);
+        Assert.Equal(4, (long)result.Ugi["gcashPay"]!);
+        Assert.Equal(100_000_000, (long)result.Ugi["gcoin"]!);
+        Assert.Equal(rank == 5 ? rank + 1 : rank, content.Equipment[(int)result.Equipment["id"]!].Rank);
+        if (rank == 15) Assert.True((int)result.Equipment["ep"]! > 0);
+        Assert.Empty(result.Items);
+        Assert.Equal(Json(result), Json(await service.HandleAsync(session, operation, p)));
+        Assert.Equal(4, (await Stored())!.Balances.Single(x => x.Resource == "gcashPay").Amount);
+    }
+
+    [Fact]
+    public async Task CrystalAutoCompletesEachRandomRankThenCanContinueAndReplayWithoutPayingAgain()
+    {
+        await Seed(17);
+        var source = content.Equipment.Values.Single(x => x.Group == 1 && x.Slot == 1 && x.Rank == 17);
+        var firstEdge = content.Transitions[source.Id];
+        var firstPoints = content.Points[firstEdge.PointKey!];
+        var normal = firstPoints.Outcomes[0].Points;
+        var ep = 92592; // Same kind of partially advanced +17 state as the live report.
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            var hero = Hero(account);
+            var details = JsonNode.Parse(hero.DetailsJson)!;
+            details["equipments"]![0]!["ep"] = ep;
+            hero.DetailsJson = details.ToJsonString();
+            account.Balances.Single(x => x.Resource == "gcashFree").Amount = 10000;
+            account.Balances.Single(x => x.Resource == "gcashPay").Amount = 500;
+            return new JsonObject();
+        });
+        var expectedAttempts = (firstPoints.Maximum - ep + normal - 1) / normal;
+        var first = Request("cash-17"); first["useCash"] = "1";
+        var upgraded = Assert.IsType<EquipmentResult>(await service.HandleAsync(session, "AutoEnchantEquipment", first));
+        Assert.Equal(18, content.Equipment[(int)upgraded.Equipment["id"]!].Rank);
+        Assert.Equal(0, (int)upgraded.Equipment["ep"]!);
+        Assert.Equal(expectedAttempts, upgraded.TryCount);
+        Assert.Equal(10000 - firstEdge.Cash * expectedAttempts, (long)upgraded.Ugi["gcashFree"]!);
+        Assert.Null(upgraded.AddEp);
+        Assert.Empty(upgraded.Items);
+        Assert.Equal(100_000_000, (long)upgraded.Ugi["gcoin"]!);
+        var next = Request("cash-18"); next["useCash"] = "1";
+        var second = Assert.IsType<EquipmentResult>(await service.HandleAsync(session, "AutoEnchantEquipment", next));
+        Assert.Equal(19, content.Equipment[(int)second.Equipment["id"]!].Rank);
+        Assert.True(second.TryCount > 1);
+        using var reopened = Administration();
+        var replay = new EquipmentService(reopened, content, (_, _) => throw new InvalidOperationException("Retry rerolled"));
+        Assert.Equal(Json(upgraded), Json(await replay.HandleAsync(session, "AutoEnchantEquipment", first)));
+        var after = (await reopened.LoadGameAccountAsync(session))!;
+        Assert.Equal(19, content.Equipment[(int)JsonNode.Parse(Hero(after).DetailsJson)!["equipments"]![0]!["id"]!].Rank);
+        Assert.Equal((long)second.Ugi["gcashFree"]!, after.Balances.Single(x => x.Resource == "gcashFree").Amount);
+    }
+
+    [Fact]
+    public async Task CrystalAutoKeepsOnlyAffordableAttemptsAndRollsBackIfReceiptWriteFails()
+    {
+        await Seed(17);
+        var source = content.Equipment.Values.Single(x => x.Group == 1 && x.Slot == 1 && x.Rank == 17);
+        var edge = content.Transitions[source.Id];
+        var ep = content.Points[edge.PointKey!].Outcomes[0].Points;
+        await accounts.ExecuteAsync<JsonObject>(session, (account, _) =>
+        {
+            account.Balances.Single(x => x.Resource == "gcashFree").Amount = edge.Cash * 2 + 1;
+            account.Balances.Single(x => x.Resource == "gcashPay").Amount = 0;
+            return new JsonObject();
+        });
+        var p = Request("cash-budget"); p["useCash"] = "1";
+        await using var db = factory.CreateDbContext();
+        await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailCashAuto BEFORE INSERT ON HeroGrowthReceipts BEGIN SELECT RAISE(ABORT, 'cash auto receipt fault'); END;");
+        await Assert.ThrowsAsync<DbUpdateException>(() => service.HandleAsync(session, "AutoEnchantEquipment", p));
+        var intact = (await Stored())!;
+        Assert.Equal(edge.Cash * 2 + 1, intact.Balances.Single(x => x.Resource == "gcashFree").Amount);
+        Assert.Equal(0, (int)JsonNode.Parse(Hero(intact).DetailsJson)!["equipments"]![0]!["ep"]!);
+        await db.Database.ExecuteSqlRawAsync("DROP TRIGGER FailCashAuto;");
+        var partial = Assert.IsType<EquipmentResult>(await service.HandleAsync(session, "AutoEnchantEquipment", p));
+        Assert.Equal(2, partial.TryCount);
+        Assert.Equal(source.Id, (int)partial.Equipment["id"]!);
+        Assert.Equal(ep * 2, (int)partial.Equipment["ep"]!);
+        Assert.Equal(1, (long)partial.Ugi["gcashFree"]!);
+    }
+
+    [Theory]
     [InlineData(5)]
     [InlineData(14)]
     [InlineData(15)]

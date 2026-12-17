@@ -25,7 +25,7 @@ public static class DevelopmentScenarios
     private const string Kind = "MFFemulator-isolated-development-only";
     private const string Snapshot = "initial-snapshot.db";
 
-    public static async Task<DevelopmentManifest> CreateAsync(string directory, string contentDirectory)
+    public static async Task<DevelopmentManifest> CreateAsync(string directory, string contentDirectory, bool heroClosure = false)
     {
         directory = Path.GetFullPath(directory);
         if (Directory.Exists(directory) && (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
@@ -38,6 +38,8 @@ public static class DevelopmentScenarios
         var types = HeroTypeContent.Load(Path.Combine(contentDirectory, "hero-type-content.json"));
         var index = ItemIndexContent.Load(Path.Combine(contentDirectory, "item-index.json.gz"));
         var iso8 = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(contentDirectory, "iso8-content.json")))!.AsObject();
+        var closureContent = heroClosure ? HeroClosureContent.Load(
+            Path.Combine(contentDirectory, "hero-closure-content.json"), content) : null;
         var template = StarterTemplateLoader.Load(Path.Combine(contentDirectory, "starter-template.json"));
         Directory.CreateDirectory(directory);
         using var lease = Lease(directory);
@@ -64,7 +66,7 @@ public static class DevelopmentScenarios
                 var value = basic.Summons[group].Hero.DeepClone().AsObject();
                 foreach (var field in new[] { "id", "lv", "exp" }) value.Remove(field);
                 value["grade"] = 6; value["aLv"] = 6; value["mLv"] = level;
-                value["pg"] = pg; value["psp"] = content.Potentials[$"{group}:{pg + 1}"].SearchPoints;
+                value["pg"] = pg; value["psp"] = heroClosure ? 0 : content.Potentials[$"{group}:{pg + 1}"].SearchPoints;
                 value["skill"] = new JsonArray(form.Skills.Take(6).Select(x => (JsonNode)JsonValue.Create(x)!).ToArray());
                 foreach (var node in value["equipments"]!.AsArray())
                 {
@@ -121,12 +123,23 @@ public static class DevelopmentScenarios
                     var quantity = item.MaxStack == 999 ? 1_000_000 : checked(item.MaxStack * 2);
                     InventoryChanges.Add(account, item.ItemId, item.ItemType, item.MaxStack, quantity);
                 }
-                if (name == "first-potential") SeedIso8(account, iso8);
+                if (heroClosure)
+                {
+                    foreach (var item in index.Items.Where(x => PotentialTicketAction.ForItemType(x.ItemType)?.Band == tier - 1
+                        || HeroPromotionTicketService.Handles(x.ItemType) && x.UseValue == tier))
+                        InventoryChanges.Add(account, item.ItemId, item.ItemType, item.MaxStack, 2);
+                }
+                else if (name == "first-potential") SeedIso8(account, iso8);
                 return new JsonObject();
             });
             scenarios.Add(new(id, name, tier, level, pg, rank, form.Id));
         }
-        await accounts.SelectAsync(scenarios[0].AccountId);
+        if (closureContent is not null)
+        {
+            var extra = await HeroClosureFixture.CreateAsync(accounts, content, closureContent, basic, equipment, types, index);
+            scenarios.Add(extra);
+        }
+        await accounts.SelectAsync((heroClosure ? scenarios[^1] : scenarios[0]).AccountId);
         // Do not carry preparation sessions into an interactive client run.
         await using (var db = factory.CreateDbContext())
         {
@@ -137,7 +150,9 @@ public static class DevelopmentScenarios
             await BackupAsync(db, Path.Combine(directory, Snapshot));
         }
         var manifest = new DevelopmentManifest(Kind, 1, directory, Hash(Path.Combine(directory, Snapshot)), content.BundleSha256,
-            "TEST ONLY: artificial search points and stage prerequisites. Not natural gameplay evidence; never merge into player saves.", scenarios);
+            heroClosure
+                ? "TEST ONLY: synthetic heroes, items and stage prerequisites. Not natural gameplay evidence; never merge into player saves."
+                : "TEST ONLY: artificial search points and stage prerequisites. Not natural gameplay evidence; never merge into player saves.", scenarios);
         await File.WriteAllTextAsync(Path.Combine(directory, Marker), JsonSerializer.Serialize(manifest, JsonSerializerOptions.Web));
         return manifest;
     }

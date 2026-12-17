@@ -34,3 +34,7 @@ Phase13更新：普通召唤/芯片/升阶/精通新增HeroGrowthReceipts独立�
 - NormalizeLegacyGrowthReceipts作为新增迁移处理已应用旧迁移后的遗留JSON；相同记录归一，冲突/未知值保留。原迁移不继续扩改，技能/队伍回执仍为有意保留的技术债。
 - 人工开发起点位于独立、带development-scenarios.json标记的测试库，来源、目录和初始快照哈希明确记录；不得合并回自然游玩存档。服务运行期间持有共享文件锁，工具不能恢复覆盖正在运行的测试库。
 - 当前客户端cKey来源为启动后浮点时间，并非全局唯一ID；原回执键和旧回包暂不改。服务器状态不被迟到回执覆写已有回归，客户端是否消费旧状态回退仍待专门实机。
+
+## Phase26：道具入口与事务
+
+`UseItem` 由 Server 的 `ItemUseDispatcher` 集中分派。它不是通用扣除器：由 ISO‑8、基础英雄、潜力、晋升或类型领域确认实际账号实例与效果，扣券和写回执保持同事务。新增券和觉醒使用既有 `HeroGrowthReceipts`，不用更改数据库结构。见[本批交接](phase26-hero-closure.md)。

@@ -18,7 +18,8 @@ public sealed class EquipmentWebTests
     {
         var directory = Path.Combine(Path.GetTempPath(), "mff-equipment-http", Guid.NewGuid().ToString("N"));
         string token, key;
-        JsonObject automatic;
+        JsonObject automatic, crystal;
+        const string cashRequest = "AutoEnchantEquipment?heroGroupID=1&equipType=2&useCash=1&cKey=cash-random";
         try
         {
             await using (var server = new Server(directory))
@@ -36,7 +37,10 @@ public sealed class EquipmentWebTests
                     details["pg"] = 1;
                     details["attrLv"] = 0;
                     details["equipments"]![0]!["id"] = content.Equipment.Values.Single(x => x.Group == 1 && x.Slot == 1 && x.Rank == 5).Id;
+                    details["equipments"]![1]!["id"] = content.Equipment.Values.Single(x => x.Group == 1 && x.Slot == 2 && x.Rank == 17).Id;
+                    details["equipments"]![1]!["ep"] = 92592;
                     hero.DetailsJson = details.ToJsonString();
+                    account.Balances.Single(x => x.Resource == "gcashFree").Amount = 10000;
                     account.Balances.Single(x => x.Resource == "gcoin").Amount = 10000000;
                     foreach (var m in content.Transitions.Values.SelectMany(x => x.Materials).GroupBy(x => x.Id).Select(x => x.First()))
                         account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 10000 + m.Id,
@@ -59,6 +63,15 @@ public sealed class EquipmentWebTests
                 Assert.Equal(15, content.Equipment[(int)automatic["desc"]!["equipItem"]!["id"]!].Rank);
                 Assert.True((int)automatic["desc"]!["tryCount"]! > 1);
                 Assert.Null(automatic["desc"]!["addEP"]);
+                crystal = await Send(client, cashRequest, token, key);
+                var cashDesc = crystal["desc"]!;
+                var cashRank = content.Equipment[(int)cashDesc["equipItem"]!["id"]!];
+                Assert.Equal(18, cashRank.Rank);
+                Assert.Null(cashDesc["addEP"]);
+                Assert.Empty(cashDesc["item"]!.AsArray());
+                var cashEdge = content.Transitions.Values.Single(x => x.Target == cashRank.Id);
+                Assert.Equal(10000 - (int)cashDesc["tryCount"]! * cashEdge.Cash, (long)cashDesc["ugi"]!["gcashFree"]!);
+                Assert.Equal((long)automatic["desc"]!["coin"]!, (long)cashDesc["coin"]!);
                 var option = await Send(client, "ChangeEquipmentOption?heroGroupID=1&equipType=1&flag=0&targetOptionType=0&cKey=option", token, key);
                 Assert.Equal(1, (int)option["desc"]!["totalTry"]!);
                 Assert.NotEmpty((string)option["desc"]!["curOpt"]!);
@@ -79,9 +92,12 @@ public sealed class EquipmentWebTests
                 using var client = server.CreateClient();
                 var replay = await Send(client, "AutoEnchantEquipment?heroGroupID=1&equipType=1&useCash=0&cKey=auto", token, key);
                 Assert.True(JsonNode.DeepEquals(automatic, replay));
+                Assert.True(JsonNode.DeepEquals(crystal, await Send(client, cashRequest, token, key)));
                 var login = await Send(client, "Login?", token, key, true);
                 var hero = login["desc"]!["heroList"]!.AsArray().Single(x => (int)x!["gid"]! == 1)!;
                 Assert.Equal((int)automatic["desc"]!["equipItem"]!["id"]!, (int)hero["equipments"]![0]!["id"]!);
+                Assert.Equal((int)crystal["desc"]!["equipItem"]!["id"]!, (int)hero["equipments"]![1]!["id"]!);
+                Assert.Equal((long)crystal["desc"]!["ugi"]!["gcashFree"]!, (long)login["desc"]!["ugi"]!["gcashFree"]!);
                 Assert.True((int)hero["attrLv"]! >= 2);
             }
         }

@@ -255,6 +255,173 @@ public sealed class HigherGrowthWebTests
         finally { SqliteConnection.ClearAllPools(); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }
 
+    [Fact]
+    public async Task CombinedPhase26HeroGrowthPersistsInOneAccountAcrossRestart()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-hero-closure-http", Guid.NewGuid().ToString("N"));
+        string token, key;
+        var lastRequest = "UseItem?itemType=362&isn=9961&heroGroupID=2&cKey=phase26-potential-14";
+        JsonObject last;
+        try
+        {
+            await using (var server = new Server(directory))
+            {
+                using var client = server.CreateClient();
+                var accounts = server.Services.GetRequiredService<AccountAdministration>();
+                await accounts.CreateAsync("Growth closure fixture");
+                var session = await accounts.OpenSelectedGameSessionAsync();
+                token = session.Binding.Token; key = session.PacketKey;
+                var higher = server.Services.GetRequiredService<HigherGrowthContent>();
+                var closure = server.Services.GetRequiredService<HeroClosureContent>();
+                var equipment = server.Services.GetRequiredService<EquipmentContent>();
+                var basic = server.Services.GetRequiredService<HeroGrowthContent>();
+                var beforeAwake = higher.Heroes[1000926];
+                var awakening = closure.AwakeningPaths[beforeAwake.Id];
+                var native = higher.Heroes[1019901];
+                var targetNative = closure.NativeRanks[1019902];
+                var mastery = closure.NativeMasteries["199:1"];
+                await accounts.ExecuteAsync<JsonObject>(session.Binding, (account, _) =>
+                {
+                    void AddHero(HigherHero h, int level, int potential, int masteryLevel, int rank)
+                    {
+                        account.Characters.RemoveAll(c => (int?)JsonNode.Parse(c.DetailsJson)?["gid"] == h.Group);
+                        var d = basic.Summons[2].Hero.DeepClone().AsObject();
+                        foreach (var field in new[] { "id", "lv", "exp" }) d.Remove(field);
+                        d["gid"] = h.Group; d["grade"] = h.Grade; d["aLv"] = masteryLevel; d["pg"] = potential;
+                        d["mLv"] = level < 60 ? h.MaximumLevel : level;
+                        d["psp"] = 0; d["rpup"] = 0;
+                        d["skill"] = new JsonArray(h.Skills.Take(6).Where(x => x > 0)
+                            .Select(x => (JsonNode)JsonValue.Create(x)!).ToArray());
+                        foreach (var gear in d["equipments"]!.AsArray())
+                        {
+                            gear!["gid"] = h.Group;
+                            gear["id"] = equipment.Equipment.Values.Single(x => x.Group == h.Group
+                                && x.Slot == (int)gear["type"]! && x.Rank == rank).Id;
+                        }
+                        account.Characters.Add(new AccountCharacter { AccountId = account.Id,
+                            CharacterId = h.Id, Level = level, DetailsJson = d.ToJsonString() });
+                    }
+
+                    AddHero(higher.Heroes[1000246], 80, 12, 6, 30);
+                    AddHero(beforeAwake, 70, 6, 6, 25);
+                    AddHero(native, 1, 0, 0, 0);
+                    AddHero(higher.Heroes[1024101], 1, 0, 0, 0);
+                    AddHero(higher.Heroes[1001726], 60, 0, 6, 20);
+                    AddHero(higher.Heroes[1001306], 60, 0, 6, 20);
+                    var profile = account.Progress.Single(x => x.Name == "accountInfo");
+                    var info = JsonNode.Parse(profile.ValueJson)!.AsObject();
+                    info["repHeroId"] = beforeAwake.Id; info["heroID"]![0] = beforeAwake.Id;
+                    profile.ValueJson = info.ToJsonString();
+
+                    var cashHero = account.Characters.Single(x => (int)JsonNode.Parse(x.DetailsJson)!["gid"]! == 1);
+                    var cashDetails = JsonNode.Parse(cashHero.DetailsJson)!.AsObject();
+                    cashDetails["pg"] = 1; cashDetails["attrLv"] = 0;
+                    cashDetails["equipments"]![0]!["id"] = equipment.Equipment.Values.Single(x =>
+                        x.Group == 1 && x.Slot == 1 && x.Rank == 5).Id;
+                    cashDetails["equipments"]![0]!["opt"] = "";
+                    cashHero.DetailsJson = cashDetails.ToJsonString();
+                    account.Balances.Single(x => x.Resource == "gcashFree").Amount = 100;
+                    account.Balances.Single(x => x.Resource == "gcashPay").Amount = 500;
+                    account.Balances.Single(x => x.Resource == "gcoin").Amount = 100_000_000;
+                    account.Items.Clear();
+                    var relevant = closure.AwakeningPrices["9:1"].Materials
+                        .Concat(closure.AwakeningPrices["9:2"].Materials)
+                        .Concat(Enumerable.Range(awakening.Skill + 1, closure.AwakeSkillCap - 1)
+                            .SelectMany(x => closure.AwakenedSkillPrices[x].Materials));
+                    foreach (var i in relevant.Select(x => (x.Id, x.Type))
+                        .Concat(new[] { (9941, 360), (9961, 362), (3601, 320), (3331, 337), (3323, 336), (3991, 330), (2901, 314), (1000002, 100),
+                            (1070001, closure.ItemTypes[1070001]),
+                            (targetNative.MapId, closure.ItemTypes[targetNative.MapId]), (mastery.MaterialId, mastery.MaterialType) })
+                        .DistinctBy(x => x.Item1))
+                        account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = i.Item1,
+                            ItemId = i.Item1, ItemType = i.Item2, Quantity = i.Item2 >= 300 ? 1 : 100_000, DetailsJson = "{}" });
+                    return new JsonObject();
+                });
+
+                var opened = await Send(client, "UseItem?itemType=360&isn=9941&heroGroupID=2&cKey=phase26-potential-open", token, key);
+                Assert.Equal(13, (int)opened["desc"]!["hero"]!["pg"]!);
+                last = await Send(client, lastRequest, token, key);
+                Assert.Equal(82, (int)last["desc"]!["hero"]!["lv"]!);
+                Assert.Equal(0, (int)last["desc"]!["qty"]!);
+
+                var cap = native.MaximumLevel;
+                var totalExp = Enumerable.Range(1, cap - 1)
+                    .Sum(lv => higher.Thresholds[$"{native.Status}:{native.Grade}:{lv}"]);
+                var fragmentExp = closure.NativeFragmentExperience[native.Id];
+                var fragments = (totalExp + fragmentExp - 1) / fragmentExp;
+                var nlv = await Send(client, $"T2UseHeroMap?heroGroupID=199&cnt={fragments}&data={B64($"1000002-{fragments}")}&cKey=phase26-native", token, key);
+                var leveled = nlv["desc"]!["hero"]![0]!;
+                Assert.Equal(cap, (int)leveled["lv"]!);
+                Assert.Equal(0, (long)leveled["exp"]!);
+                Assert.All(leveled["equipments"]!.AsArray(), equipped =>
+                    Assert.Equal(5, equipment.Equipment[(int)equipped!["id"]!].Rank));
+                Assert.Equal(100_000 - fragments, (long)nlv["desc"]!["item"]![0]!["qty"]!);
+                var t3level = await Send(client, $"T2UseHeroMap?heroGroupID=241&cnt=2&data={B64("1070001-2")}&cKey=phase26-native-t3", token, key);
+                Assert.True((int)t3level["desc"]!["hero"]![0]!["lv"]! > 1);
+                var ranked = await Send(client, $"EvolveHeroMulti?heroGroupID=199&targetGrade=2&materialISNList={B64(targetNative.MapId.ToString())}&cKey=phase26-native-rank", token, key);
+                Assert.Equal(targetNative.HeroId, (long)ranked["desc"]!["id"]!);
+                Assert.Equal(100_000 - targetNative.MapQuantity, (long)ranked["desc"]!["updateItems"]![0]!["qty"]!);
+                var mastered = await Send(client, $"AwakenHeroMulti?heroGroupID=199&targetAwakeLv=1&heroMapISN=0&artefactISN={mastery.MaterialId}&cKey=phase26-native-mastery", token, key);
+                Assert.Equal(1, (int)mastered["desc"]!["aLv"]!);
+                Assert.Equal(100_000 - mastery.MaterialQuantity, (long)mastered["desc"]!["aQty"]!);
+
+                var watched = await Send(client, $"{HeroAwakeningService.Unlock}?heroGroupID=9&heroID={beforeAwake.Id}&isn={B64(string.Join(',', closure.AwakeningPrices["9:1"].Materials.Select(x => x.Id)))}&cKey=phase26-awake", token, key);
+                Assert.Equal(awakening.Skill, (int)watched["desc"]!["skill"]![6]!);
+                var max = awakening.Skill / 100 * 100 + closure.AwakeSkillCap;
+                var skillItems = Enumerable.Range(awakening.Skill + 1, max - awakening.Skill)
+                    .SelectMany(x => closure.AwakenedSkillPrices[x].Materials).Select(x => x.Id).Distinct();
+                var skilled = await Send(client, $"{HeroAwakeningService.Enhance}?heroGroupID=9&heroID={beforeAwake.Id}&skillIDs={B64($"{awakening.Skill}-{max}")}&isn={B64(string.Join(',', skillItems))}&cKey=phase26-skill", token, key);
+                Assert.Equal(max, (int)skilled["desc"]!["skill"]![6]!);
+                var transcend = await Send(client, $"{HeroAwakeningService.Transcend}?heroGroupID=9&heroID={beforeAwake.Id}&isn={B64(string.Join(',', closure.AwakeningPrices["9:2"].Materials.Select(x => x.Id)))}&cKey=phase26-transcend", token, key);
+                Assert.Equal(awakening.Target, (long)transcend["desc"]!["hero"]!["id"]!);
+                Assert.Equal(awakening.Target, (long)transcend["desc"]!["repHeroId"]!);
+
+                var voucher = await Send(client, "UseItem?itemType=330&isn=3991&heroGroupID=17&cKey=phase26-transcend-voucher", token, key);
+                Assert.Equal(1001736, (long)voucher["desc"]!["hero"]!["id"]!);
+                Assert.Equal(0, (long)voucher["desc"]!["qty"]!);
+                Assert.Equal(70, (int)voucher["desc"]!["hero"]!["lv"]!);
+                var t2voucher = await Send(client, "UseItem?hgi=13&hi=1001306&itemType=314&isn=2901&cKey=phase26-t2-voucher", token, key);
+                Assert.Equal(1001326, (long)t2voucher["desc"]!["id"]!);
+                Assert.Equal(0, (long)t2voucher["desc"]!["itemQty"]!);
+
+                var paid = await Send(client, "EnchantEquipment?heroGroupID=1&equipType=1&useCash=1&isn=&cKey=phase26-cash", token, key);
+                Assert.Equal(6, equipment.Equipment[(int)paid["desc"]!["equipItem"]!["id"]!].Rank);
+                var continued = await Send(client, "AutoEnchantEquipment?heroGroupID=1&equipType=1&useCash=1&cKey=phase26-cash-more", token, key);
+                Assert.Equal(7, equipment.Equipment[(int)continued["desc"]!["equipItem"]!["id"]!].Rank);
+                Assert.Equal(1, (int)continued["desc"]!["tryCount"]!);
+                Assert.Empty(continued["desc"]!["item"]!.AsArray());
+
+                var typed = await Send(client, "UseItem?itemType=320&isn=3601&heroGroupID=1&cKey=phase26-type", token, key);
+                Assert.Equal(1, (int)typed["desc"]!["attrLv"]!);
+                typed = await Send(client, "UseItem?itemType=337&isn=3331&heroGroupID=1&cKey=phase26-premium-type", token, key);
+                Assert.Equal(2, (int)typed["desc"]!["attrLv"]!);
+                typed = await Send(client, "UseItem?itemType=336&isn=3323&heroGroupID=1&cKey=phase26-normal-premium-type", token, key);
+                Assert.Equal(3, (int)typed["desc"]!["attrLv"]!);
+            }
+            await using (var server = new Server(directory))
+            {
+                using var client = server.CreateClient();
+                var login = await Send(client, "Login?", token, key, true);
+                var desc = login["desc"]!;
+                var heroes = desc["heroList"]!.AsArray();
+                JsonNode H(int group) => heroes.Single(x => (int)x!["gid"]! == group)!;
+                Assert.Equal(14, (int)H(2)["pg"]!);
+                Assert.Equal(82, (int)H(2)["lv"]!);
+                Assert.Equal(1, (int)H(199)["aLv"]!);
+                Assert.Equal(1019902, (long)H(199)["id"]!);
+                Assert.Equal(40, (int)H(199)["lv"]!);
+                Assert.Equal(1000936, (long)H(9)["id"]!);
+                Assert.Equal(1000936, (long)desc["accountInfo"]!["repHeroId"]!);
+                Assert.Equal(3, (int)H(1)["attrLv"]!);
+                Assert.Equal(1001326, (long)H(13)["id"]!);
+                Assert.Equal(1001736, (long)H(17)["id"]!);
+                Assert.True((int)H(241)["lv"]! > 1);
+                Assert.True(JsonNode.DeepEquals(last, await Send(client, lastRequest, token, key)));
+            }
+        }
+        finally { SqliteConnection.ClearAllPools(); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
     private static string B64(string text) => Convert.ToBase64String(Encoding.ASCII.GetBytes(text));
     private static async Task<JsonObject> Send(HttpClient client, string text, string token, string key, bool compressed = false)
     {

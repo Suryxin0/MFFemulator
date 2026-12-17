@@ -15,7 +15,7 @@ class CurrentContentProvenanceTests(unittest.TestCase):
         expected = reference["bundleSha256"].lower()
         self.assertRegex(expected, r"^[0-9a-f]{64}$")
         names = (
-            "equipment-content.json", "hero-growth-content.json", "hero-type-content.json",
+            "equipment-content.json", "hero-growth-content.json", "hero-type-content.json", "hero-closure-content.json",
             "higher-growth-content.json", "skill-content.json", "story-content.json",
             "uniform-content.json",
         )

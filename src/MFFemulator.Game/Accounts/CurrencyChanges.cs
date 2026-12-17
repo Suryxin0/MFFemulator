@@ -20,6 +20,18 @@ public static class CurrencyChanges
         return Add(account, resource, checked(-cost));
     }
 
+    public static bool TrySpendCrystals(Account account, long price)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(price);
+        var free = account.Balances.Single(x => x.Resource == "gcashFree").Amount;
+        var paid = account.Balances.Single(x => x.Resource == "gcashPay").Amount;
+        var fromFree = Math.Min(free, price);
+        if (paid < price - fromFree) return false;
+        Spend(account, "gcashFree", fromFree);
+        Spend(account, "gcashPay", price - fromFree);
+        return true;
+    }
+
     public static JsonObject Project(Account account)
     {
         var value = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
