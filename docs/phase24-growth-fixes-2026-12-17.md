@@ -2,14 +2,14 @@
 
 ## 当前状态
 
-**Phase23 与 Phase24 仍在进行中，不是全阶段验收完成。** 此页是当前状态；早期文档中的“高级技能未实现”“资源尚未定位”和较小测试计数是历史时点。用户当前要求完整交接并同步 GitHub，再开新对话继续。
+**Phase23 与 Phase24 的本批核心问题已完成实机验收。** 早期文档中的“高级技能未实现”“资源尚未定位”和较小测试计数是历史时点；未实现的其他运营/玩法仍不因本批验收而自动完成。
 
 | 工作 | 已实现/验证 | 剩余 |
 |---|---|---|
-| 启动与接入 | 显式 ContentRoot；生产 DLL 异目录启动 CSS/health/GetVersion；双 PowerShell 模拟回归；设备配置与 reverse 核验 | 最新启动参数下原客户端重新登录验收 |
-| 材料高级技能 | 当前版本 35,796 边，15,256 材料边；材料/金币/技能/回执同事务；跨级、多堆、回滚、重开与加密 HTTP 重放 | 原客户端高级技能集中验收；真实当前版回包形状仍须采样核实 |
-| 宇宙种子 | 已定位 RenewData 将材料页签标志复位，响应保留 Login 的版本值；多次 RenewData 和种子升级集成测试 | 实机 UI 是否恢复，不能只凭自动测试宣称已修复 |
-| 升阶动画 | 当前表全部 132 个 anim_* 包已校验；精确资源路由；三个真实包经 PC/MuMu HTTP 逐字节验证 | 当前模型/制服的真实播放、回调及其他依赖；不是视频也不是仅返回 ZIP 就算完成 |
+| 启动与接入 | 显式 ContentRoot；生产 DLL 异目录启动 CSS/health/GetVersion；双 PowerShell 回归；设备配置、reverse 与 cdn.txt 核验；用户确认完整重启后正常接入 | 其他未实现运营操作仍按各自阶段记录 |
+| 材料高级技能 | 当前版本 35,796 边，15,256 材料边；材料/金币/技能/回执同事务；跨级、多堆、回滚、重开与加密 HTTP 重放；用户确认客户端实测通过 | 真实回包仍仅在已测范围内成立，不扩展到未实现操作 |
+| 宇宙种子 | 已定位 RenewData 将材料页签标志复位，响应保留 Login 的版本值；用户确认等待刷新后材料页签和升级入口恢复 | 不把该结论扩展为所有潜力前置自然解锁 |
+| 升阶动画 | 当前表全部 132 个 anim_* 包已校验；精确资源路由；三个真实包经 PC/MuMu HTTP 逐字节验证；用户确认当前英雄/制服演出、回调与返回正常 | 不是完整 BundleEach 镜像，也不代表其他未准备资源均已覆盖 |
 
 ## 1. Phase23 启动器与连接
 
@@ -47,7 +47,7 @@ SkillService 累计相邻边消耗、按 ISN 跨堆消费，材料/金币/技能
 - `RenewData.LoadJson` 在 `0x1f658b8` 以默认 0 读取该字段，`0x1f658d0` 无条件覆写。
 - 服务用缺字段的 SyncData 模板回答 RenewData，导致登录时开启的材料页签被周期刷新关闭。
 
-AccountResponses 现在为 RenewData 补同一 Login 模板中的值，不硬编码新解锁、不改玩家进度。`GetExpPotionCount(type=3,...)` 依赖此标志；经验芯片、英雄碎片走其他分支，所以它们可选不推翻这个原因。隔离测试已覆盖 Login→三次 RenewData→种子升级至82及重复不重扣；**实际 UI 恢复尚未确认**。
+AccountResponses 现在为 RenewData 补同一 Login 模板中的值，不硬编码新解锁、不改玩家进度。`GetExpPotionCount(type=3,...)` 依赖此标志；经验芯片、英雄碎片走其他分支，所以它们可选不推翻这个原因。隔离测试已覆盖 Login→三次 RenewData→种子升级至82及重复不重扣；用户已在完整重开并等待刷新后确认材料页签与入口恢复。
 
 ## 4. 动画资源与模型/制服播放
 
@@ -61,7 +61,7 @@ AccountResponses 现在为 RenewData 补同一 Login 模板中的值，不硬编
 
 `prepare_bundle_each.py` 校验 source bundle SHA256、ZIP长度、唯一成员名、原始大小、原始MD5与CRC，生成精确 manifest；坏404体不发布，先前已验证批次保留。全部132个 anim_*（约65MB）已取得且校验通过。没有下载其余所有 BundleEach 内容，不是完整离线 CDN 镜像。
 
-路由只服务清单中存在的文件：`/BundleEach/{HASH}.zip` 与 `/mheroesgb/DIST/Android/{32位小写目录}/BundleEach/{32位大写HASH}.zip`。未知资源404/no-store；已知ZIP immutable。三个真实包（Hulk/CaptainAmerica/IronMan）在 PC 与 MuMu 临时HTTP请求得到相同字节。Hulk ZIP SHA256 `bf888a0e45064babb0034968c582b24ce3e37180760d9ce4515aa941f717128b`，其内8个 AnimationClip；另两个16/24个。**这不等同实际游戏成功播放，仍需观察模型、制服、依赖包和完成回调。**
+路由只服务清单中存在的文件：`/BundleEach/{HASH}.zip` 与 `/mheroesgb/DIST/Android/{32位小写目录}/BundleEach/{32位大写HASH}.zip`。未知资源404/no-store；已知ZIP immutable。三个真实包（Hulk/CaptainAmerica/IronMan）在 PC 与 MuMu 临时HTTP请求得到相同字节。Hulk ZIP SHA256 `bf888a0e45064babb0034968c582b24ce3e37180760d9ce4515aa941f717128b`，其内8个 AnimationClip；另两个16/24个。用户已在当前英雄/制服路径确认实际播放、完成回调和返回流程正常。
 
 ## 5. 实际设备与存档
 
@@ -75,7 +75,7 @@ AccountResponses 现在为 RenewData 补同一 Login 模板中的值，不硬编
 
 本批最后源码状态：143项.NET全量通过，33项Python通过，5项采集测试通过；PS7与PS5.1：启动场景各8、连接（含CDN）各12、旧启动器各5；EF模型无待生成变更。新增加密HTTP材料技能跨6→10、宿主重启、Login/SyncData剩余数与幂等重放已覆盖。历史数字不验证后续新改动。
 
-公开文件独立导出构建/测试及GitHub同步结果由本页末尾的最终补录记载；未补录前不能视为完成。阶段原客户端集中验收仍待做，Phase23/24保持进行中。
+公开文件独立导出构建/测试及GitHub同步结果由本页末尾的最终补录记载；本批原客户端集中验收已由用户确认完成，Phase23/24的核心范围可收口。GitHub Actions `50041491788` 已完成且 `success`，其 `head_sha` 为 `09e775acae0843e37cb6aa76ce3fdadcee0b0ffe`。
 
 下一会话：
 1. 读取本地最新 handoff 和计划；核对 git/远端同步结果。
@@ -97,4 +97,10 @@ cd F:\Codex\MFFemulator
 
 ## 最终公开文件验证（2026-12-17）
 
-独立导出202份公开文件至 `.local/public-phase24`，不含原始游戏资源、私有日志、运行数据库或本地计划。独立还原/Release构建成功，0警告/0错误，143项.NET、33项Python通过，双PS宿主的8项启动和12项连接检查通过；EF模型一致。源码与独立导出一致，随后只有文档结果补录。Git同步状态以提交记录及本地最新交接为准，不把本机成功当成托管CI成功。
+独立导出202份公开文件至 `.local/public-phase24`，不含原始游戏资源、私有日志、运行数据库或本地计划。独立还原/Release构建成功，0警告/0错误，143项.NET、33项Python通过，双PS宿主的8项启动和12项连接检查通过；EF模型一致。源码与独立导出一致，随后只有文档结果补录。运行 `50041491788` 已由 GitHub Actions 报告 `success`，远端 `main` 的 `09e775a` 已核对。
+
+## 实机验收收口（2026-12-17）
+
+用户确认：“上一轮几个问题全部得到解决”。本次现场以 `Run -SkipBuild` 启动既有 `runtime/development/my-growth-test`，完整停止并重开 `com.netmarble.mherosgb`；服务端收到 `GetVersion`、`Login`、`Login2`、多次 `RenewData`、`PHUseHeroMap` 与 `EnhanceSkill`。设备证据保存在忽略目录 `.local/phase24-live-20261217-194129/`，包括 `device-logcat.txt` 与 `mff.db.copy`；未调用 `Create`/`Restore`。
+
+用户确认覆盖材料型高级技能、`RenewData` 后宇宙种子材料页签及升级入口、当前英雄/制服升阶动画资源加载/演出/完成回调/返回流程。该结论是真实客户端验收，不扩展为全客户端完全断网、未实现运营操作或完整 BundleEach 镜像已完成。
