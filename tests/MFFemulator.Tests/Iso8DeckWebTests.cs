@@ -17,6 +17,136 @@ namespace MFFemulator.Tests;
 public sealed class Iso8DeckWebTests
 {
     [Fact]
+    public async Task InventoryLockBatchSaleAndConversionPersistAcrossHostRestartWithoutDoubleCharging()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-iso8-inventory", Guid.NewGuid().ToString("N"));
+        try
+        {
+            string token, key;
+            const string lockSale = "ItemLockAndUnLock?isn=93001&ltype=1&cKey=lock-sale";
+            var sale = $"SellSeveralItems?isnList={B64("93001:1,93004:2")}&cKey=sale";
+            var conversion = $"ConvertItem?materialISN={B64("93002,93003")}&cKey=convert";
+            JsonNode saleReceipt, conversionReceipt;
+            await using (var server = new Server(directory))
+            {
+                using var client = server.CreateClient();
+                var accounts = server.Services.GetRequiredService<AccountAdministration>();
+                await accounts.CreateAsync("ISO-8 inventory fixture");
+                var session = await accounts.OpenSelectedGameSessionAsync();
+                (token, key) = (session.Binding.Token, session.PacketKey);
+                await accounts.ExecuteAsync<JsonObject>(session.Binding, (account, _) =>
+                {
+                    account.Balances.Single(x => x.Resource == "gcoin").Amount = 10_000;
+                    Add(account, 93001, 20001001, 200, 1, 0);
+                    Add(account, 93002, 20001001, 200, 1, 1);
+                    Add(account, 93003, 20101001, 201, 1, 0);
+                    Add(account, 93004, 7101, 319, 5, 0);
+                    Add(account, 93005, 20001001, 200, 1, 1);
+                    Add(account, 93006, 20001001, 200, 1, 0);
+                    return new JsonObject();
+                });
+                var locked = await Send(client, token, key, lockSale);
+                Assert.Equal(1, (int)locked["lockYN"]!);
+                var unlocked = await Send(client, token, key, "ItemLockAndUnLock?isn=93005&ltype=0&cKey=unlock");
+                Assert.Equal(0, (int)unlocked["lockYN"]!);
+                await Send(client, token, key, "ItemLockAndUnLock?isn=93006&ltype=1&cKey=lock");
+
+                // A manual selection may include a locked stone; the lock is
+                // not on its own a ban on an explicit sale or conversion.
+                saleReceipt = await Send(client, token, key, sale);
+                Assert.Empty(saleReceipt["fail"]!.AsArray());
+                Assert.Equal(10_030, (long)saleReceipt["coin"]!);
+                Assert.Equal(new long[] { 0, 3 }, saleReceipt["success"]!.AsArray().Select(x => (long)x!["itemQty"]!));
+                conversionReceipt = await Send(client, token, key, conversion);
+                var reward = Assert.Single(conversionReceipt["attachedItemList"]!.AsArray());
+                Assert.Equal(7101, (int)reward!["value"]!);
+                Assert.Equal(2, (int)reward["qty"]!);
+                var update = Assert.Single(conversionReceipt["updateItemList"]!.AsArray());
+                Assert.Equal(93004, (long)update!["isn"]!);
+                Assert.Equal(5, (long)update["qty"]!);
+                Assert.Equal(7_530, (long)conversionReceipt["ugi"]!["gcoin"]!);
+            }
+            await using (var server = new Server(directory))
+            {
+                using var client = server.CreateClient();
+                Assert.True(JsonNode.DeepEquals(saleReceipt, await Send(client, token, key, sale)));
+                Assert.True(JsonNode.DeepEquals(conversionReceipt, await Send(client, token, key, conversion)));
+                var login = await Send(client, token, key, "Login?", compressed: true);
+                var items = login["inventory"]!.AsArray();
+                Assert.DoesNotContain(items, x => (long)x!["isn"]! is >= 93001 and <= 93003);
+                Assert.Equal(5, (long)items.Single(x => (long)x!["isn"]! == 93004)!["qty"]!);
+                Assert.Equal(0, (int)items.Single(x => (long)x!["isn"]! == 93005)!["lockYN"]!);
+                Assert.Equal(1, (int)items.Single(x => (long)x!["isn"]! == 93006)!["lockYN"]!);
+                Assert.Equal(7_530, (long)login["ugi"]!["gcoin"]!);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task InventoryConversionRollsBackAndSharedRequestsDoNotConsumeForeignOrWornItems()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-iso8-inventory", Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var server = new Server(directory);
+            using var client = server.CreateClient();
+            var accounts = server.Services.GetRequiredService<AccountAdministration>();
+            await accounts.CreateAsync("ISO-8 inventory owner");
+            var owner = await accounts.OpenSelectedGameSessionAsync();
+            var heroId = await accounts.ExecuteAsync<string>(owner.Binding, (account, _) =>
+            {
+                account.Balances.Single(x => x.Resource == "gcoin").Amount = 10_000;
+                Add(account, 93001, 20001001, 200, 1, 0);
+                Add(account, 93002, 20001001, 200, 1, 0);
+                return account.Characters.Single(x => (int?)JsonNode.Parse(x.DetailsJson)?["gid"] == 1)
+                    .CharacterId.ToString();
+            });
+            await Send(client, owner.Binding.Token, owner.PacketKey,
+                $"UseItem?isn=93002&itemType=200&heroID={heroId}&heroGroupID=1&isoDeckNo=1&slotNo=0&cKey=equip");
+            var second = await accounts.CreateAsync("ISO-8 inventory other");
+            await accounts.SelectAsync(second);
+            var other = await accounts.OpenSelectedGameSessionAsync();
+            var service = server.Services.GetRequiredService<Iso8Service>();
+            var one = new ConvertIso8([93001]);
+            var parameters = new Dictionary<string, string> { ["materialISN"] = B64("93001"), ["cKey"] = "atomic" };
+            Assert.Null(await service.ChangeInventoryAsync(other.Binding, "ConvertItem", parameters, one));
+            Assert.Null(await service.ChangeInventoryAsync(owner.Binding, "ConvertItem", parameters, new ConvertIso8([93001, 93002])));
+            Assert.Null(await service.ChangeInventoryAsync(owner.Binding, "SellSeveralItems", parameters,
+                new SellIso8(new Dictionary<long, long> { [93001] = 1, [1] = 1 })));
+            var factory = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
+            await using var db = await factory.CreateDbContextAsync();
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TRIGGER FailInventoryReceipt BEFORE INSERT ON HeroGrowthReceipts BEGIN SELECT RAISE(ABORT,'iso8 test'); END;");
+            await Assert.ThrowsAsync<DbUpdateException>(() =>
+                service.ChangeInventoryAsync(owner.Binding, "ConvertItem", parameters, one));
+            var state = (await accounts.LoadGameAccountAsync(owner.Binding))!;
+            Assert.Equal(10_000, state.Balances.Single(x => x.Resource == "gcoin").Amount);
+            Assert.Contains(state.Items, x => x.InstanceId == 93001);
+            Assert.Contains(state.Items, x => x.InstanceId == 93002);
+            Assert.DoesNotContain(state.Items, x => x.ItemId == 7101);
+            await db.Database.ExecuteSqlRawAsync("DROP TRIGGER FailInventoryReceipt;");
+            var result = await Send(client, owner.Binding.Token, owner.PacketKey,
+                $"ConvertItem?materialISN={parameters["materialISN"]}&cKey=atomic");
+            Assert.Equal(8_750, (long)result["ugi"]!["gcoin"]!);
+            var login = await Send(client, owner.Binding.Token, owner.PacketKey, "Login?", compressed: true);
+            var hero = login["heroList"]!.AsArray().Single(x => (int?)x!["gid"] == 1)!;
+            Assert.Equal("93002,0,0,0,0,0,0,0", (string?)hero["isoDeckList"]![0]!["slots"]);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static string B64(string text) => Convert.ToBase64String(Encoding.ASCII.GetBytes(text));
+
+    [Fact]
     public async Task OpeningSetPanelGetsReadOnlyPopularityWithTheRequestedHeroGroup()
     {
         var directory = Path.Combine(Path.GetTempPath(), "mff-iso8-test", Guid.NewGuid().ToString("N"));

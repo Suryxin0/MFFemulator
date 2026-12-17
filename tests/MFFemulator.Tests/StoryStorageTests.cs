@@ -87,7 +87,7 @@ public sealed class StoryStorageTests : IAsyncLifetime
     {
         await using var db = contexts.CreateDbContext();
         await db.Database.MigrateAsync();
-        return await StoryRunMigration.MigrateLegacyAsync(db, Template, Backups);
+        return await StoryRunMigration.MigrateLegacyAsync(db, Backups);
     }
     private async Task<JsonObject> Story()
     {
@@ -150,6 +150,11 @@ public sealed class StoryStorageTests : IAsyncLifetime
                 Assert.True(JsonNode.DeepEquals(Legacy()["runs"]![x.GameKey], JsonNode.Parse(x.ValueJson)));
             });
             Assert.Equal(4, await db.StoryStarts.CountAsync());
+            if (missingStageProgress)
+            {
+                var storedStage = await db.Progress.SingleAsync(x => x.AccountId == session.AccountId && x.Name == "stagePlayInfo");
+                Assert.Equal(new[] { "stageClearInfo" }, JsonNode.Parse(storedStage.ValueJson)!.AsObject().Select(x => x.Key));
+            }
         }
         Assert.Equal(session, await accounts.ResolveSessionAsync(session.Token));
         var saved = Assert.IsType<Account>(await accounts.LoadGameAccountAsync(session));

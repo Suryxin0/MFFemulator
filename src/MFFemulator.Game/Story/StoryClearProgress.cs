@@ -7,6 +7,8 @@ namespace MFFemulator.Game.Story;
 // themeInfo carries first rewards; stageClearInfo carries unlock prerequisites.
 public static class StoryClearProgress
 {
+    public const string EmptyClearHistory = "{\"stageClearInfo\":[]}";
+
     public static JsonObject Project(Account account, JsonObject? story = null)
     {
         var progress = account.Progress.Single(x => x.Name == "stagePlayInfo");

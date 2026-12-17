@@ -24,6 +24,7 @@ public sealed class Iso8Content
     internal IReadOnlyList<int> DeckPrices => data["rules"]!["unlock_deck_prices"]!.AsArray().Select(x => (int)x!).ToArray();
     internal JsonObject Rules => data["rules"]!.AsObject();
     internal JsonObject? Mix(int type, int grade) => data["mix"]![$"{type}:{grade}"]?.AsObject();
+    internal JsonObject? Conversion(int type, int grade) => data["convert"]![$"{type}:{grade}"]?.AsObject();
     internal JsonObject? Stone(int type, int grade) => data["items"]!.AsObject()
         .Select(x => x.Value!.AsObject())
         .SingleOrDefault(x => (int)x["item_type"]! == type && (int)x["grade"]! == grade);

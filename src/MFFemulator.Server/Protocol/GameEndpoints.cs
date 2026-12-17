@@ -47,6 +47,10 @@ public static class GameEndpoints
         HigherGrowthService higher, HigherGrowthResponses higherResponses, Iso8Service iso8Service,
         Iso8PopularRankResponses iso8PopularRank, CancellationToken cancellationToken)
     {
+        var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
+        string? operation = null;
+        long? accountId = null;
+        var knownHandler = false;
         try
         {
             var packet = await ReadBinaryPartAsync(request, cancellationToken);
@@ -58,13 +62,25 @@ public static class GameEndpoints
             }
 
             var decoded = codec.ReadRequest(frame, session?.PacketKey);
+            operation = decoded.Operation;
+            accountId = session?.Binding.AccountId;
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
-            var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "ItemLockAndUnLock" or "SellSeveralItems" or "ConvertItem" when session is not null:
+                    var inventoryParameters = decoded.GetParameters();
+                    if (Iso8InventoryRequests.Parse(decoded.Operation, inventoryParameters) is not { } action) break;
+                    knownHandler = true;
+                    var inventoryChange = await iso8Service.ChangeInventoryAsync(session.Binding, decoded.Operation,
+                        inventoryParameters, action, cancellationToken);
+                    if (inventoryChange is not null)
+                        return Results.Bytes(codec.WriteResponse(inventoryChange.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "UsedHeroRank" when session is not null
                     && decoded.GetParameters().GetValueOrDefault("rankType") == Iso8PopularRankResponses.Iso8RankType:
+                    knownHandler = true;
                     var popularity = iso8PopularRank.Project(decoded.GetParameters(), now);
                     if (popularity is not null)
                         return Results.Bytes(codec.WriteResponse(popularity.ToJsonString(), session.PacketKey, false),
@@ -75,12 +91,14 @@ public static class GameEndpoints
                     or "AwakenISO8" or "AwakenDirectISO8" or "ChangeOptionISO8":
                 case "UseItem" when int.TryParse(decoded.GetParameters().GetValueOrDefault("itemType"), out var isoType)
                     && (Iso8Service.IsIso8(isoType) || isoType == 340):
+                    knownHandler = true;
                     if (session is null) break;
                     var iso = await iso8Service.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
                     if (iso is not null)
                         return Results.Bytes(codec.WriteResponse(iso.ToJsonString(), session.PacketKey, false), "application/octet-stream");
                     break;
                 case "OpenHeroPotential" or "UpgradeHeroPotential" or "PHUseHeroMap" or "UpgradeHeroTier" when session is not null:
+                    knownHandler = true;
                     var advanced = await higher.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
                     if (advanced is not null)
                         return Results.Bytes(codec.WriteResponse(higherResponses.Project(advanced).ToJsonString(), session.PacketKey, false),
@@ -88,6 +106,7 @@ public static class GameEndpoints
                     break;
                 case "EnchantHeroAttribute":
                 case "UseItem" when decoded.GetParameters().GetValueOrDefault("itemType") == "321":
+                    knownHandler = true;
                     if (session is null) break;
                     var typed = await heroTypes.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
                     if (typed is not null)
@@ -95,13 +114,17 @@ public static class GameEndpoints
                             "application/octet-stream");
                     break;
                 case "EnchantEquipment" or "AutoEnchantEquipment" or "ChangeEquipmentOption" when session is not null:
+                    knownHandler = true;
                     var equipped = await equipment.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
                     if (equipped is not null)
                         return Results.Bytes(codec.WriteResponse(equipmentResponses.Project(equipped).ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
                     break;
                 case "UseItem" or "EvolveHeroMulti" or "AwakenHeroMulti" when session is not null:
-                    var grown = await growth.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    var growthParameters = decoded.GetParameters();
+                    knownHandler = decoded.Operation != "UseItem" || growthParameters.GetValueOrDefault("itemType") == "100"
+                        || (growthParameters.GetValueOrDefault("itemType") == "302" && growthParameters.GetValueOrDefault("type") == "1");
+                    var grown = await growth.HandleAsync(session.Binding, decoded.Operation, growthParameters, cancellationToken);
                     if (grown is not null)
                         return Results.Bytes(codec.WriteResponse(growthResponses.Project(grown).ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
@@ -110,18 +133,21 @@ public static class GameEndpoints
                     return Results.Bytes(codec.WriteResponse(growthResponses.BonusRates(now).ToJsonString(),
                         session.PacketKey, false), "application/octet-stream");
                 case "EnhanceSkill" when session is not null:
+                    knownHandler = true;
                     var skill = await skills.EnhanceAsync(session.Binding, decoded.GetParameters(), cancellationToken);
                     if (skill is not null)
                         return Results.Bytes(codec.WriteResponse(skill.ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
                     break;
                 case "ChangeDeck" when session is not null:
+                    knownHandler = true;
                     var deck = await teams.ChangeDeckAsync(session.Binding, decoded.GetParameters(), cancellationToken);
                     if (deck is not null)
                         return Results.Bytes(codec.WriteResponse(deck.ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
                     break;
                 case "GetStoryInfo" or "StartStory" or "FinishStory" when session is not null:
+                    knownHandler = true;
                     var story = await stories.HandleAsync(session.Binding, decoded.Operation,
                         decoded.GetParameters(), cancellationToken);
                     if (story is not null)
@@ -147,10 +173,11 @@ public static class GameEndpoints
                 default:
                     break;
             }
-            // Preserve the existing unimplemented-operation response; Story does not
-            // introduce additional game error codes or messages.
-            logger.LogWarning("Unimplemented game operation {Operation}, account {AccountId}, parameter names {ParameterNames}",
-                decoded.Operation, session?.Binding.AccountId, string.Join(",", decoded.GetParameters().Keys));
+            // A null result does not identify which check failed. Do not guess
+            // a data/eligibility reason, and do not change the client envelope.
+            logger.LogWarning("Game fallback {Reason} for {Operation}, account {AccountId}",
+                knownHandler ? session is null ? "missing-session" : "handler-no-result" : "no-matching-handler",
+                operation, accountId);
             var unsupported = new JsonObject
             {
                 ["err"] = 1, ["now"] = now, ["desc"] = "unsupported local operation"
@@ -161,6 +188,10 @@ public static class GameEndpoints
         catch (Exception error) when (error is InvalidDataException or CryptographicException
             or DecoderFallbackException or FormatException)
         {
+            // Existing 400 behavior, but distinguish decoding rejection from
+            // failures after dispatch without logging packets/keys/values.
+            logger.LogWarning("Game request failed at {Phase}, operation {Operation}, account {AccountId}, error type {ErrorType}",
+                operation is null ? "packet-decoding" : "after-decoding", operation, accountId, error.GetType().Name);
             return Results.StatusCode(400);
         }
     }

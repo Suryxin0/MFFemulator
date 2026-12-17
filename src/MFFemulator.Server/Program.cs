@@ -93,7 +93,7 @@ await using (var scope = app.Services.CreateAsyncScope())
     await using (db)
     {
         await db.Database.MigrateAsync();
-        var storyMigration = await StoryRunMigration.MigrateLegacyAsync(db, template, Path.Combine(dataDirectory, "backups"));
+        var storyMigration = await StoryRunMigration.MigrateLegacyAsync(db, Path.Combine(dataDirectory, "backups"));
         if (storyMigration.Accounts > 0)
             app.Logger.LogInformation("Migrated story storage for {Accounts} accounts, {Runs} runs and {Starts} start receipts; backup retained",
                 storyMigration.Accounts, storyMigration.Runs, storyMigration.Starts);

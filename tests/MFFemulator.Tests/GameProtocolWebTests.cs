@@ -13,12 +13,94 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace MFFemulator.Tests;
 
 public sealed class GameProtocolWebTests
 {
     private readonly MffPacketCodec codec = new();
+
+    [Fact]
+    public async Task DispatchDiagnosticsDistinguishMatchingHandlersWithoutChangingClientFallback()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-dispatch-logs", Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var logs = new ProtocolLogProbe();
+            await using var server = new TestServer(directory);
+            await using var host = server.WithWebHostBuilder(b => b.ConfigureLogging(builder => builder.AddProvider(logs)));
+            using var client = host.CreateClient();
+            await host.Services.GetRequiredService<IAccountAdministration>().CreateAsync("Diagnostics");
+            var session = await LoginAsync(client);
+            async Task<JsonNode> Fallback(string request)
+            {
+                using var response = await SendPacketAsync(client,
+                    codec.WriteRequest(request, session.PacketKey, session.Binding.Token));
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                return JsonNode.Parse(codec.ReadResponse(await response.Content.ReadAsByteArrayAsync(), session.PacketKey, false))!;
+            }
+            var unknown = await Fallback("NotImplementedYet?private=do-not-log");
+            var known = await Fallback("ChangeISODeck?heroGroupID=1&isoDeckNo=99999&cKey=do-not-log");
+            foreach (var result in new[] { unknown, known })
+            {
+                Assert.Equal(1, (int)result["err"]!);
+                Assert.Equal("unsupported local operation", (string?)result["desc"]);
+            }
+            using var malformed = await SendPacketAsync(client, new byte[48]);
+            Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+            Assert.Contains(logs.Messages, x => x.Contains("no-matching-handler for NotImplementedYet"));
+            Assert.Contains(logs.Messages, x => x.Contains("handler-no-result for ChangeISODeck"));
+            Assert.Contains(logs.Messages, x => x.Contains("packet-decoding"));
+            Assert.DoesNotContain(logs.Messages, x => x.Contains("do-not-log"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task LegacyDisplayFallbacksDoNotBecomeProgressOnUnrelatedSuccessfulWrite()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-legacy-progress", Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var server = new TestServer(directory);
+            using var client = server.CreateClient();
+            var accounts = server.Services.GetRequiredService<AccountAdministration>();
+            var id = await accounts.CreateAsync("Legacy");
+            var session = await LoginAsync(client);
+            var factory = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
+            await using (var db = await factory.CreateDbContextAsync())
+                await db.Progress.Where(x => x.AccountId == id && x.Name != "tutorials").ExecuteDeleteAsync();
+
+            // Compatibility is still available on Login/Login2. The actual balance
+            // comes from the account, not the starter template.
+            await AssertLoginStateAsync(client, session, 340, 0);
+            Assert.NotNull(await accounts.ExecuteAsync<JsonObject>(session.Binding, (account, _) =>
+            {
+                account.Balances.Single(x => x.Resource == "gcoin").Amount += 17;
+                // Some existing handlers reserialize a projection without a semantic change.
+                var stage = account.Progress.Single(x => x.Name == "stagePlayInfo");
+                stage.ValueJson = JsonNode.Parse(stage.ValueJson)!.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+                return new JsonObject();
+            }));
+            await using (var db = await factory.CreateDbContextAsync())
+            {
+                Assert.Equal(new[] { "tutorials" },
+                    await db.Progress.Where(x => x.AccountId == id).Select(x => x.Name).ToArrayAsync());
+                Assert.Equal(17, await db.Balances.Where(x => x.AccountId == id && x.Resource == "gcoin").Select(x => x.Amount).SingleAsync());
+            }
+            await AssertLoginStateAsync(client, session, 340, 17);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
 
     [Fact]
     public async Task LoginProjectsStoredUniformsWithoutBackfillingLegacyOwnership()
@@ -425,5 +507,19 @@ public sealed class GameProtocolWebTests
     private sealed class TestServer(string directory) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseSetting("MFF:DataDirectory", directory);
+    }
+
+    private sealed class ProtocolLogProbe : ILoggerProvider, ILogger
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<string> Messages { get; } = new();
+        public ILogger CreateLogger(string categoryName) =>
+            categoryName == "MFFemulator.GameProtocol" ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        public void Dispose() { }
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel level) => level >= LogLevel.Warning;
+        public void Log<TState>(LogLevel level, EventId id, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(level)) Messages.Enqueue(formatter(state, exception));
+        }
     }
 }

@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
-using MFFemulator.Infrastructure.Content;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +12,7 @@ public sealed record StoryRunMigrationResult(int Accounts, int Runs, int Starts,
 // this separate, backed-up transaction copies then removes legacy hot JSON.
 public static class StoryRunMigration
 {
-    public static async Task<StoryRunMigrationResult> MigrateLegacyAsync(GameDbContext db, AccountTemplate template,
+    public static async Task<StoryRunMigrationResult> MigrateLegacyAsync(GameDbContext db,
         string backupDirectory, CancellationToken cancellationToken = default)
     {
         var stories = await db.Progress.Where(x => x.Name == "story").ToListAsync(cancellationToken);
@@ -36,17 +35,23 @@ public static class StoryRunMigration
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var repairs = new List<(Account Account, JsonObject Progress)>();
+        var repairs = new List<(Account Account, JsonObject Progress, AccountProgress? Provisional)>();
         var runCount = 0;
         var startCount = 0;
         foreach (var (fragment, state) in legacy)
         {
             var account = await db.Accounts.Include(x => x.Progress)
                 .SingleAsync(x => x.Id == fragment.AccountId, cancellationToken);
+            AccountProgress? provisional = null;
             if (account.Progress.All(x => x.Name != "stagePlayInfo"))
-                account.Progress.Add(StarterProgress.Create(template, account.CreatedAt)
-                    .Single(x => x.Name == "stagePlayInfo"));
-            repairs.Add((account, StoryClearProgress.Project(account, state)));
+            {
+                provisional = new AccountProgress { AccountId = account.Id, Name = "stagePlayInfo",
+                    ValueJson = StoryClearProgress.EmptyClearHistory };
+                account.Progress.Add(provisional);
+            }
+            var projected = StoryClearProgress.Project(account, state);
+            if (provisional is not null) account.Progress.Remove(provisional);
+            repairs.Add((account, projected, provisional));
             var runs = state["runs"]?.AsObject() ?? new JsonObject();
             foreach (var (gameKey, value) in runs)
             {
@@ -84,7 +89,15 @@ public static class StoryRunMigration
             state.Remove("starts");
             fragment.ValueJson = state.ToJsonString();
         }
-        foreach (var (account, progress) in repairs) StoryClearProgress.Save(account, progress);
+        foreach (var (account, progress, provisional) in repairs)
+        {
+            if (provisional is not null)
+            {
+                if (progress["stageClearInfo"] is not JsonArray { Count: > 0 }) continue;
+                account.Progress.Add(provisional);
+            }
+            StoryClearProgress.Save(account, progress);
+        }
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new(legacy.Length, runCount, startCount, backupPath);

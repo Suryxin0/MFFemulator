@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Characters;
@@ -16,6 +17,18 @@ public sealed class AccountAdministration(
     TimeProvider clock,
     string backupDirectory) : IAccountAdministration, IGameAccountStore, IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IDisposable
 {
+    // Known compatibility fields for partial pre-import saves. Adding another
+    // fragment to the new-account template must not extend old-account defaults.
+    private static readonly HashSet<string> LegacyDisplayFields = new(StringComparer.Ordinal)
+    {
+        "accountInfo", "ugi", "aro", "stagePlayInfo", "cardContents",
+        "tutorials", "introTutorialSkip", "afterTutorialBranch", "maxis"
+    };
+    private static readonly HashSet<string> LegacyGameplayFields = new(StringComparer.Ordinal)
+    {
+        "accountInfo", "ugi", "aro", "stagePlayInfo"
+    };
+
     // Administration writes, session creation and pre-reset backups share this process-local gate.
     private readonly SemaphoreSlim mutationGate = new(1, 1);
 
@@ -204,10 +217,19 @@ public sealed class AccountAdministration(
             .SingleOrDefaultAsync(x => x.Id == binding.AccountId && x.Generation == binding.Generation, cancellationToken);
         if (account is null) return null;
 
-        // Earlier databases contain only five progress fragments. Supply new
-        // defaults in the detached read without replacing their saved state.
-        var saved = account.Progress.Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
-        account.Progress.AddRange(MissingProgressDefaults(account, saved));
+        // Read projection only; these are not historical player facts.
+        account.Progress.AddRange(MissingProgressDefaults(account, LegacyDisplayFields));
+        // A legacy save may have only proven clear records. Keep the existing
+        // wire display shape without importing captured daily/weekly counters.
+        if (account.Progress.SingleOrDefault(x => x.Name == "stagePlayInfo") is { } stage
+            && JsonNode.Parse(stage.ValueJson) is JsonObject { Count: 1 } savedStage
+            && savedStage["stageClearInfo"] is JsonArray
+            && template.Progress.SingleOrDefault(x => x.Name == stage.Name) is { } stageDisplay)
+        {
+            var projection = JsonNode.Parse(stageDisplay.ValueJson)!.AsObject();
+            projection["stageClearInfo"] = savedStage["stageClearInfo"]!.DeepClone();
+            stage.ValueJson = projection.ToJsonString();
+        }
         await transaction.CommitAsync(cancellationToken);
         return account;
     }
@@ -288,11 +310,23 @@ public sealed class AccountAdministration(
                 .SingleOrDefaultAsync(x => x.Id == session.AccountId && x.Generation == session.Generation,
                     cancellationToken);
             if (account is null) return null;
-            var saved = account.Progress.Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
-            account.Progress.AddRange(MissingProgressDefaults(account, saved));
+            var defaults = MissingProgressDefaults(account, LegacyGameplayFields).Select(x =>
+            {
+                if (x.Name == "stagePlayInfo") x.ValueJson = StoryClearProgress.EmptyClearHistory;
+                return (Fragment: x, OriginalJson: x.ValueJson);
+            }).ToArray();
+            account.Progress.AddRange(defaults.Select(x => x.Fragment));
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
             var result = await operation(account, db, now, cancellationToken);
             if (result is null) return null;
+            foreach (var (fragment, original) in defaults)
+            {
+                // A read-only fallback is not worth writing just because an
+                // unrelated transaction succeeded, even after reserialization.
+                if (string.Equals(fragment.ValueJson, original, StringComparison.Ordinal)
+                    || JsonNode.DeepEquals(JsonNode.Parse(fragment.ValueJson), JsonNode.Parse(original)))
+                    account.Progress.Remove(fragment);
+            }
             account.UpdatedAt = now;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -304,11 +338,12 @@ public sealed class AccountAdministration(
         }
     }
 
-    private IEnumerable<AccountProgress> MissingProgressDefaults(Account account, HashSet<string> saved) =>
-        // Older saves may not be starter accounts. The shared Login costume
-        // fallback must never become authoritative ownership on their next write.
-        StarterProgress.Create(template, account.CreatedAt)
-            .Where(x => x.Name != "costumeInfo" && !saved.Contains(x.Name));
+    private IEnumerable<AccountProgress> MissingProgressDefaults(Account account, HashSet<string> allowed)
+    {
+        var saved = account.Progress.Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
+        return StarterProgress.Create(template, account.CreatedAt)
+            .Where(x => allowed.Contains(x.Name) && !saved.Contains(x.Name));
+    }
 
     private void ApplyTemplate(Account account, long initializedAt)
     {

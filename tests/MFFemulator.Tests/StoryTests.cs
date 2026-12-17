@@ -187,6 +187,42 @@ public sealed class StoryTests : IAsyncLifetime
     };
 
     [Fact]
+    public async Task CrossSessionIdenticalStoryStartCurrentlyReplaysButNewKeyStartsAnotherRun()
+    {
+        var first = await Call("StartStory", Start("12.345"));
+        var resumed = await accounts.OpenSelectedSessionAsync();
+        Assert.NotEqual(session.Token, resumed.Token);
+        var apparentReplay = await stories.HandleAsync(resumed, "StartStory", Start("12.345"));
+        Assert.True(JsonNode.DeepEquals(first, apparentReplay));
+        var next = Assert.IsType<JsonObject>(await stories.HandleAsync(resumed, "StartStory", Start("12.346")));
+        Assert.NotEqual((int)first["desc"]!["gameKey"]!, (int)next["desc"]!["gameKey"]!);
+        await using var db = contexts.CreateDbContext();
+        Assert.Equal(2, await db.StoryStarts.CountAsync());
+        Assert.Equal(2, await db.StoryRuns.CountAsync());
+    }
+
+    [Fact]
+    public async Task FinishingStoryWritesTheProvenClearWithoutStoringUnrelatedLegacyDefaults()
+    {
+        await using (var db = contexts.CreateDbContext())
+            await db.Progress.Where(x => x.AccountId == id && new[] { "stagePlayInfo", "aro", "cardContents" }.Contains(x.Name)).ExecuteDeleteAsync();
+
+        var start = await Call("StartStory", Start("partial"));
+        await using (var db = contexts.CreateDbContext())
+            Assert.False(await db.Progress.AnyAsync(x => x.AccountId == id && x.Name == "stagePlayInfo"));
+        await Call("FinishStory", Finish(start));
+        await using var after = contexts.CreateDbContext();
+        var saved = await after.Progress.Where(x => x.AccountId == id).ToDictionaryAsync(x => x.Name, x => x.ValueJson);
+        Assert.False(saved.ContainsKey("aro"));
+        Assert.False(saved.ContainsKey("cardContents"));
+        var stage = JsonNode.Parse(saved["stagePlayInfo"])!.AsObject();
+        Assert.Equal(new[] { "stageClearInfo" }, stage.Select(x => x.Key));
+        var clear = Assert.Single(stage["stageClearInfo"]!.AsArray());
+        Assert.Equal(490101, (int)clear!["id"]!);
+        Assert.Equal(1, (int)clear["cc"]!);
+    }
+
+    [Fact]
     public async Task DeckSavePersistsFieldsWithoutCostsAndDelayedReplayCannotUndoNewerChoice()
     {
         var before = await Stored();
@@ -290,8 +326,7 @@ public sealed class StoryTests : IAsyncLifetime
         }
         var before = await Stored();
         await using (var db = contexts.CreateDbContext())
-            await StoryRunMigration.MigrateLegacyAsync(db,
-                StarterTemplateLoader.Load(ContentPath("starter-template.json")), Path.Combine(directory, "backups"));
+            await StoryRunMigration.MigrateLegacyAsync(db, Path.Combine(directory, "backups"));
         var login = new AccountResponses(new StartupResponses(ContentPath("startup-responses.json")))
             .Project("Login", await Stored(), 1);
         var restored = Assert.Single(login["desc"]!["stagePlayInfo"]!["stageClearInfo"]!.AsArray(),

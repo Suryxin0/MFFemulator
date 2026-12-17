@@ -291,3 +291,6 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 制服 E16 Login 明确提供 10 条 `costumeInfo`，与原 Login 兼容片段一致；E17 提供各自独立快照。旧存档没保存该字段时，默认显示不证明拥有。新号、显式空数据、独立账号和旧库缺片段均有隔离投影回归；未回写既有账号，也未把过往快照重导入。制服交易尚未接线。
 - ISO‑8 首轮实机说明与截图：进入套装窗口、+4→+5 混合觉醒触发通用 unsupported；其余已测项目暂无问题。当前客户端有 `GetHeroPopularISO8RankInfo` / `GetISO8PopularRankInfoOK`，榜单数据为旧 `iso8_popular_rank.py` 12.2 脱敏历史快照（非实时 12.4.1 数据）。只读夹具基线与后续回执区分六星强化 +5 和红星觉醒材料；已移除觉醒的材料强化零误判，未改洗词条限制。
 - 用户确认两处专项实机通过；服务端观察到 `UsedHeroRank` 与 `ChangeISOSet`，隔离库扣费和升级回执对照见 `.local/phase25-live-setup/iso8-recheck-confirmed.json`。混合觉醒实机为普通六星强化 +2 强力能源一颗加四颗成长能源；六星强化 +5 混乱能源是自动回归，不冒称同剂量同品种实机。
+- 库存收尾：旧 ISO‑8 解码样本 015–028 等保留锁定/出售/分解形状；当前发送及回调证据见本地 `.local/iso8-module-closure/native.txt`。当前批量界面用 `CombineISO8Multi`，不是旧 `AllCombineISO8`，后者尚无可达入口或当前成功回包证据。分解规则来自已提取的当前 `convert` 目录。见 [对外范围与实机清单](../docs/phase25-iso8-module-closure.md)。
+
+- 用户确认 ISO‑8 库存验收通过；隔离库脱敏回执摘要为本地 `.local/iso8-module-closure/live-acceptance-summary.json`。实际记录到锁/解锁、两颗五星批卖共 +100 金币、六星分解 −5,000 金币并产出 `7106 ×1`，以及三笔直达觉醒；并非全配方或自然获取验收。

@@ -129,7 +129,11 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         agent["agge"] = exp;
         agent["aggl"] = level;
         agent["aglv"] = level + (int)agent["agel"]!;
-        account.Progress.Single(x => x.Name == "aro").ValueJson = agent.ToJsonString();
+        var agentJson = agent.ToJsonString();
+        if (account.Progress.SingleOrDefault(x => x.Name == "aro") is { } fragment)
+            fragment.ValueJson = agentJson;
+        else
+            account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "aro", ValueJson = agentJson });
         return Result(account, "rank", replacement, changes, now) with { RepresentativeHero = representative };
     }
 
@@ -176,13 +180,9 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
 
     private JsonObject Agent(Account account)
     {
-        var fragment = account.Progress.SingleOrDefault(x => x.Name == "aro");
-        if (fragment is null)
-        {
-            fragment = new AccountProgress { AccountId = account.Id, Name = "aro", ValueJson = content.AgentTemplate.ToJsonString() };
-            account.Progress.Add(fragment);
-        }
-        return JsonNode.Parse(fragment.ValueJson)!.AsObject();
+        return account.Progress.SingleOrDefault(x => x.Name == "aro") is { } fragment
+            ? JsonNode.Parse(fragment.ValueJson)!.AsObject()
+            : content.AgentTemplate.DeepClone().AsObject();
     }
 
     public static JsonObject Snapshot(AccountCharacter hero)

@@ -19,20 +19,24 @@ public sealed partial class Iso8Service(IHeroGrowthAccountStore accounts, Iso8Co
 
     public Task<JsonObject?> HandleAsync(AccountSession session, string operation,
         IReadOnlyDictionary<string, string> p, CancellationToken cancellationToken = default) =>
-        accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
-        {
-            var key = "iso8:" + operation + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-                JsonSerializer.Serialize(p.Where(x => x.Key != "uID").OrderBy(x => x.Key, StringComparer.Ordinal)))));
-            if (await receipts.FindAsync(key, token) is { } previous)
-                return JsonNode.Parse(previous.ValueJson)!.AsObject();
-            var desc = operation switch
+        ExecuteAsync(session, operation, p, account => operation switch
             {
                 "EnchantISO8" => Enchant(account, p),
                 "CombineISO8" or "CombineISO8Multi" => Combine(account, operation, p),
                 "AwakenISO8" or "AwakenDirectISO8" => Awaken(account, operation, p),
                 "ChangeOptionISO8" => ChangeOption(account, p),
                 _ => ChangeDeckState(account, operation, p)
-            };
+            }, cancellationToken);
+
+    private Task<JsonObject?> ExecuteAsync(AccountSession session, string operation, IReadOnlyDictionary<string, string> p,
+        Func<Account, JsonObject?> apply, CancellationToken cancellationToken) =>
+        accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
+        {
+            var key = "iso8:" + operation + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                JsonSerializer.Serialize(p.Where(x => x.Key != "uID").OrderBy(x => x.Key, StringComparer.Ordinal)))));
+            if (await receipts.FindAsync(key, token) is { } previous)
+                return JsonNode.Parse(previous.ValueJson)!.AsObject();
+            var desc = apply(account);
             if (desc is null) return null;
             desc["ugi"] = CurrencyChanges.Project(account);
             var response = new JsonObject { ["err"] = 0, ["now"] = now, ["desc"] = desc };
