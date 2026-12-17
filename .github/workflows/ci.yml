@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Restore, build, test and verify migrations
+      - name: Restore and build
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
@@ -37,11 +37,23 @@ jobs:
           dotnet restore MFFemulator.slnx
           dotnet tool restore
           dotnet build MFFemulator.slnx -c Release --no-restore
+      - name: Run .NET tests and verify migrations
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           dotnet test tests/MFFemulator.Tests/MFFemulator.Tests.csproj -c Release --no-build --no-restore --logger trx --results-directory .local/test-results
           dotnet ef migrations has-pending-model-changes --project src/MFFemulator.Infrastructure --configuration Release --no-build
+      - name: Run Python and capture tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           python -m pip install -r tests/capture/requirements.txt
           python -m unittest discover -s tests -p 'test_*.py' -v
           python -m unittest discover -s tests/capture -p 'test_*.py' -v
+      - name: Run PowerShell offline tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           ./tests/Test-StoryAcceptance.ps1
           ./tests/Test-DevelopmentScenario.ps1
           ./tests/Test-DevelopmentConnection.ps1
