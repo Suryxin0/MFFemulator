@@ -37,11 +37,15 @@ jobs:
           dotnet restore MFFemulator.slnx
           dotnet tool restore
           dotnet build MFFemulator.slnx -c Release --no-restore
-      - name: Run .NET tests and verify migrations
+      - name: Run .NET tests
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           dotnet test tests/MFFemulator.Tests/MFFemulator.Tests.csproj -c Release --no-build --no-restore --logger trx --results-directory .local/test-results
+      - name: Verify EF migrations
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           dotnet ef migrations has-pending-model-changes --project src/MFFemulator.Infrastructure --configuration Release --no-build
       - name: Run Python and capture tests
         run: |
