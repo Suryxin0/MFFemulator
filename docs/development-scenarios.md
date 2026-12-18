@@ -109,3 +109,24 @@ $d = 'F:/Codex/MFFemulator/runtime/development/phase28-uru' # 换成当前测试
 ```
 
 然后完全退出游戏并重开。本轮就遇到过本机健康检查正常、但 ADB 反向转发丢失，补回后恢复。无需开 VPN、清客户端数据、创建新库或恢复快照。遇到端口或配置冲突，保留状态输出并排查，不强行覆盖。
+
+## 特殊装备与漫画卡独立档
+
+已有验收目录及步骤见[特殊装备／C.T.P.](phase30-special-equipment.md)和[漫画卡](phase31-comic-card.md)。两批数据不合并。对任一批重新创建时，指定尚未使用的新目录：
+
+```powershell
+./tools/Manage-DevelopmentScenario.ps1 -Action Create -Scenario SpecialEquipment -DataDirectory ./runtime/development/special-equipment-new -SkipBuild
+./tools/Manage-DevelopmentScenario.ps1 -Action Create -Scenario ComicCard -DataDirectory ./runtime/development/comic-card-new -SkipBuild
+```
+
+也可选 Base（默认）、HeroClosure、Uniform、Uru、Artifact。场景选项只用于 Create，不会修改旧目录；已有目录仍通过 Inspect/Run/Restore 指定，创建不会覆盖非空目录。两宿主离线工具测试通过；不等同实机连通。
+
+新建 ComicCard 场景包含合成、品质变换和精工材料、以及一星和六星二次精工券。此前已创建的旧漫画卡测试档保持原样。集中验收使用 `runtime/development/phase31-comic-card-v2`。
+
+## 本地服与官服之间切换
+
+ADB reverse 仅把模拟器的 18080 端口转到电脑 5080，不会自动改变客户端使用哪个服务器。切服同时涉及 `server_info.txt`（游戏服务器选择）与 `cdn.txt`（本地资源覆盖）。只断转发而保留本地指向，客户端仍会连本机并提示无网络。
+
+- **切回官服**：完全退出游戏；用 `Set-DevelopmentConnection.ps1 -Action Restore -DataDirectory <当初创建本地连接的独立档目录>` 撤销脚本拥有的设置；对同一目录运行 `-Action Status`。一般应为 `localConfig=false`、`localForward=false`、`localCdn=false`，然后重开游戏。若脚本说没有拥有的改动、报告冲突，或任一标志仍为 true，不要手删或清应用数据。先核对哪个目录拥有连接；这与要玩的存档目录可以不同。
+- **切回本地服**：先让预期的独立档服务在电脑 5080 运行，确认 `http://127.0.0.1:5080/health` 可读；退出游戏，用该独立档目录执行 `Set-DevelopmentConnection.ps1 -Action Connect -LocalCdn`。用 `Status` 确认三项为 true 后重开游戏。电脑健康检查不通时，先处理服务，不要反复重建转发。
+- 以上 Restore 指的是 **Set-DevelopmentConnection.ps1** 的连接撤销，不是 **Manage-DevelopmentScenario.ps1** 的快照恢复。切换连接不重置存档、不需要开 VPN；如果三项已脱离本地而官服仍报无网络，另查模拟器外网或官服状态。

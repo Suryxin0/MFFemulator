@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using MFFemulator.Infrastructure.Accounts;
+using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Teams;
 using MFFemulator.Game.Characters;
@@ -46,7 +47,7 @@ public static class GameEndpoints
         HeroTypeService heroTypes, HeroTypeResponses typeResponses,
         HigherGrowthService higher, HigherGrowthResponses higherResponses, Iso8Service iso8Service,
         Iso8PopularRankResponses iso8PopularRank, ItemUseDispatcher itemUse, HeroAwakeningService awakening,
-        UniformService uniforms, UruService uruService, ArtifactService artifacts, CancellationToken cancellationToken)
+        UniformService uniforms, UruService uruService, ArtifactService artifacts, SpecialEquipmentService specialEquipment, ComicCardService cards, CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
         string? operation = null;
@@ -69,6 +70,27 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "UnlockCardDeck" or "EquipCard" or "UnequipCard" or "SaveCardContents" or "CardBookComplete"
+                    or "CardUpgrade" or "CardQuickUpgrade" or "CardBatchUpgrade" or "ConvertQuality" or "AwakenCard"
+                    or "ConvertAwakenQuality" when session is not null:
+                    knownHandler = true;
+                    var cardParameters = decoded.GetParameters();
+                    var cardAction = ComicCardRequests.Parse(decoded.Operation, cardParameters);
+                    var cardResult = cardAction is null ? null : await cards.ExecuteAsync(session.Binding, decoded.Operation,
+                        MutationFingerprint.For(cardParameters), cardAction, cancellationToken);
+                    if (cardResult is not null)
+                        return Results.Bytes(codec.WriteResponse(cardResult.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "UnequipSpecialEquipment" or "UnlockSpecialEquipmentSlot" or "SaveSpecialEquipmentContentsInfo"
+                    or "EnchantSpecialEquipment" or "ChangeSpecialEquipmentOption" or "AwakenSpecialEquipment" when session is not null:
+                    knownHandler = true;
+                    var specialParameters = decoded.GetParameters();
+                    var specialAction = SpecialEquipmentRequests.Parse(decoded.Operation, specialParameters);
+                    var specialResult = specialAction is null ? null : await specialEquipment.ExecuteAsync(session.Binding,
+                        decoded.Operation, MutationFingerprint.For(specialParameters), specialAction, cancellationToken);
+                    if (specialResult is not null)
+                        return Results.Bytes(codec.WriteResponse(specialResult.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
                 case "UnequipArtifact" or "EnchantArtifact" or "ChangeArtifactOption" or "DisassembleArtifact" when session is not null:
                     knownHandler = true;
                     var artifact = await artifacts.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
@@ -126,6 +148,32 @@ public static class GameEndpoints
                             conversion.Serials, cancellationToken),
                         _ => null,
                     };
+                    if (inventoryChange is null)
+                    {
+                        SpecialEquipmentAction? specialInventory = action switch
+                        {
+                            SetIso8Lock change => new LockSpecialGear(change.Serial, change.Locked),
+                            SellIso8 sale => new SellSpecialGear(sale.Quantities),
+                            ConvertIso8 conversion => new ConvertSpecialGear(conversion.Serials),
+                            _ => null,
+                        };
+                        if (specialInventory is not null)
+                            inventoryChange = await specialEquipment.ExecuteAsync(session.Binding, decoded.Operation,
+                                MutationFingerprint.For(inventoryParameters), specialInventory, cancellationToken);
+                    }
+                    if (inventoryChange is null)
+                    {
+                        ComicCardAction? cardInventory = action switch
+                        {
+                            SetIso8Lock change => new LockComicCard(change.Serial, change.Locked),
+                            SellIso8 sale => new SellComicCards(sale.Quantities),
+                            ConvertIso8 conversion => new ConvertComicCards(conversion.Serials),
+                            _ => null,
+                        };
+                        if (cardInventory is not null)
+                            inventoryChange = await cards.ExecuteAsync(session.Binding, decoded.Operation,
+                                MutationFingerprint.For(inventoryParameters), cardInventory, cancellationToken);
+                    }
                     if (inventoryChange is not null)
                         return Results.Bytes(codec.WriteResponse(inventoryChange.ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");

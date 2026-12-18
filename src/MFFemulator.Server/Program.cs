@@ -74,6 +74,17 @@ builder.Services.AddSingleton(services => ArtifactPrimaryWeights.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "artifact-primary-weights.json"),
     services.GetRequiredService<ArtifactContent>()));
 builder.Services.AddSingleton<ArtifactService>();
+builder.Services.AddSingleton(services => SpecialEquipmentContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "special-equipment-content.json"),
+    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton<SpecialEquipmentService>();
+builder.Services.AddSingleton(services => ComicCardContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "comic-card-content.json.gz"),
+    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton(services => ComicCardProbabilities.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "official-probability-catalog.json.gz"),
+    services.GetRequiredService<ComicCardContent>()));
+builder.Services.AddSingleton<ComicCardService>();
 builder.Services.AddSingleton(services => UruComposeContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uru-compose-weights.json"),
     services.GetRequiredService<UruContent>()));

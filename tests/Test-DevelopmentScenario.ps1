@@ -34,6 +34,28 @@ try {
             throw 'Argument forwarding changed a path or action.'
         }
     }
+    $createCommands = @{
+        HeroClosure = 'create-hero-closure'
+        Uniform = 'create-uniform'
+        Uru = 'create-uru'
+        Artifact = 'create-artifact'
+        SpecialEquipment = 'create-special-equipment'
+        ComicCard = 'create-comic-card'
+    }
+    foreach ($entry in $createCommands.GetEnumerator()) {
+        & $scriptPath -Action Create -Scenario $entry.Key -DataDirectory $target -ToolPath $fake -SkipBuild
+        $call = $global:MffDevCalls[$global:MffDevCalls.Count - 1]
+        if ($call[0] -ne $fake -or $call[1] -ne $entry.Value -or $call[2] -ne $target) {
+            throw "Scenario forwarding failed for $($entry.Key)."
+        }
+    }
+    $countBeforeIgnoredScenario = $global:MffDevCalls.Count
+    $rejectedScenario = $false
+    try { & $scriptPath -Action Inspect -Scenario ComicCard -DataDirectory $target -ToolPath $fake -SkipBuild }
+    catch { $rejectedScenario = $_.Exception.Message -like '*only used with -Action Create*' }
+    if (-not $rejectedScenario -or $global:MffDevCalls.Count -ne $countBeforeIgnoredScenario) {
+        throw 'Scenario selection must not affect an existing test directory.'
+    }
     $processDirectory = [Environment]::CurrentDirectory
     $location = Join-Path $PSScriptRoot '..'
     Push-Location -LiteralPath $location
@@ -59,6 +81,6 @@ try {
     $global:MffDevExit = 0
     & $scriptPath -Action Inspect -DataDirectory $target -ToolPath $fake
     if (@($global:MffDevCalls | Where-Object { $_[0] -eq 'build' }).Count -ne 1) { throw 'Build forwarding failed.' }
-    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 10 offline development-tool checks passed.')
+    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 17 offline development-tool checks passed.')
 }
 finally { Remove-Item -LiteralPath $fake }

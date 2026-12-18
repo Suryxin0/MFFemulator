@@ -10,7 +10,8 @@ public sealed record ItemUseDispatchResult(bool Handled, JsonObject? Response);
 // instance and commits consumption, the effect and replay receipt together.
 public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroTypes,
     HeroTypeResponses typeResponses, HeroGrowthService growth, HeroGrowthResponses growthResponses,
-    PotentialTicketService potential, HeroPromotionTicketService promotion, UniformService uniforms, UruService uru, ArtifactService artifacts)
+    PotentialTicketService potential, HeroPromotionTicketService promotion, UniformService uniforms, UruService uru,
+    ArtifactService artifacts, SpecialEquipmentService specialEquipment, ComicCardService cards)
 {
     private const string Operation = "UseItem";
 
@@ -18,6 +19,19 @@ public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroType
         CancellationToken cancellationToken)
     {
         var itemType = p.GetValueOrDefault("itemType");
+        if (int.TryParse(itemType, out var cardType) && cardType == ComicCardService.ReawakenTicketType)
+        {
+            var action = ComicCardRequests.Parse(Operation, p);
+            return new(true, action is null ? null : await cards.ExecuteAsync(session, Operation,
+                MutationFingerprint.For(p), action, cancellationToken));
+        }
+        if (int.TryParse(itemType, out var specialType) &&
+            (specialType == SpecialEquipmentService.InventoryType || SpecialEquipmentService.IsTicket(specialType)))
+        {
+            var action = SpecialEquipmentRequests.Parse(Operation, p);
+            return new(true, action is null ? null : await specialEquipment.ExecuteAsync(session, Operation,
+                MutationFingerprint.For(p), action, cancellationToken));
+        }
         if (itemType == "8")
             return new(true, await artifacts.HandleAsync(session, Operation, p, cancellationToken));
         if (int.TryParse(itemType, out var itemKind) && itemKind == UruContent.TicketType)

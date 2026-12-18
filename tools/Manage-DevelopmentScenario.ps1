@@ -3,11 +3,15 @@ param(
     [Parameter(Mandatory = $true)][string]$DataDirectory,
     [switch]$SkipBuild,
     [string]$ToolPath,
-    [string]$BundleEachDirectory
+    [string]$BundleEachDirectory,
+    [ValidateSet('Base', 'HeroClosure', 'Uniform', 'Uru', 'Artifact', 'SpecialEquipment', 'ComicCard')][string]$Scenario = 'Base'
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ($Action -ne 'Create' -and $Scenario -ne 'Base') {
+    throw 'Scenario selection is only used with -Action Create.'
+}
 $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Use-ProjectCache.ps1')
 function Resolve-FileSystemPath([string]$Path) {
@@ -35,7 +39,18 @@ function Invoke-DevelopmentTool([string[]]$ToolArguments) {
 }
 
 switch ($Action) {
-    'Create' { Invoke-DevelopmentTool -ToolArguments @('create', $DataDirectory, (Join-Path $root 'content/12.4.1')) }
+    'Create' {
+        $commands = @{
+            Base = 'create'
+            HeroClosure = 'create-hero-closure'
+            Uniform = 'create-uniform'
+            Uru = 'create-uru'
+            Artifact = 'create-artifact'
+            SpecialEquipment = 'create-special-equipment'
+            ComicCard = 'create-comic-card'
+        }
+        Invoke-DevelopmentTool -ToolArguments @($commands[$Scenario], $DataDirectory, (Join-Path $root 'content/12.4.1'))
+    }
     'Inspect' { Invoke-DevelopmentTool -ToolArguments @('inspect', $DataDirectory) }
     'Restore' { Invoke-DevelopmentTool -ToolArguments @('restore', $DataDirectory) }
     'Run' {

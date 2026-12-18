@@ -6,7 +6,7 @@ using MFFemulator.Game.Story;
 
 namespace MFFemulator.Server.Protocol;
 
-public sealed class AccountResponses(StartupResponses responses)
+public sealed class AccountResponses(StartupResponses responses, ComicCardService? cards = null)
 {
     public JsonObject Project(string operation, Account account, long now,
         IReadOnlyDictionary<string, string>? parameters = null)
@@ -22,12 +22,14 @@ public sealed class AccountResponses(StartupResponses responses)
         if (operation is "SyncData" or "RenewData")
         {
             desc["inventory"] = ProjectInventory(account);
-            // 12.4.1 RenewData.LoadJson unconditionally resets this flag from
-            // GetInt(..., 0). The reduced SyncData template omits it, disabling
-            // material EXP even though Login enabled it and inventory is intact.
-            // Reuse the version-scoped Login value; never alter player progress.
+            // RenewData.LoadJson uses defaults when these fields are absent.
+            // Keep the 12.4.1 values present in both Login and official RenewData.
             if (operation == "RenewData")
-                desc["levelupPopupTabOpenYn"] = responses.Copy("Login", now)["desc"]!["levelupPopupTabOpenYn"]!.DeepClone();
+            {
+                var startup = responses.Copy("Login", now)["desc"]!;
+                foreach (var field in new[] { "levelupPopupTabOpenYn", "specialGearAwakenOpenYn", "specialGearAwakenReset" })
+                    desc[field] = startup[field]!.DeepClone();
+            }
             return response;
         }
 
@@ -61,6 +63,8 @@ public sealed class AccountResponses(StartupResponses responses)
 
         if (operation == "Login2")
         {
+            if (SpecialEquipmentService.SavedConfirmation(account) is { } confirmation)
+                desc[SpecialEquipmentService.ConfirmationField] = confirmation;
             desc["cardContents"] = JsonNode.Parse(progress["cardContents"]);
             desc[UniformService.FirstPurchaseField] = UniformService.FirstPriceEligible(account) ? 1 : 0;
             return response;
@@ -75,6 +79,11 @@ public sealed class AccountResponses(StartupResponses responses)
         profile["e"] = ugi["ge"]!.DeepClone();
         profile["maxE"] = ugi["gmaxE"]!.DeepClone();
         profile["eCTime"] = ugi["geCTime"]!.DeepClone();
+        if (operation == "Login" && cards is not null)
+        {
+            ComicCardService.ProjectDeckDefaults(profile);
+            desc[ComicCardService.CollectionField] = cards.Collection(account);
+        }
         desc["accountInfo"] = profile;
 
         desc["heroList"] = new JsonArray(account.Characters.OrderBy(x => x.CharacterId).Select(character =>
