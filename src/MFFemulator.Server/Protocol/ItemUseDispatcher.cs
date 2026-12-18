@@ -10,7 +10,7 @@ public sealed record ItemUseDispatchResult(bool Handled, JsonObject? Response);
 // instance and commits consumption, the effect and replay receipt together.
 public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroTypes,
     HeroTypeResponses typeResponses, HeroGrowthService growth, HeroGrowthResponses growthResponses,
-    PotentialTicketService potential, HeroPromotionTicketService promotion, UniformService uniforms)
+    PotentialTicketService potential, HeroPromotionTicketService promotion, UniformService uniforms, UruService uru)
 {
     private const string Operation = "UseItem";
 
@@ -18,6 +18,8 @@ public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroType
         CancellationToken cancellationToken)
     {
         var itemType = p.GetValueOrDefault("itemType");
+        if (int.TryParse(itemType, out var itemKind) && itemKind == UruContent.TicketType)
+            return new(true, await uru.HandleAsync(session, Operation, p, cancellationToken));
         if (int.TryParse(itemType, out var uniformType) && UniformService.HandlesItem(uniformType))
             return new(true, await uniforms.HandleAsync(session, Operation, p, cancellationToken));
         if (int.TryParse(itemType, out var type) && (Iso8Service.IsIso8(type) || type == 340))

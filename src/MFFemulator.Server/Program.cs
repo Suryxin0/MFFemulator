@@ -63,6 +63,13 @@ builder.Services.AddSingleton<HeroGrowthService>();
 builder.Services.AddSingleton(EquipmentContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "equipment-content.json")));
 builder.Services.AddSingleton<EquipmentService>();
+builder.Services.AddSingleton(services => UruContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uru-content.json"),
+    services.GetRequiredService<EquipmentContent>(), services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton<UruService>();
+builder.Services.AddSingleton(services => UruComposeContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uru-compose-weights.json"),
+    services.GetRequiredService<UruContent>()));
 builder.Services.AddSingleton<EquipmentResponses>();
 builder.Services.AddSingleton(HeroTypeContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-type-content.json")));

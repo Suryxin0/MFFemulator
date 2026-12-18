@@ -90,3 +90,20 @@ CDN覆盖不是全资源离线镜像；目前只准备当前表全部动画资�
 ### Phase27 制服验收
 
 `create-uniform` 使用全新目录创建一个制服测试账号，预置可验穿脱、芯片、升品券、关联词条和限时券兑换的状态。与普通模式一样，支持 Run、Inspect、Restore；不接收正式库作为输入。详见 [Phase27 测试步骤](phase27-uniform.md)。
+
+### Phase28 乌鲁／奥丁验收
+
+`create-uru` 在空目录创建单账号库，保留已有真实模板装备，只在隔离库加入人工派遣入口与验收耗材。见[Phase28 单账号流程](phase28-uru.md)。
+
+### 游戏提示「无网络」
+
+先打开 [本机健康检查](http://127.0.0.1:5080/health)。不通就检查正确的测试服务是否在运行；启动窗口应打印预期隔离库地址。返回 `running` 但游戏仍不通，检查模拟器到本机的转发：
+
+```powershell
+$d = 'F:/Codex/MFFemulator/runtime/development/phase28-uru' # 换成当前测试目录
+./tools/Set-DevelopmentConnection.ps1 -Action Status -DataDirectory $d
+# localForward 为 false 且本机配置没有冲突时，补回转发：
+./tools/Set-DevelopmentConnection.ps1 -Action Connect -LocalCdn -DataDirectory $d
+```
+
+然后完全退出游戏并重开。本轮就遇到过本机健康检查正常、但 ADB 反向转发丢失，补回后恢复。无需开 VPN、清客户端数据、创建新库或恢复快照。遇到端口或配置冲突，保留状态输出并排查，不强行覆盖。

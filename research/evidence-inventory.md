@@ -306,3 +306,11 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 规则在当前 text bundle 的 UNIFORM_UPGRADE、RANDOM_OPTION、UNIFORM_SYNERGY 与 GAME_CONFIG 等表；可复现生成的规则和商品快照哈希见 [Phase27](../docs/phase27-uniform.md)。
 - 本地 12.4.1 备份商店版本 `1796814979`，只投影 1,026 条制服商品。商品 ID、`pT`/`pID` 和开放窗口不可按制服组统一替换。例 `70234`（过期标志 385）与 `72234`（季节券 449）均指向格温侍假日派对。无旧版强开／转水晶。
 - 当前本地证据位于忽略目录 `.local/phase27-uniform/`：出入参、`LoadShopTable` 的 `goodsList`、组合折扣依赖另一件非试用制服、首购标志由 Login2 读取。拆分自动验证和实机验收；后台运营资料不伪造。
+
+## E37 Phase28：乌鲁与奥丁
+
+- 12.4.1 text → `tools/extract_uru_content.py`：208 个物品、31 张增幅图案、8 条觉醒材料规则和 66 个合成候选池，产物 SHA-256 `8f4f6bc9a1234429c3e984fe575fc60a11ed8af496f53e918543b0f66a4916b6`。
+- 用户调整决定，批准合成使用独立的 12.2.0 官服历史权重。只导出权重，按 12.4.1 候选校验，而非旧价格或旧限制；`tools/extract_uru_compat_weights.py` 产物 SHA-256 `e7808b10a009aaced921feda242b932013f3f99abc213c752644abb11ef0d27a`。
+- 旧 09-13 会话 029、034、042、043 补足装备位觉醒和合成证据。装备位每实际一次扣一颗库存同款，到成功停止；普通库存是两颗。旧会话仅用于语义和回包，不发私有数据。目标 ARM64 回调／调用证据保留在 `.local/phase28-uru/native.txt`；详见[Phase28](../docs/phase28-uru.md)。
+
+- 用户确认 Phase28 实机未发现问题；独立库只读核对三种合成及两种奥丁觉醒等回执，装备位合成 7 笔、装备位觉醒 1 笔。保持当前概率来源和分支未专测的边界；未对正式库写入。
