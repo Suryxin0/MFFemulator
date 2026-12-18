@@ -211,6 +211,10 @@ public sealed partial class Iso8Service
         return row;
     }
 
+    internal string GenerateRewardOptions(int itemId) =>
+        GenerateOptions(content.Item(itemId) ?? throw new InvalidDataException("Unknown ISO-8 reward."), null)
+        ?? throw new InvalidDataException("Missing ISO-8 reward options.");
+
     private string? GenerateOptions(JsonObject target, int[]? preserved)
     {
         var groups = target["option_groups"]!.AsArray().Select(x => (int)x!).ToArray();

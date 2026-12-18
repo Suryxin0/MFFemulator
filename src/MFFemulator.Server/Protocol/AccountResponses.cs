@@ -6,7 +6,8 @@ using MFFemulator.Game.Story;
 
 namespace MFFemulator.Server.Protocol;
 
-public sealed class AccountResponses(StartupResponses responses, ComicCardService? cards = null)
+public sealed class AccountResponses(StartupResponses responses, ComicCardService? cards = null, SwordService? swords = null,
+    EmblemService? emblems = null)
 {
     public JsonObject Project(string operation, Account account, long now,
         IReadOnlyDictionary<string, string>? parameters = null)
@@ -83,6 +84,17 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         {
             ComicCardService.ProjectDeckDefaults(profile);
             desc[ComicCardService.CollectionField] = cards.Collection(account);
+        }
+        if (operation == "Login")
+        {
+            swords?.ProjectDeckDefaults(profile);
+            if (JarvisService.SavedState(account) is { } jarvis) desc[JarvisService.StateField] = jarvis;
+            if (emblems is not null && EmblemService.HasSavedState(account))
+            {
+                desc[EmblemService.StateField] = emblems.Project(account, now);
+                desc["nextMidnight"] = EmblemService.NextReset(now);
+                if (EmblemService.PendingSelectionCount(account) is > 0 and var count) desc["unreadMailCount"] = count;
+            }
         }
         desc["accountInfo"] = profile;
 

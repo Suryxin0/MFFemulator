@@ -85,6 +85,19 @@ builder.Services.AddSingleton(services => ComicCardProbabilities.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "official-probability-catalog.json.gz"),
     services.GetRequiredService<ComicCardContent>()));
 builder.Services.AddSingleton<ComicCardService>();
+builder.Services.AddSingleton(services => SwordContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "sword-content.json"),
+    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton<SwordService>();
+builder.Services.AddSingleton(services => JarvisContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "jarvis-content.json.gz"),
+    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton<JarvisService>();
+builder.Services.AddSingleton(services => EmblemContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "emblem-content.json.gz"),
+    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton<EmblemRewardInventory>();
+builder.Services.AddSingleton<EmblemService>();
 builder.Services.AddSingleton(services => UruComposeContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uru-compose-weights.json"),
     services.GetRequiredService<UruContent>()));
@@ -110,6 +123,7 @@ builder.Services.AddSingleton(services => UniformShopContent.Load(
     services.GetRequiredService<UniformContent>()));
 builder.Services.AddSingleton<UniformService>();
 builder.Services.AddSingleton<ItemUseDispatcher>();
+builder.Services.AddSingleton<SharedInventoryDispatcher>();
 builder.Services.AddSingleton<HigherGrowthResponses>();
 builder.Services.AddSingleton(Iso8Content.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "iso8-content.json")));

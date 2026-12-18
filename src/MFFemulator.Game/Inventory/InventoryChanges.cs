@@ -9,6 +9,16 @@ public sealed record InventoryAmount(long InstanceId, long Quantity, int LockYN 
 // identity and unknown item fields; zero quantities leave only the receipt.
 public static class InventoryChanges
 {
+    public static JsonObject ProjectItem(AccountItem item)
+    {
+        var row = JsonNode.Parse(item.DetailsJson)!.AsObject();
+        row["isn"] = item.InstanceId;
+        row["id"] = item.ItemId;
+        row["type"] = item.ItemType;
+        row["qty"] = item.Quantity;
+        return row;
+    }
+
     public static IReadOnlyList<AccountItem> Add(Account account, int itemId, int itemType, int maxStack, int quantity)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxStack);

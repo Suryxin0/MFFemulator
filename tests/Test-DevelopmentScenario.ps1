@@ -41,6 +41,7 @@ try {
         Artifact = 'create-artifact'
         SpecialEquipment = 'create-special-equipment'
         ComicCard = 'create-comic-card'
+        AccountProgression = 'create-account-progression'
     }
     foreach ($entry in $createCommands.GetEnumerator()) {
         & $scriptPath -Action Create -Scenario $entry.Key -DataDirectory $target -ToolPath $fake -SkipBuild

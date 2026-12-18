@@ -141,6 +141,13 @@ public sealed partial class ComicCardService
     private string BaseOptions(ComicCardDefinition card, int quality) =>
         string.Join(',', data.Qualities[card.BaseId][quality - 1].Take(Math.Min(card.Grade, data.MaxGrade)).Select(DrawOption));
 
+    internal (int Quality, string Options) GenerateRewardOptions(int itemId)
+    {
+        var card = data.Items[itemId];
+        var quality = probabilities.UpgradeQuality(card.Grade - 1, Roll);
+        return (quality, BaseOptions(card, quality));
+    }
+
     private string DrawOption(int group)
     {
         var roll = Roll(10_000);

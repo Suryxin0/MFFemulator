@@ -47,7 +47,9 @@ public static class GameEndpoints
         HeroTypeService heroTypes, HeroTypeResponses typeResponses,
         HigherGrowthService higher, HigherGrowthResponses higherResponses, Iso8Service iso8Service,
         Iso8PopularRankResponses iso8PopularRank, ItemUseDispatcher itemUse, HeroAwakeningService awakening,
-        UniformService uniforms, UruService uruService, ArtifactService artifacts, SpecialEquipmentService specialEquipment, ComicCardService cards, CancellationToken cancellationToken)
+        UniformService uniforms, UruService uruService, ArtifactService artifacts, SpecialEquipmentService specialEquipment,
+        ComicCardService cards, SwordService swords, JarvisService jarvis, EmblemService emblems,
+        SharedInventoryDispatcher sharedInventory, CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
         string? operation = null;
@@ -70,6 +72,52 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "GetCharacterEmblemInfo" when session is not null:
+                    var emblemAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (emblemAccount is null) return Results.StatusCode(401);
+                    return Results.Bytes(codec.WriteResponse(emblems.ReadResponse(emblemAccount, now).ToJsonString(),
+                        session.PacketKey, false), "application/octet-stream");
+                case "GetMailList" when session is not null:
+                    var mailAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (mailAccount is null) return Results.StatusCode(401);
+                    return Results.Bytes(codec.WriteResponse(emblems.MailList(mailAccount, now).ToJsonString(),
+                        session.PacketKey, false), "application/octet-stream");
+                case "LevelUpEmblem" or "GetEmblemCollectionReward" or "GetEmblemSupportSlotReward"
+                    or "AcquireMailItem" when session is not null:
+                    knownHandler = true;
+                    var emblemParameters = decoded.GetParameters();
+                    var emblemAction = EmblemRequests.Parse(decoded.Operation, emblemParameters);
+                    var emblemResult = emblemAction is null ? null : await emblems.ExecuteAsync(session.Binding,
+                        decoded.Operation, MutationFingerprint.For(emblemParameters), emblemAction, cancellationToken);
+                    if (emblemResult is not null)
+                        return Results.Bytes(codec.WriteResponse(emblemResult.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "FinishTutorial" when session is not null &&
+                    JarvisRequests.TryReadTutorial(decoded.GetParameters(), out var tutorial):
+                    knownHandler = true;
+                    if (await jarvis.FinishTutorialAsync(session.Binding, tutorial, cancellationToken) is { } tutorialResult)
+                        return Results.Bytes(codec.WriteResponse(tutorialResult.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "TeamBuffDataLockUnLock" or "SaveTeamBuffPreset" or "UpgradeTeamBuffItem" or "ChangeTeamBuffOption"
+                    or "BreakTeamBuffData" when session is not null:
+                    knownHandler = true;
+                    var jarvisParameters = decoded.GetParameters();
+                    var jarvisAction = JarvisRequests.Parse(decoded.Operation, jarvisParameters);
+                    var jarvisResult = jarvisAction is null ? null : await jarvis.ExecuteAsync(session.Binding,
+                        decoded.Operation, MutationFingerprint.For(jarvisParameters), jarvisAction, cancellationToken);
+                    if (jarvisResult is not null)
+                        return Results.Bytes(codec.WriteResponse(jarvisResult.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "EnchantSword" or "BatchEnchantSword" or "EnchantSwordUndo" or "ConvertSpecialSword" or "BatchConvertSpecialSword"
+                    or "ChangeSwordOption" or "EquipSword" or "UnequipSword" or "DisassembleSword" when session is not null:
+                    knownHandler = true;
+                    var swordParameters = decoded.GetParameters();
+                    var swordAction = SwordRequests.Parse(decoded.Operation, swordParameters);
+                    var swordResult = swordAction is null ? null : await swords.ExecuteAsync(session.Binding,
+                        decoded.Operation, MutationFingerprint.For(swordParameters), swordAction, cancellationToken);
+                    if (swordResult is not null)
+                        return Results.Bytes(codec.WriteResponse(swordResult.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
                 case "UnlockCardDeck" or "EquipCard" or "UnequipCard" or "SaveCardContents" or "CardBookComplete"
                     or "CardUpgrade" or "CardQuickUpgrade" or "CardBatchUpgrade" or "ConvertQuality" or "AwakenCard"
                     or "ConvertAwakenQuality" when session is not null:
@@ -128,52 +176,8 @@ public static class GameEndpoints
                     var inventoryParameters = decoded.GetParameters();
                     if (Iso8InventoryRequests.Parse(decoded.Operation, inventoryParameters) is not { } action) break;
                     knownHandler = true;
-                    var inventoryChange = await iso8Service.ChangeInventoryAsync(session.Binding, decoded.Operation,
+                    var inventoryChange = await sharedInventory.ExecuteAsync(session.Binding, decoded.Operation,
                         inventoryParameters, action, cancellationToken);
-                    inventoryChange ??= action switch
-                    {
-                        SetIso8Lock change => await uruService.SetLockAsync(session.Binding, decoded.Operation, inventoryParameters,
-                            change.Serial, change.Locked, cancellationToken),
-                        SellIso8 sale => await uruService.SellAsync(session.Binding, decoded.Operation, inventoryParameters,
-                            sale.Quantities, cancellationToken),
-                        _ => null,
-                    };
-                    inventoryChange ??= action switch
-                    {
-                        SetIso8Lock change => await artifacts.SetLockAsync(session.Binding, decoded.Operation, inventoryParameters,
-                            change.Serial, change.Locked, cancellationToken),
-                        SellIso8 sale => await artifacts.SellAsync(session.Binding, decoded.Operation, inventoryParameters,
-                            sale.Quantities, cancellationToken),
-                        ConvertIso8 conversion => await artifacts.ConvertAsync(session.Binding, decoded.Operation, inventoryParameters,
-                            conversion.Serials, cancellationToken),
-                        _ => null,
-                    };
-                    if (inventoryChange is null)
-                    {
-                        SpecialEquipmentAction? specialInventory = action switch
-                        {
-                            SetIso8Lock change => new LockSpecialGear(change.Serial, change.Locked),
-                            SellIso8 sale => new SellSpecialGear(sale.Quantities),
-                            ConvertIso8 conversion => new ConvertSpecialGear(conversion.Serials),
-                            _ => null,
-                        };
-                        if (specialInventory is not null)
-                            inventoryChange = await specialEquipment.ExecuteAsync(session.Binding, decoded.Operation,
-                                MutationFingerprint.For(inventoryParameters), specialInventory, cancellationToken);
-                    }
-                    if (inventoryChange is null)
-                    {
-                        ComicCardAction? cardInventory = action switch
-                        {
-                            SetIso8Lock change => new LockComicCard(change.Serial, change.Locked),
-                            SellIso8 sale => new SellComicCards(sale.Quantities),
-                            ConvertIso8 conversion => new ConvertComicCards(conversion.Serials),
-                            _ => null,
-                        };
-                        if (cardInventory is not null)
-                            inventoryChange = await cards.ExecuteAsync(session.Binding, decoded.Operation,
-                                MutationFingerprint.For(inventoryParameters), cardInventory, cancellationToken);
-                    }
                     if (inventoryChange is not null)
                         return Results.Bytes(codec.WriteResponse(inventoryChange.ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
