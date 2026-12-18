@@ -10,7 +10,16 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Use-ProjectCache.ps1')
-$DataDirectory = [System.IO.Path]::GetFullPath($DataDirectory)
+function Resolve-FileSystemPath([string]$Path) {
+    # PowerShell's location can differ from the process working directory.
+    # Unlike Resolve-Path, this also accepts new directories for Create.
+    $provider = $null
+    $drive = $null
+    $resolved = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path, [ref]$provider, [ref]$drive)
+    if ($provider.Name -ne 'FileSystem') { throw 'A filesystem path is required.' }
+    return $resolved
+}
+$DataDirectory = Resolve-FileSystemPath $DataDirectory
 if (-not $ToolPath) {
     $ToolPath = Join-Path $root 'tools/MFFemulator.DevTools/bin/Release/net10.0/MFFemulator.DevTools.dll'
 }
@@ -41,11 +50,11 @@ switch ($Action) {
         if (-not $BundleEachDirectory) {
             $BundleEachDirectory = Join-Path $root 'research/private/12.4.1/bundle-each'
         }
+        $BundleEachDirectory = Resolve-FileSystemPath $BundleEachDirectory
         $bundleArguments = @()
         $bundleManifest = Join-Path $BundleEachDirectory 'manifest.json'
         if (Test-Path -LiteralPath $bundleManifest) {
-            $bundleArguments = @('--MFF:BundleEachDirectory', [System.IO.Path]::GetFullPath($BundleEachDirectory),
-                '--MFF:BundleEachManifest', [System.IO.Path]::GetFullPath($bundleManifest))
+            $bundleArguments = @('--MFF:BundleEachDirectory', $BundleEachDirectory, '--MFF:BundleEachManifest', $bundleManifest)
         }
         Write-Host ('TEST ONLY server: ' + $DataDirectory)
         Write-Host 'Synthetic prerequisites are not natural gameplay completion. No device/network settings are changed.'

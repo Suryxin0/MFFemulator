@@ -1,6 +1,6 @@
-# 下一阶段候选：神器
+# 神器模块：阶段准备（历史）
 
-状态：已做资料盘点，未开工。乌鲁／奥丁结果见 [Phase28](phase28-uru.md)。
+本文保留开工前盘点，当前实现、来源与实机状态见 [Phase29 神器](phase29-artifact.md)。乌鲁／奥丁结果见 [Phase28](phase28-uru.md)。
 
 - 目标 12.4.1 物品索引有 1,099 个 type 8 条目，本地 text 有 `PRIVATE_GEAR`、`PRIVATE_GEAR_ENCHANT`、`PRIVATE_GEAR_OPTION`、`PRIVATE_GEAR_TRANS`、`PRIVATE_GEAR_BREAK`，并有 `UNLOCK_PRIVATE_STAGE`。这是数据盘点，不是已经校验的可运行目录或已接通的入口。神器不是乌鲁堆叠：每个实例有独立 ISN 和属性，穿戴引用、库存和回执必须同事务提交。
 - 旧项目的 `artifact_transaction.py`、`artifact_protocol.py`、`test_artifact_store_integration.py` 和客户端审计已覆盖穿脱／替换、强化、属性变更、转换、分解、锁和出售；优先用来定位已证机制和协议差量。费用、概率、资格和产物目录均重新核对 12.4.1。

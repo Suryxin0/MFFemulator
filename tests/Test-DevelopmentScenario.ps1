@@ -34,12 +34,31 @@ try {
             throw 'Argument forwarding changed a path or action.'
         }
     }
+    $processDirectory = [Environment]::CurrentDirectory
+    $location = Join-Path $PSScriptRoot '..'
+    Push-Location -LiteralPath $location
+    try {
+        [Environment]::CurrentDirectory = [System.IO.Path]::GetTempPath()
+        $relative = './runtime/development/new target with spaces'
+        $expected = [System.IO.Path]::Combine((Get-Location).ProviderPath, 'runtime', 'development', 'new target with spaces')
+        foreach ($action in @('Create', 'Inspect')) {
+            & $scriptPath -Action $action -DataDirectory $relative -ToolPath $fake -SkipBuild
+            $call = $global:MffDevCalls[$global:MffDevCalls.Count - 1]
+            if ($call[1] -ne $action.ToLowerInvariant() -or $call[2] -ne $expected) {
+                throw "Relative path must resolve from the PowerShell location, not the process working directory: $($call[2])"
+            }
+        }
+    }
+    finally {
+        Pop-Location
+        [Environment]::CurrentDirectory = $processDirectory
+    }
     $global:MffDevExit = 1; $failed = $false
     try { & $scriptPath -Action Inspect -DataDirectory $target -ToolPath $fake -SkipBuild } catch { $failed = $true }
     if (-not $failed) { throw 'Native failure was swallowed.' }
     $global:MffDevExit = 0
     & $scriptPath -Action Inspect -DataDirectory $target -ToolPath $fake
     if (@($global:MffDevCalls | Where-Object { $_[0] -eq 'build' }).Count -ne 1) { throw 'Build forwarding failed.' }
-    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 8 offline development-tool checks passed.')
+    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 10 offline development-tool checks passed.')
 }
 finally { Remove-Item -LiteralPath $fake }

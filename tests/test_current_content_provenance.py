@@ -17,7 +17,7 @@ class CurrentContentProvenanceTests(unittest.TestCase):
         names = (
             "equipment-content.json", "hero-growth-content.json", "hero-type-content.json", "hero-closure-content.json",
             "higher-growth-content.json", "skill-content.json", "story-content.json",
-            "uniform-content.json", "uru-content.json",
+            "uniform-content.json", "uru-content.json", "artifact-content.json",
         )
         for name in names:
             with self.subTest(name=name):
@@ -39,6 +39,20 @@ class CurrentContentProvenanceTests(unittest.TestCase):
                                (team["sourceVersion"], team["targetVersion"])):
             self.assertEqual("12.4.1", target)
             self.assertEqual("12.2.0", source)
+
+    def test_artifact_historical_weights_cover_exactly_the_current_candidates(self):
+        current = self.read("artifact-content.json")
+        weights = self.read("artifact-primary-weights.json")
+        self.assertEqual("historical-compatibility", weights["mode"])
+        self.assertEqual("12.2.0", weights["weightSourceVersion"])
+        self.assertEqual(current["sourceVersion"], weights["targetVersion"])
+        self.assertEqual(current["bundleSha256"], weights["bundleSha256"])
+        self.assertRegex(weights["weightSourceSha256"], r"^[0-9a-f]{64}$")
+        self.assertEqual(1_000_000, sum(weights["primary"].values()))
+        self.assertTrue(all(weight > 0 for weight in weights["primary"].values()))
+        self.assertTrue(current["items"])
+        for definition in current["items"].values():
+            self.assertEqual(weights["primary"].keys(), definition["primary"].keys())
 
     @staticmethod
     def read(name):

@@ -46,7 +46,7 @@ public static class GameEndpoints
         HeroTypeService heroTypes, HeroTypeResponses typeResponses,
         HigherGrowthService higher, HigherGrowthResponses higherResponses, Iso8Service iso8Service,
         Iso8PopularRankResponses iso8PopularRank, ItemUseDispatcher itemUse, HeroAwakeningService awakening,
-        UniformService uniforms, UruService uruService, CancellationToken cancellationToken)
+        UniformService uniforms, UruService uruService, ArtifactService artifacts, CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
         string? operation = null;
@@ -69,6 +69,12 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "UnequipArtifact" or "EnchantArtifact" or "ChangeArtifactOption" or "DisassembleArtifact" when session is not null:
+                    knownHandler = true;
+                    var artifact = await artifacts.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    if (artifact is not null)
+                        return Results.Bytes(codec.WriteResponse(artifact.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
                 case "EquipUru" or "UnequipUru" or "AMPUru" or "AwakenUru" or "AwakenEquipUru"
                     or "AutoComposeUru" or "BatchComposeUru" or "ComposeEquipUru" when session is not null:
                     knownHandler = true;
@@ -108,6 +114,16 @@ public static class GameEndpoints
                             change.Serial, change.Locked, cancellationToken),
                         SellIso8 sale => await uruService.SellAsync(session.Binding, decoded.Operation, inventoryParameters,
                             sale.Quantities, cancellationToken),
+                        _ => null,
+                    };
+                    inventoryChange ??= action switch
+                    {
+                        SetIso8Lock change => await artifacts.SetLockAsync(session.Binding, decoded.Operation, inventoryParameters,
+                            change.Serial, change.Locked, cancellationToken),
+                        SellIso8 sale => await artifacts.SellAsync(session.Binding, decoded.Operation, inventoryParameters,
+                            sale.Quantities, cancellationToken),
+                        ConvertIso8 conversion => await artifacts.ConvertAsync(session.Binding, decoded.Operation, inventoryParameters,
+                            conversion.Serials, cancellationToken),
                         _ => null,
                     };
                     if (inventoryChange is not null)

@@ -3,7 +3,7 @@ using MFFemulator.DevTools;
 
 if (args.Length < 2)
 {
-    Console.Error.WriteLine("Usage: DevTools (create | create-hero-closure | create-uniform | create-uru) <new-directory> <content-directory> | inspect <directory> | restore <directory>");
+    Console.Error.WriteLine("Usage: DevTools (create | create-hero-closure | create-uniform | create-uru | create-artifact) <new-directory> <content-directory> | inspect <directory> | restore <directory>");
     return 2;
 }
 try
@@ -14,6 +14,7 @@ try
         "create-hero-closure" when args.Length == 3 => await DevelopmentScenarios.CreateAsync(args[1], args[2], heroClosure: true),
         "create-uniform" when args.Length == 3 => await DevelopmentScenarios.CreateAsync(args[1], args[2], uniforms: true),
         "create-uru" when args.Length == 3 => await DevelopmentScenarios.CreateAsync(args[1], args[2], uru: true),
+        "create-artifact" when args.Length == 3 => await DevelopmentScenarios.CreateAsync(args[1], args[2], artifact: true),
         "inspect" when args.Length == 2 => await DevelopmentScenarios.InspectAsync(args[1]),
         "restore" when args.Length == 2 => await DevelopmentScenarios.RestoreAsync(args[1]),
         _ => throw new ArgumentException("Unknown development-tool command.")

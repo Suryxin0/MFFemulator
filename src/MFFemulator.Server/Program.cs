@@ -67,6 +67,13 @@ builder.Services.AddSingleton(services => UruContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uru-content.json"),
     services.GetRequiredService<EquipmentContent>(), services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<UruService>();
+builder.Services.AddSingleton(services => ArtifactContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "artifact-content.json"),
+    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton(services => ArtifactPrimaryWeights.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "artifact-primary-weights.json"),
+    services.GetRequiredService<ArtifactContent>()));
+builder.Services.AddSingleton<ArtifactService>();
 builder.Services.AddSingleton(services => UruComposeContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uru-compose-weights.json"),
     services.GetRequiredService<UruContent>()));
