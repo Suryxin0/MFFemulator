@@ -8,6 +8,7 @@ if ($errors.Count -ne 0) { throw 'Connection script does not parse.' }
 $global:MffConnectionHash = 'absent'
 $global:MffConnectionReverse = ''
 $global:MffCdnHash = 'absent'
+$global:MffConnectionSerial = '127.0.0.1:16384'
 $sha = [Security.Cryptography.SHA256]::Create()
 try { $global:MffKnownCdnHash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::ASCII.GetBytes("http://127.0.0.1:18080/mheroesgb/`n"))).Replace('-', '') }
 finally { $sha.Dispose() }
@@ -22,7 +23,7 @@ function Get-FileHash { param([string]$LiteralPath, [string]$Algorithm) return @
 function Fake-Adb {
     $global:LASTEXITCODE = 0
     $command = $args -join ' '; $global:MffConnectionCalls.Add($command)
-    if ($command -eq 'devices -l') { return @("List of devices attached", "127.0.0.1:16384 device product:test") }
+    if ($command -eq 'devices -l') { return @("List of devices attached", "$global:MffConnectionSerial device product:test") }
     if ($command -match 'sha256sum' -and $command -match 'cdn.txt') { return $global:MffCdnHash }
     if ($command -match 'sha256sum') { return $global:MffConnectionHash }
     if ($command -match 'reverse --list') { return $global:MffConnectionReverse }
@@ -82,7 +83,60 @@ try {
     & $scriptPath -Action Connect -LocalCdn -DataDirectory $directory -Adb Fake-Adb
     & $scriptPath -Action Restore -DataDirectory $directory -Adb Fake-Adb
     if ($global:MffCdnHash -eq 'absent') { throw 'Pre-existing matching CDN override was removed.' }
-    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 12 offline connection checks passed.')
+    $global:MffConnectionHash = 'absent'
+    $global:MffConnectionReverse = ''
+    $global:MffCdnHash = 'absent'
+    & $scriptPath -Action Connect -LocalCdn -DataDirectory $directory -Adb Fake-Adb
+    $global:MffConnectionReverse = ''
+    $global:MffConnectionSerial = '192.168.1.16:39069'
+    $failed = $false
+    try {
+        & $scriptPath -Action Restore -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
+    }
+    catch { $failed = $_.Exception.Message -eq 'Connection ownership does not match.' }
+    if (-not $failed -or $global:MffConnectionHash -eq 'absent' -or $global:MffCdnHash -eq 'absent') {
+        throw 'A changed ADB address must be explicitly selected for restore.'
+    }
+
+    $global:MffCdnHash = 'FOREIGN file'
+    $failed = $false
+    try {
+        & $scriptPath -Action Restore -ReconnectedDevice -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
+    }
+    catch { $failed = $_.Exception.Message -like 'Device CDN configuration changed*' }
+    if (-not $failed -or $global:MffConnectionHash -eq 'absent' -or $global:MffCdnHash -ne 'FOREIGN file') {
+        throw 'Reconnected restore modified a device with mismatching settings.'
+    }
+
+    $global:MffCdnHash = $global:MffKnownCdnHash + ' file'
+    $count = $global:MffConnectionCalls.Count
+    & $scriptPath -Action Restore -ReconnectedDevice -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
+    if ($global:MffConnectionHash -ne 'absent' -or $global:MffCdnHash -ne 'absent' -or
+        (Microsoft.PowerShell.Management\Test-Path -LiteralPath (Join-Path $directory 'device-connection.json')) -or
+        (Microsoft.PowerShell.Management\Test-Path -LiteralPath (Join-Path $directory 'device-cdn.json')) -or
+        @($global:MffConnectionCalls | Select-Object -Skip $count | Where-Object { $_ -match 'reverse --remove' }).Count -gt 0) {
+        throw 'Reconnected restore did not clear the overrides and records with the reverse already gone.'
+    }
+    & $scriptPath -Action Connect -LocalCdn -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
+    & $scriptPath -Action Restore -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
+    if ($global:MffConnectionHash -ne 'absent' -or $global:MffCdnHash -ne 'absent' -or $global:MffConnectionReverse -ne '') {
+        throw 'Reconnecting after restore did not persist ownership under the new address.'
+    }
+    # Set-Location can differ from the process working directory in Windows PowerShell.
+    $processDirectory = [Environment]::CurrentDirectory
+    Push-Location (Split-Path -Parent $directory)
+    try {
+        [Environment]::CurrentDirectory = $PSScriptRoot
+        $relativeDirectory = Join-Path '.' (Split-Path -Leaf $directory)
+        $status = & $scriptPath -Action Status -DataDirectory $relativeDirectory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial |
+            ConvertFrom-Json
+        if ($status.serial -ne $global:MffConnectionSerial) { throw 'Relative path did not resolve against the PowerShell location.' }
+    }
+    finally {
+        [Environment]::CurrentDirectory = $processDirectory
+        Pop-Location
+    }
+    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 17 offline connection checks passed.')
 }
 finally {
     foreach ($name in @('development-scenarios.json','device-connection.json','device-cdn.json')) {

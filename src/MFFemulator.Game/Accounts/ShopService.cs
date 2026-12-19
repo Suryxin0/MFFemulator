@@ -242,7 +242,7 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
     private static int CurrentCount(JsonObject entry, string period, string count, long until) =>
         (long?)entry[period] == until ? (int?)entry[count] ?? 0 : 0;
 
-    private static long ResetDay(long now) => Timestamp(LocalDate(now).AddDays(1));
+    internal static long ResetDay(long now) => Timestamp(LocalDate(now).AddDays(1));
 
     internal static long EndOfMonth(long now)
     {

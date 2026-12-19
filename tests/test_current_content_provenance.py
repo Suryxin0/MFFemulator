@@ -17,7 +17,8 @@ class CurrentContentProvenanceTests(unittest.TestCase):
         names = (
             "equipment-content.json", "hero-growth-content.json", "hero-type-content.json", "hero-closure-content.json",
             "higher-growth-content.json", "skill-content.json", "story-content.json",
-            "uniform-content.json", "uru-content.json", "artifact-content.json",
+            "uniform-content.json", "uru-content.json", "artifact-content.json", "tutorial-content.json",
+            "team-rules.json",
         )
         for name in names:
             with self.subTest(name=name):

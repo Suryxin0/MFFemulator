@@ -95,6 +95,7 @@ public sealed partial class SpecialEquipmentService
             updates.Add(Item(item));
         }
         var coin = CurrencyChanges.Spend(account, "gcoin", cost);
+        Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.SpecialGearEnhanced, 1);
         target.Value[target.ProgressKey] = remaining;
         if (promotions.Count > 0) target.Value["opt"] = options;
         return new() { [target.ReplyKey] = target.Apply(template.Id), ["updateItemList"] = updates,

@@ -3,7 +3,8 @@ using System.Text.Json.Nodes;
 
 namespace MFFemulator.Game.Story;
 
-public sealed record StoryContent(JsonObject Info, IReadOnlyList<StoryStage> Stages, JsonObject? FinishInfo = null)
+public sealed record StoryContent(JsonObject Info, IReadOnlyList<StoryStage> Stages, JsonObject? FinishInfo = null,
+    IReadOnlyDictionary<int, int>? ThemeUnlockStages = null)
 {
     public static StoryContent Load(string path) =>
         JsonSerializer.Deserialize<StoryContent>(File.ReadAllText(path), JsonSerializerOptions.Web)
@@ -11,7 +12,8 @@ public sealed record StoryContent(JsonObject Info, IReadOnlyList<StoryStage> Sta
 }
 
 public sealed record StoryStage(int StageId, int NextStageId, int ThemeId, int EnergyCost,
-    int HeroExp, int HeroExpFirst, IReadOnlyList<StoryReward> FirstRewards, IReadOnlyList<StoryReward> ClearRewards);
+    int HeroExp, int HeroExpFirst, IReadOnlyList<StoryReward> FirstRewards, IReadOnlyList<StoryReward> ClearRewards,
+    bool IsUltimate = false, IReadOnlyList<int>? RequiredClearStages = null, int Chapter = 0);
 
 public sealed record StoryReward(int Type, int Value, int MinQuantity, int MaxQuantity,
     int Probability, int ItemType, int MaxStack);

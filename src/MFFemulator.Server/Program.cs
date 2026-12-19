@@ -40,7 +40,8 @@ builder.Services.AddDbContextFactory<GameDbContext>(options => options.UseSqlite
     }.ToString()));
 builder.Services.AddSingleton(service => new AccountAdministration(
     service.GetRequiredService<IDbContextFactory<GameDbContext>>(),
-    template, service.GetRequiredService<TimeProvider>(), Path.Combine(dataDirectory, "backups")));
+    template, service.GetRequiredService<TimeProvider>(), Path.Combine(dataDirectory, "backups"),
+    service.GetRequiredService<EpicQuestActivities>()));
 builder.Services.AddSingleton<IAccountAdministration>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IGameAccountStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IStoryAccountStore>(service => service.GetRequiredService<AccountAdministration>());
@@ -48,8 +49,17 @@ builder.Services.AddSingleton<IHeroGrowthAccountStore>(service => service.GetReq
 builder.Services.AddSingleton<IGameMasterStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton(ItemIndexContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "item-index.json.gz")));
-builder.Services.AddSingleton(services => ItemPackageContent.Load(
-    Path.Combine(contentDirectory, "point-shop-content.json.gz"), services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton(services =>
+{
+    var packages = ItemPackageContent.Load(Path.Combine(contentDirectory, "point-shop-content.json.gz"),
+        services.GetRequiredService<ItemIndexContent>());
+    var war = services.GetRequiredService<WarContent>();
+    var draws = packages.Draws.ToDictionary(entry => entry.Key, entry => entry.Value);
+    foreach (var (pool, rewards) in war.StoryBoxDraws)
+        if (!draws.TryAdd(pool, rewards))
+            throw new InvalidDataException($"Story-box pool {pool} collides with an existing item package.");
+    return packages with { Draws = draws };
+});
 builder.Services.AddSingleton<GameMasterService>();
 builder.Services.AddSingleton(StoryContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "story-content.json")));
@@ -57,6 +67,13 @@ builder.Services.AddSingleton<StoryService>();
 builder.Services.AddSingleton(TeamContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "team-response.json")));
 builder.Services.AddSingleton<TeamService>();
+builder.Services.AddSingleton(services =>
+{
+    var items = services.GetRequiredService<ItemIndexContent>();
+    return TeamRosterRules.Load(Path.Combine(contentDirectory, "team-rules.json"),
+        items.ClientVersion, items.Source.BundleSha256);
+});
+builder.Services.AddSingleton<TeamRosterService>();
 builder.Services.AddSingleton(SkillContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "skill-content.json")));
 builder.Services.AddSingleton<SkillService>();
@@ -155,6 +172,12 @@ builder.Services.AddSingleton(services => SquadContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "squad-content.json"),
     services.GetRequiredService<HigherGrowthContent>(), services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<SquadService>();
+builder.Services.AddSingleton(services =>
+{
+    var items = services.GetRequiredService<ItemIndexContent>();
+    return TutorialContent.Load(Path.Combine(contentDirectory, "tutorial-content.json"),
+        items.ClientVersion, items.Source.BundleSha256);
+});
 builder.Services.AddSingleton<AccountGuideService>();
 builder.Services.AddSingleton(services => CraftingContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "crafting-content.json"),
@@ -175,6 +198,24 @@ builder.Services.AddRazorPages();
 builder.Services.AddSingleton<MffPacketCodec>();
 builder.Services.AddSingleton(new StartupResponses(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "startup-responses.json")));
+builder.Services.AddSingleton(services =>
+{
+    var items = services.GetRequiredService<ItemIndexContent>();
+    return WarContent.Load(Path.Combine(contentDirectory, "war-content.json.gz"), items.ClientVersion, items.Source.BundleSha256);
+});
+builder.Services.AddSingleton(services => new WarMissionService(services.GetRequiredService<IHeroGrowthAccountStore>(),
+    services.GetRequiredService<WarContent>(), services.GetRequiredService<RewardInventory>(),
+    services.GetRequiredService<MailboxService>(),
+    services.GetRequiredService<StartupResponses>().Copy("Login", 0)["desc"]!["fInfo"]!.AsObject()));
+builder.Services.AddSingleton(services => new DynamicStoryService(services.GetRequiredService<IHeroGrowthAccountStore>(),
+    services.GetRequiredService<WarContent>(), services.GetRequiredService<WarMissionService>(),
+    services.GetRequiredService<EmblemService>(),
+    services.GetRequiredService<StartupResponses>().Copy("Login", 0)["desc"]!["dynamicStoryInfo"]!.AsObject()));
+builder.Services.AddSingleton<WarBattleService>();
+builder.Services.AddSingleton<DispatchService>();
+builder.Services.AddSingleton<EpicQuestService>();
+builder.Services.AddSingleton<EpicQuestActivities>();
+builder.Services.AddSingleton<WarResponses>();
 builder.Services.AddSingleton(services => new Iso8PopularRankResponses(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "iso8-popular-rank.json"),
     services.GetRequiredService<StartupResponses>()));
@@ -183,6 +224,10 @@ builder.Services.AddSingleton<AccountResponses>();
 var app = builder.Build();
 // Resolve the new content before opening or migrating an account database.
 _ = app.Services.GetRequiredService<ShopResponses>();
+_ = app.Services.GetRequiredService<WarResponses>();
+app.Services.GetRequiredService<DynamicStoryService>().ValidateRewards();
+_ = app.Services.GetRequiredService<TutorialContent>();
+_ = app.Services.GetRequiredService<TeamRosterRules>();
 // Release only after the host has drained and stopped serving requests.
 // The outer using still disposes the lease if startup fails.
 if (developmentLease is not null)

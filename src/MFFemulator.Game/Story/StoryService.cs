@@ -9,9 +9,12 @@ using MFFemulator.Game.Characters;
 namespace MFFemulator.Game.Story;
 
 public sealed class StoryService(IStoryAccountStore accounts, StoryContent content,
-    Func<int, int, int>? random = null, HeroGrowthContent? growth = null)
+    Func<int, int, int>? random = null, HeroGrowthContent? growth = null,
+    MailboxService? mailbox = null, UniformService? uniforms = null, SquadService? squads = null,
+    EpicQuestService? epic = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
+    private readonly Dictionary<int, StoryStage> stages = content.Stages.ToDictionary(stage => stage.StageId);
 
     public Task<JsonObject?> HandleAsync(AccountSession session, string operation,
         IReadOnlyDictionary<string, string> parameters, CancellationToken cancellationToken = default) =>
@@ -23,15 +26,18 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
                 : JsonNode.Parse(fragment.ValueJson)!.AsObject();
             // Repair the omitted legacy M3 clear records transactionally, without
             // touching rewards or replay receipts. Login also projects this view.
-            StoryClearProgress.Save(account, StoryClearProgress.Project(account, state));
+            var stageInfo = StoryClearProgress.Project(account, state);
+            StoryClearProgress.Save(account, stageInfo);
+            ApplyUnlocks(state, stageInfo);
             JsonObject? response;
             if (operation == "GetStoryInfo") response = Envelope(account, state, now);
             else
             {
                 if (!parameters.TryGetValue("stageID", out var stageText)
                     || !int.TryParse(stageText, out var stageId)) return null;
-                var stage = content.Stages.SingleOrDefault(x => x.StageId == stageId);
-                if (stage is null) return null; // Existing unimplemented-operation path owns the response.
+                if (!stages.TryGetValue(stageId, out var stage)) return null;
+                if (operation == "StartStory" && stage.RequiredClearStages?.Any(required =>
+                    !StoryClearProgress.HasCleared(stageInfo, required)) == true) return null;
                 response = operation == "StartStory" ? await StartAsync(account, state, runs, stage, parameters, now, token)
                     : operation == "FinishStory" ? await FinishAsync(account, state, runs, stage, parameters, now, token) : null;
             }
@@ -68,6 +74,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
         desc.Remove("themeInfo");
         desc.Remove("sbhsList");
         desc.Remove("sbhsEndTime");
+        if (epic?.RecordEnergySpend(account, stage.EnergyCost) == true) desc["eqInfo"] = epic.Info(account);
         desc["stageID"] = stage.StageId;
         desc["gameKey"] = gameKey;
         desc["expList"] = new JsonArray(gids.Select((_, index) => (JsonNode)new JsonObject
@@ -97,21 +104,42 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
         var cleared = finished is "1" or "true" or "True";
         var first = cleared && IsFirst(state, stage);
         var attachments = new JsonArray();
+        var firstAttachments = new JsonArray();
+        var newCostumes = new JsonArray();
+        var beforeSquads = first && stage.FirstRewards.Any(x => x.Type == 700) ? squads?.Project(account, now) : null;
         var updated = new Dictionary<long, AccountItem>();
+        var mailed = false;
+        var epicProgress = false;
         if (cleared)
         {
-            foreach (var reward in (first ? stage.FirstRewards : []).Concat(stage.ClearRewards))
+            var rewards = (first ? stage.FirstRewards : []).Select(reward => (Reward: reward, Dest: firstAttachments))
+                .Concat(stage.ClearRewards.Select(reward => (Reward: reward, Dest: attachments)));
+            foreach (var (reward, result) in rewards)
             {
                 if (draw(0, 1_000_000) >= reward.Probability) continue;
                 var quantity = draw(reward.MinQuantity, reward.MaxQuantity + 1);
-                attachments.Add(new JsonObject { ["type"] = reward.Type, ["value"] = reward.Value,
+                result.Add(new JsonObject { ["type"] = reward.Type, ["value"] = reward.Value,
                     ["qty"] = quantity, ["id"] = 0, ["hl"] = 0, ["orderID"] = 0 });
-                if (reward.Type == 3) account.Balances.Single(x => x.Resource == "gcoin").Amount += quantity;
-                else
-                    foreach (var item in InventoryChanges.Add(account, reward.Value, reward.ItemType, reward.MaxStack, quantity))
-                        updated[item.InstanceId] = item;
+                switch (reward.Type)
+                {
+                    case 3:
+                        CurrencyChanges.Add(account, "gcoin", quantity);
+                        break;
+                    case 307:
+                        for (var count = 0; count < quantity; count++)
+                            mailbox!.QueueItemSelector(account, 11, now, int.MaxValue, reward.Value);
+                        mailed = true;
+                        break;
+                    case 700:
+                        if (uniforms!.GrantReward(account, reward.Value, now) is { } costume) newCostumes.Add(costume);
+                        break;
+                    default:
+                        foreach (var item in InventoryChanges.Add(account, reward.Value, reward.ItemType, reward.MaxStack, quantity))
+                            updated[item.InstanceId] = item;
+                        break;
+                }
             }
-            var info = Theme(state, stage)["normalInfo"]!.AsObject();
+            var info = StageMode(state, stage);
             if (first)
             {
                 info["firstReward"]!.AsArray().Add(stage.StageId);
@@ -120,7 +148,10 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
             info["stageID"] = Math.Max(info["stageID"]!.GetValue<int>(), stage.NextStageId);
             var rank = parameters.TryGetValue("aliveCnt", out var aliveText) && int.TryParse(aliveText, out var alive)
                 ? alive : run["heroes"]!.AsArray().Count;
-            StoryClearProgress.RecordClear(account, StoryClearProgress.Project(account, state), stage.StageId, rank);
+            var stageInfo = StoryClearProgress.Project(account, state);
+            StoryClearProgress.RecordClear(account, stageInfo, stage.StageId, rank);
+            epicProgress = epic?.RecordClear(account, stage.StageId, stage.IsUltimate ? 50 : 49, stage.Chapter) == true;
+            ApplyUnlocks(state, stageInfo);
             run["clearRank"] = rank;
             if (growth is not null && run["start"]?["desc"]?["expList"] is JsonArray experience)
             {
@@ -143,10 +174,16 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
         desc["Hero"] = new JsonArray(cleared ? gids.Select(gid => Hero(account.Characters.Single(x =>
             JsonNode.Parse(x.DetailsJson)!["gid"]!.GetValue<long>() == gid))).ToArray() : []);
         desc["attachedItemList"] = attachments;
+        if (firstAttachments.Count > 0) desc["firstClearReward"] = firstAttachments;
+        if (newCostumes.Count > 0) desc["newCostume"] = newCostumes;
+        if (beforeSquads is not null && squads?.Changes(account, now, beforeSquads) is { } changedSquads)
+            desc["updateSquadList"] = changedSquads;
         desc["updateItemList"] = new JsonArray(updated.Values.Select(Item).ToArray());
         desc["updatedAchievementList"] = new JsonArray();
+        if (epicProgress) desc["eqInfo"] = epic!.Info(account);
         desc["isHeroExpFirst"] = first ? 1 : 0;
-        desc["isSendMail"] = 0;
+        desc["isSendMail"] = mailed ? 1 : 0;
+        if (mailed) desc["unreadMailCount"] = MailboxService.Count(account, now);
         // EXP follows the persisted start offer. Legacy runs without expList
         // keep their old result semantics; no experience is invented on upgrade.
         run["cleared"] = cleared;
@@ -166,8 +203,29 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
     private static JsonObject Theme(JsonObject state, StoryStage stage) =>
         state["themeInfo"]!.AsArray().Single(x => x!["themeID"]!.GetValue<int>() == stage.ThemeId)!.AsObject();
 
+    private static JsonObject StageMode(JsonObject state, StoryStage stage) =>
+        Theme(state, stage)[stage.IsUltimate ? "ultimateInfo" : "normalInfo"]!.AsObject();
+
     private static bool IsFirst(JsonObject state, StoryStage stage) =>
-        !Theme(state, stage)["normalInfo"]!["firstReward"]!.AsArray().Any(x => x!.GetValue<int>() == stage.StageId);
+        !StageMode(state, stage)["firstReward"]!.AsArray()
+            .Any(x => x!.GetValue<int>() == stage.StageId);
+
+    private void ApplyUnlocks(JsonObject state, JsonObject stageInfo)
+    {
+        if (content.ThemeUnlockStages is null) return;
+        foreach (var stage in content.Stages.Where(x => x.RequiredClearStages?.All(required =>
+                     StoryClearProgress.HasCleared(stageInfo, required)) == true))
+        {
+            var mode = StageMode(state, stage);
+            if ((int?)mode["stageID"] == 0) mode["stageID"] = stage.StageId;
+        }
+        foreach (var theme in state["themeInfo"]!.AsArray().OfType<JsonObject>())
+        {
+            var required = content.ThemeUnlockStages[(int)theme["themeID"]!];
+            if (required == 0 || StoryClearProgress.HasCleared(stageInfo, required))
+                theme["isLock"] = 0;
+        }
+    }
 
     private static JsonNode Hero(AccountCharacter hero)
     {

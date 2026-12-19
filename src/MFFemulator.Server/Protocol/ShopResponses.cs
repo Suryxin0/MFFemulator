@@ -8,7 +8,6 @@ namespace MFFemulator.Server.Protocol;
 
 public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, StartupResponses startup, ShopRedemptionContent points)
 {
-    private readonly JsonNode initialFarming = startup.Copy("Login", 0)["desc"]!["fInfo"]!.DeepClone();
     private readonly int firstPurchaseEvent = (int)startup.Copy("Login", 0)["desc"]!["events"]!.AsArray()
         .Single(x => (int?)x?["eventType"] == 47)!["eventNo"]!;
     public int MileageGroup { get; } = (int)startup.Copy("Login2", 0)["desc"]!["mCG"]!;
@@ -27,18 +26,6 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
 
     public static JsonObject Rotation(long now) =>
         Reply(now, new JsonObject { ["rotationGoodsList"] = new JsonArray() });
-
-    public JsonObject FarmingInfo(Account account, long now)
-    {
-        var profile = JsonNode.Parse(account.Progress.Single(x => x.Name == "accountInfo").ValueJson)!;
-        var farming = account.Progress.SingleOrDefault(x => x.Name == "fInfo");
-        return Reply(now, new JsonObject
-        {
-            ["chaoticStone"] = profile["chaoticStone"]?.DeepClone(),
-            ["fInfo"] = farming is null ? initialFarming.DeepClone() : JsonNode.Parse(farming.ValueJson),
-            ["ugi"] = CurrencyChanges.Project(account),
-        });
-    }
 
     public static JsonObject WarzoneGoods(Account account, long now)
     {

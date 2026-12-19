@@ -17,7 +17,9 @@ public static class CurrencyChanges
     public static long Spend(Account account, string resource, long cost)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(cost);
-        return Add(account, resource, checked(-cost));
+        var balance = Add(account, resource, checked(-cost));
+        if (resource == "gcoin") Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.GoldSpent, cost);
+        return balance;
     }
 
     public static bool TrySpendCrystals(Account account, long price)

@@ -12,6 +12,7 @@ public sealed class Account
     public List<AccountCharacter> Characters { get; set; } = [];
     public List<AccountItem> Items { get; set; } = [];
     public List<AccountProgress> Progress { get; set; } = [];
+    internal Dictionary<Story.EpicQuestActivity, long> EpicQuestActivities { get; } = [];
 }
 
 public sealed class AccountBalance

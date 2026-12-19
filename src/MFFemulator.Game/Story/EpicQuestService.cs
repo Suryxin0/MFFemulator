@@ -1,0 +1,381 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
+
+namespace MFFemulator.Game.Story;
+
+public sealed record EpicQuestChange(WarMissionRewards Rewards, JsonObject? Hero = null,
+    long? Representative = null, JsonArray? Squad = null, IReadOnlyList<InventoryAmount>? Used = null,
+    bool Mailed = false, WarReward? ClaimedHeroReward = null);
+
+public sealed record EpicCollectionState(JsonArray Parts, JsonArray Claimed);
+
+public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarContent content,
+    WarMissionService awards, HeroGrowthContent growth, HigherGrowthContent higher,
+    HeroClosureContent native, EquipmentContent equipment, SquadService squad, MailboxService mailbox)
+{
+    private const string State = "eqInfo";
+    private const string CollectionParts = "eqcpList";
+    private const string CollectionClaims = "eqcrList";
+    private const int CompleteId = 9999999;
+    private readonly IReadOnlyDictionary<int, EpicQuest> firstQuests = content.EpicQuests.Values
+        .GroupBy(quest => quest.Group).ToDictionary(group => group.Key, group => group.MinBy(quest => quest.Id)!);
+    private readonly IReadOnlyDictionary<int, IReadOnlyList<HeroOptionRule>> nativeEquipmentOptions =
+        equipment.Options.ToDictionary(group => group.Key, group => (IReadOnlyList<HeroOptionRule>)group.Value
+            .Select(option => new HeroOptionRule(option.Type, option.Minimum, option.Maximum, option.Weight)).ToArray());
+
+    public JsonObject Info(Account account)
+    {
+        var info = AccountProgressFragments.Read(account, State)?.AsObject()
+            ?? new JsonObject { ["isEnableEpicQuest"] = 1, ["eqList"] = new JsonArray() };
+        foreach (var row in info["eqList"]!.AsArray().OfType<JsonObject>())
+        {
+            if ((int?)row["isComplete"] == 1 || !content.EpicQuests.TryGetValue((int)row["eqi"]!, out var quest) ||
+                quest.Condition is not (29 or 30 or 47 or 219 or 220)) continue;
+            var hero = FindHero(account, quest.Value1);
+            if (hero is null || !higher.Heroes.TryGetValue(hero.CharacterId, out var form)) continue;
+            var snapshot = HeroGrowthService.Snapshot(hero);
+            var reached = quest.Condition switch
+            {
+                29 => form.Grade >= quest.Value2,
+                30 => (int?)snapshot["aLv"] >= quest.Value2,
+                47 => form.Tier >= quest.Value2,
+                219 => snapshot["skill"] is JsonArray { Count: > 6 } skills &&
+                    (int)skills[6]! % 100 >= quest.Value2,
+                220 => snapshot["equipments"] is JsonArray { Count: >= 4 } equipmentRows &&
+                    equipmentRows.Take(4).All(entry => (int?)entry?["id"] is { } id &&
+                        equipment.Equipment.TryGetValue(id, out var definition) && definition.Rank >= quest.Value2),
+                _ => false,
+            };
+            if (reached) Advance(row, quest, quest.Target);
+        }
+        return info;
+    }
+
+    public static EpicCollectionState Collection(Account account) =>
+        new(ReadList(account, CollectionParts), ReadList(account, CollectionClaims));
+
+    public JsonArray DeluxeClaims(Account account)
+    {
+        var claims = ReadList(account, "eqsrList");
+        var known = claims.OfType<JsonObject>().Select(row => (int?)row["eqgi"]).ToHashSet();
+        foreach (var row in Info(account)["eqList"]!.AsArray().OfType<JsonObject>())
+        {
+            var group = (int)row["eqgi"]!;
+            if (known.Add(group))
+                claims.Add(new JsonObject { ["eqgi"] = group, ["eqarl"] = new JsonArray() });
+        }
+        return claims;
+    }
+
+    private static JsonArray ReadList(Account account, string name) =>
+        AccountProgressFragments.Read(account, name)?.AsArray() ?? new JsonArray();
+
+    public Task<JsonObject?> ClaimCollectionAsync(AccountSession session, int collection, string? fingerprint,
+        Func<Account, int, EpicCollectionState, long, JsonObject> respond, CancellationToken cancellationToken) =>
+        ExecuteAsync(session, "collection", fingerprint, (account, now) =>
+        {
+            var state = Collection(account);
+            var reward = content.EpicCollectionRewards.GetValueOrDefault(collection);
+            if (reward is null || !content.EpicCollectionParts.Contains(collection) ||
+                state.Claimed.Any(id => (int?)id == collection) ||
+                !content.EpicCollectionParts[collection].All(part => state.Parts.OfType<JsonObject>().Any(row =>
+                    (int?)row["partsID"] == part.Id && (int?)row["qty"] >= part.RequiredQuantity)))
+                return null;
+
+            var mailReward = new MailReward(reward.Type, reward.Value, reward.Quantity);
+            if (!mailbox.SupportsShopReward(mailReward)) return null;
+            mailbox.QueueGift(account, now, mailReward);
+            state.Claimed.Add(collection);
+            AccountProgressFragments.Save(account, CollectionClaims, state.Claimed);
+            return respond(account, collection, state, now);
+        }, cancellationToken);
+
+    public Task<JsonObject?> StartAsync(AccountSession session, int group, string? fingerprint,
+        Func<Account, EpicQuestChange, long, JsonObject> respond, CancellationToken cancellationToken) =>
+        ExecuteAsync(session, "start", fingerprint, (account, now) =>
+        {
+            if (!content.EpicChapters.TryGetValue(group, out var chapter) ||
+                !firstQuests.TryGetValue(group, out var first)) return null;
+            var info = Info(account);
+            if (Active(info, group) is not null) return respond(account, new(new([], [])), now);
+            if (chapter.OpenType == 3 && !account.Characters.Any(hero =>
+                    higher.Heroes.TryGetValue(hero.CharacterId, out var form) &&
+                    form.Group == chapter.Requirement && form.Tier >= chapter.RequiredTier)) return null;
+            // Other entry types are tied to a paid entitlement or unlock flow
+            // whose mutation contract has yet to be established.
+            if (chapter.OpenType is not (1 or 3)) return null;
+            JsonObject? hero = null;
+            JsonArray? changedSquad = null;
+            if (chapter.StartHero != 0 && higher.Heroes.TryGetValue(chapter.StartHero, out var start) &&
+                FindHero(account, start.Group) is null)
+            {
+                if (!content.EpicHeroes.TryGetValue(chapter.StartHero, out var seed)) return null;
+                var beforeSquad = squad.Project(account, now);
+                var character = HeroGrowthService.Character(account.Id, seed);
+                account.Characters.Add(character);
+                hero = HeroGrowthService.Snapshot(character);
+                changedSquad = squad.Changes(account, now, beforeSquad);
+            }
+            info["eqList"]!.AsArray().Add(QuestState(group, first));
+            AccountProgressFragments.Save(account, State, info);
+            return respond(account, new(new([], []), hero, Squad: changedSquad), now);
+        }, cancellationToken);
+
+    internal bool RecordClear(Account account, int id, int type, int chapter, int count = 1) =>
+        RecordProgress(account, content, count, quest => quest.Condition switch
+        {
+            1 => quest.Value1 == type,
+            2 => quest.Value1 == type && quest.Value2 == chapter,
+            21 => quest.Value1 == id,
+            55 => type == 28 && chapter is >= 1 and <= 4,
+            56 => type == 28 && chapter is 5 or 6,
+            _ => false,
+        });
+
+    internal bool RecordEnergySpend(Account account, long amount) =>
+        RecordProgress(account, content, amount, quest => quest.Condition == 83);
+
+    internal static bool RecordDimensionRewards(Account account, WarContent content, int count) =>
+        RecordProgress(account, content, count, quest => quest.Condition == 165);
+
+    internal static bool RecordProgress(Account account, WarContent content, long amount, Func<EpicQuest, bool> matches)
+    {
+        if (amount <= 0 || AccountProgressFragments.Read(account, State) is not JsonObject info) return false;
+        var changed = false;
+        foreach (var row in info["eqList"]!.AsArray().OfType<JsonObject>())
+        {
+            if ((int?)row["isComplete"] == 1 || !content.EpicQuests.TryGetValue((int)row["eqi"]!, out var quest) ||
+                !matches(quest))
+                continue;
+            var current = long.Parse(row["eqv"]!.ToString(), CultureInfo.InvariantCulture);
+            Advance(row, quest, checked(current + amount));
+            changed = true;
+        }
+        if (changed) AccountProgressFragments.Save(account, State, info);
+        return changed;
+    }
+
+    public Task<JsonObject?> ClaimAsync(AccountSession session, int group, string? fingerprint,
+        Func<Account, EpicQuestChange, long, JsonObject> respond, CancellationToken cancellationToken) =>
+        ExecuteAsync(session, "claim", fingerprint, (account, now) =>
+        {
+            var info = Info(account);
+            var row = Active(info, group);
+            if ((int?)row?["isComplete"] != 1 || !content.EpicQuests.TryGetValue((int)row!["eqi"]!, out var quest))
+                return null;
+            var heroReward = quest.Rewards.FirstOrDefault(reward => reward.Type is >= 201 and <= 206);
+            var fixedRewards = quest.Rewards.Where(reward => reward.Type is < 201 or > 206).ToArray();
+            if (fixedRewards.Any(reward => reward.Type == 307
+                    ? reward.Quantity <= 0 || !mailbox.SupportsSelector(reward.Value)
+                    : !awards.CanResolve(reward))) return null;
+            var beforeSquad = heroReward is null ? null : squad.Project(account, now);
+            JsonObject? hero = null;
+            long? representative = null;
+            if (heroReward is not null)
+            {
+                var target = FindHero(account, heroReward.Value);
+                if (target is null || !ApplyHeroReward(account, target, heroReward, out hero, out representative))
+                    return null;
+            }
+            var selectedRewards = fixedRewards.SelectMany(awards.Resolve).ToArray();
+            var selectors = selectedRewards.Where(reward => reward.Type == 307).ToArray();
+            foreach (var reward in selectors)
+                for (var index = 0; index < reward.Quantity; index++)
+                    mailbox.QueueSelector(account, reward.Value, now);
+            var items = selectedRewards.Where(reward => reward.Type != 307)
+                .SelectMany(reward => awards.Grant(account, reward))
+                .DistinctBy(item => item.InstanceId).ToArray();
+            var next = content.EpicQuests.GetValueOrDefault(quest.Next);
+            WriteQuest(row, next);
+            AccountProgressFragments.Save(account, State, info);
+            return respond(account, new(new(selectedRewards, items), hero, representative,
+                beforeSquad is null ? null : squad.Changes(account, now, beforeSquad), Mailed: selectors.Length > 0,
+                ClaimedHeroReward: heroReward), now);
+        }, cancellationToken);
+
+    public Task<JsonObject?> ResearchAsync(AccountSession session, int group, IReadOnlyList<long> serials,
+        bool useCrystals, string? fingerprint, Func<Account, EpicQuestChange, long, JsonObject> respond,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync(session, "research", fingerprint, (account, now) =>
+        {
+            var info = Info(account);
+            var row = Active(info, group);
+            if (row is null || (int?)row["isComplete"] == 1 ||
+                !content.EpicQuests.TryGetValue((int)row["eqi"]!, out var quest) || quest.Condition != 54)
+                return null;
+            var research = content.EpicResearch[quest.Value1].SingleOrDefault();
+            if (research is null) return null;
+            var selected = new Dictionary<long, (AccountItem Item, long Amount)>();
+            long? crystalCost;
+            if (research.Kind == 1)
+            {
+                if (!useCrystals) return null;
+                var found = long.Parse(row["eqv2"]!.ToString(), CultureInfo.InvariantCulture);
+                crystalCost = SkipCost(research.Target - found, research.SecondSkipUnits, research.SecondSkipPrice);
+            }
+            else
+            {
+                crystalCost = ReserveMaterials(research.ItemType, research.Item, research.Quantity,
+                    research.SkipUnits, research.SkipPrice);
+                if (research.Target > 0)
+                    crystalCost += ReserveMaterials(research.SecondItemType, research.SecondItem, research.Target,
+                        research.SecondSkipUnits, research.SecondSkipPrice);
+            }
+            if (crystalCost is null || crystalCost > 0 &&
+                (!useCrystals || !CurrencyChanges.TrySpendCrystals(account, crystalCost.Value))) return null;
+            var used = selected.Values.Select(entry => InventoryChanges.Consume(account, entry.Item, entry.Amount)).ToArray();
+            Advance(row, quest, quest.Target);
+            AccountProgressFragments.Save(account, State, info);
+            return respond(account, new(new([], []), Used: used), now);
+
+            long? ReserveMaterials(int type, int itemId, int quantity, int skipUnits, int skipPrice)
+            {
+                long remaining = quantity;
+                foreach (var serial in serials.Distinct())
+                {
+                    if (remaining == 0) break;
+                    var item = account.Items.SingleOrDefault(item => item.InstanceId == serial &&
+                        item.ItemType == type && item.ItemId == itemId);
+                    if (item is null) continue;
+                    var reserved = selected.GetValueOrDefault(serial).Amount;
+                    var take = Math.Min(remaining, item.Quantity - reserved);
+                    if (take <= 0) continue;
+                    selected[serial] = (item, reserved + take);
+                    remaining -= take;
+                }
+                if (!useCrystals && remaining > 0) return null;
+                return SkipCost(remaining, skipUnits, skipPrice);
+            }
+        }, cancellationToken);
+
+    private static long? SkipCost(long missing, int units, int price) => missing <= 0 ? 0 :
+        units > 0 && price > 0 ? checked((missing + units - 1) / units * price) : null;
+
+    private bool ApplyHeroReward(Account account, AccountCharacter current, WarReward reward,
+        out JsonObject? hero, out long? representative)
+    {
+        hero = null;
+        representative = null;
+        if (!higher.Heroes.TryGetValue(current.CharacterId, out var form)) return false;
+        var value = HeroGrowthService.Snapshot(current);
+        var target = form;
+        switch (reward.Type)
+        {
+            case 201:
+                if (current.Level >= reward.Quantity) break;
+                if (reward.Quantity > 60)
+                {
+                    var from = (int?)value["pg"] ?? 0;
+                    var next = higher.Potentials.GetValueOrDefault($"{form.Group}:{from + 1}");
+                    if (next?.MaximumLevel != reward.Quantity) return false;
+                    value["pg"] = from + 1;
+                    value["rpup"] = 0;
+                }
+                value["lv"] = reward.Quantity;
+                value["mLv"] = Math.Max((int)value["mLv"]!, reward.Quantity);
+                value["exp"] = 0L;
+                break;
+            case 202:
+                if (form.Grade >= reward.Quantity) break;
+                target = higher.Heroes.Values.SingleOrDefault(x => x.Group == form.Group && x.Tier == form.Tier &&
+                    x.Uniform == form.Uniform && x.Grade == reward.Quantity && x.Visible);
+                if (target is null) return false;
+                break;
+            case 203:
+                value["aLv"] = Math.Max((int)value["aLv"]!, reward.Quantity);
+                break;
+            case 204:
+            case 206:
+                if (form.Tier >= reward.Quantity) break;
+                if (!higher.Heroes.TryGetValue(form.Next, out target) || target.Tier != reward.Quantity) return false;
+                break;
+            case 205:
+                if (!native.AwakeningPaths.TryGetValue(form.Id, out var awakening)) return false;
+                var skills = value["skill"]!.AsArray();
+                if (!skills.Any(skill => (int)skill! / 100 == awakening.Skill / 100))
+                    skills.Add(awakening.Skill / 100 * 100 + reward.Quantity);
+                break;
+        }
+        if (target != form)
+        {
+            value["id"] = target.Id;
+            value["grade"] = target.Grade;
+            if (value.ContainsKey("tier")) value["tier"] = target.Tier;
+            var skills = value["skill"]!.AsArray().Select(skill => (int)skill!).ToArray();
+            var remapped = skills.Select((skill, index) =>
+            {
+                if (index >= 6 || index >= target.Skills.Count || target.Skills[index] == 0)
+                    return (JsonNode?)JsonValue.Create(skill);
+                return JsonValue.Create(target.Skills[index] / 100 * 100 + skill % 100);
+            }).ToList();
+            for (var index = skills.Length; index < Math.Min(target.Skills.Count, 6); index++)
+                if (target.Skills[index] > 0) remapped.Add(JsonValue.Create(target.Skills[index]));
+            value["skill"] = new JsonArray(remapped.ToArray());
+        }
+        var replacement = HeroGrowthService.Character(account.Id, value);
+        if (replacement.Level > current.Level)
+        {
+            if (native.NativeAutomaticEquipment.ContainsKey((int)value["equipments"]![0]!["id"]!))
+                HeroExperience.UpgradeEquipment(replacement, native.NativeAutomaticEquipment, nativeEquipmentOptions);
+            else
+                HeroExperience.UpgradeEquipment(replacement, growth.AutomaticEquipment, growth.Options);
+        }
+        if (current.CharacterId == replacement.CharacterId)
+        {
+            current.Level = replacement.Level;
+            current.Experience = replacement.Experience;
+            current.DetailsJson = replacement.DetailsJson;
+        }
+        else
+        {
+            representative = HeroIdentityChanges.Replace(account, current, replacement);
+            HeroAgentGrowth.Add(account, growth,
+                growth.AgentGrowth[$"{target.Tier}:{target.Grade}"] - growth.AgentGrowth[$"{form.Tier}:{form.Grade}"]);
+        }
+        hero = HeroGrowthService.Snapshot(replacement);
+        return true;
+    }
+
+    private static AccountCharacter? FindHero(Account account, int group) =>
+        account.Characters.SingleOrDefault(hero => (int)JsonNode.Parse(hero.DetailsJson)!["gid"]! == group);
+
+    private static JsonObject? Active(JsonObject info, int group) =>
+        info["eqList"]!.AsArray().OfType<JsonObject>().SingleOrDefault(row => (int?)row["eqgi"] == group);
+
+    private static JsonObject QuestState(int group, EpicQuest quest)
+    {
+        var row = new JsonObject { ["eqgi"] = group };
+        WriteQuest(row, quest);
+        return row;
+    }
+
+    private static void WriteQuest(JsonObject row, EpicQuest? quest)
+    {
+        row["eqi"] = quest?.Id ?? CompleteId;
+        row["eqcv"] = quest?.Target ?? 0;
+        row["eqv"] = "0";
+        row["eqv2"] = "0";
+        row["isComplete"] = 0;
+    }
+
+    private static void Advance(JsonObject row, EpicQuest quest, long number)
+    {
+        row["eqv"] = Math.Min(number, quest.Target).ToString(CultureInfo.InvariantCulture);
+        row["isComplete"] = number >= quest.Target ? 1 : 0;
+    }
+
+    private Task<JsonObject?> ExecuteAsync(AccountSession session, string operation, string? fingerprint,
+        Func<Account, long, JsonObject?> run, CancellationToken cancellationToken) =>
+        accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
+        {
+            var key = fingerprint is null ? null : $"epic:{operation}:{fingerprint}";
+            if (key is not null && await receipts.FindAsync(key, token) is { } previous)
+                return JsonNode.Parse(previous.ValueJson)!.AsObject();
+            if (run(account, now) is not { } result) return null;
+            if (key is not null) receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = result.ToJsonString() });
+            return result;
+        }, cancellationToken);
+}

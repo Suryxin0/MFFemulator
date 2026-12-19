@@ -72,6 +72,12 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         Queue(account, mileageSource, now, int.MaxValue, reward);
     }
 
+    internal void QueueGift(Account account, long now, MailReward reward)
+    {
+        if (!SupportsShopReward(reward)) throw new InvalidDataException("Unsupported gift mail reward.");
+        Queue(account, 1, now, int.MaxValue, reward);
+    }
+
     internal bool SupportsSelector(int pool) =>
         SupportsItemSelector(pool) || craftingHeroes?.Supports(pool) == true;
 

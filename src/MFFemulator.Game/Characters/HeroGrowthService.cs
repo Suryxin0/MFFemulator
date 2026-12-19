@@ -185,7 +185,7 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         return value;
     }
 
-    private static AccountCharacter Character(long accountId, JsonObject value) => new()
+    internal static AccountCharacter Character(long accountId, JsonObject value) => new()
     {
         AccountId = accountId, CharacterId = (long)value["id"]!, Level = (int)value["lv"]!,
         Experience = (long)value["exp"]!, DetailsJson = Details(value)

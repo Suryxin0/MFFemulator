@@ -15,7 +15,8 @@ public sealed class AccountAdministration(
     IDbContextFactory<GameDbContext> contexts,
     AccountTemplate template,
     TimeProvider clock,
-    string backupDirectory) : IAccountAdministration, IGameAccountStore, IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IDisposable
+    string backupDirectory,
+    EpicQuestActivities? epicActivities = null) : IAccountAdministration, IGameAccountStore, IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IDisposable
 {
     // Known compatibility fields for partial pre-import saves. Adding another
     // fragment to the new-account template must not extend old-account defaults.
@@ -363,6 +364,7 @@ public sealed class AccountAdministration(
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
             var result = await operation(account, db, now, cancellationToken);
             if (result is null) return null;
+            epicActivities?.Apply(account);
             foreach (var (fragment, original) in defaults)
             {
                 // A read-only fallback is not worth writing just because an

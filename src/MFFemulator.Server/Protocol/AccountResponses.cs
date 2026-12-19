@@ -7,7 +7,8 @@ using MFFemulator.Game.Story;
 namespace MFFemulator.Server.Protocol;
 
 public sealed class AccountResponses(StartupResponses responses, ComicCardService? cards = null, SwordService? swords = null,
-    EmblemService? emblems = null, SquadService? squads = null, ShopResponses? shop = null)
+    EmblemService? emblems = null, SquadService? squads = null, ShopResponses? shop = null, WarMissionService? missions = null,
+    DynamicStoryService? dynamicStory = null, DispatchService? dispatch = null, EpicQuestService? epic = null)
 {
     public JsonObject Project(string operation, Account account, long now,
         IReadOnlyDictionary<string, string>? parameters = null)
@@ -47,6 +48,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
 
         if (operation == "GetAchievementList")
         {
+            if (epic is not null) desc["eqInfo"] = epic.Info(account);
             var profileState = JsonNode.Parse(progress["accountInfo"])!.AsObject();
             desc["energy"] = ugi["ge"]!.DeepClone();
             desc["maxEnergy"] = ugi["gmaxE"]!.DeepClone();
@@ -91,6 +93,25 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         {
             foreach (var field in new[] { "vip", "fInfo" })
                 if (progress.TryGetValue(field, out var saved)) desc[field] = JsonNode.Parse(saved);
+            if (missions is not null)
+            {
+                desc["fInfo"] = missions.DimensionInfo(account, now);
+                desc["farmingMaxClearDifficulty"] = missions.DimensionMaxClearDifficulty(account);
+            }
+            if (dynamicStory is not null) desc["dynamicStoryInfo"] = dynamicStory.Info(account);
+            if (epic is not null)
+            {
+                var collection = EpicQuestService.Collection(account);
+                desc["eqInfo"] = epic.Info(account);
+                desc["eqcpList"] = collection.Parts;
+                desc["eqcrList"] = collection.Claimed;
+                desc["eqsrList"] = epic.DeluxeClaims(account);
+            }
+            if (dispatch is not null)
+            {
+                desc["dispatchChapterList"] = dispatch.Assignments(account);
+                dispatch.WriteObjectives(account, desc["achievementList"]!.AsObject());
+            }
             swords?.ProjectDeckDefaults(profile);
             if (JarvisService.SavedState(account) is { } jarvis) desc[JarvisService.StateField] = jarvis;
             if (emblems is not null && EmblemService.HasSavedState(account))

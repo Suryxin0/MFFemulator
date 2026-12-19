@@ -29,19 +29,23 @@ public static class StoryClearProgress
         return projected;
     }
 
-    public static void RecordClear(Account account, JsonObject stageInfo, int stageId, int rank)
+    public static void RecordClear(Account account, JsonObject stageInfo, int stageId, int rank, int count = 1)
     {
         var clears = stageInfo["stageClearInfo"]!.AsArray();
         var clear = clears.SingleOrDefault(x => x!["id"]!.GetValue<int>() == stageId);
         if (clear is null)
-            clears.Add(new JsonObject { ["id"] = stageId, ["cc"] = 1, ["br"] = rank });
+            clears.Add(new JsonObject { ["id"] = stageId, ["cc"] = count, ["br"] = rank });
         else
         {
-            clear["cc"] = clear["cc"]!.GetValue<int>() + 1;
+            clear["cc"] = checked(clear["cc"]!.GetValue<int>() + count);
             clear["br"] = Math.Max(clear["br"]!.GetValue<int>(), rank);
         }
         Save(account, stageInfo);
     }
+
+    internal static bool HasCleared(JsonObject stageInfo, int stageId) =>
+        stageInfo["stageClearInfo"]!.AsArray().OfType<JsonObject>()
+            .Any(row => (int?)row["id"] == stageId && (int?)row["cc"] > 0);
 
     public static void Save(Account account, JsonObject stageInfo) =>
         account.Progress.Single(x => x.Name == "stagePlayInfo").ValueJson = stageInfo.ToJsonString();

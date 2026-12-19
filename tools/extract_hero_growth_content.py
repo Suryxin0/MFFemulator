@@ -12,6 +12,30 @@ TABLES = {"HERO_LIST", "HERO_EQUIPMENT", "HERO_AWAKENING", "ITEM", "AGENT_LV_GRO
           "AGENT_LV_GROW_EXP", "HERO_STATUS", "RANDOM_OPTION"}
 
 
+def initial_hero(row, equipment):
+    group = row["groupId"]
+    seed = []
+    for slot in range(1, 5):
+        matches = [e for e in equipment if e["heroGroupId"] == group
+                   and e["equipType"] == slot and e["equipRank"] == 0]
+        if len(matches) != 1:
+            raise ValueError(f"Initial equipment is not unique: {group}:{slot}")
+        seed.append({"opt": "", "gid": group, "uru": [{"amp": False, "id": 0} for _ in range(5)],
+                     "id": matches[0]["id"], "ep": 0, "type": slot, "enLv": 0})
+    skills = []
+    for skill in row["skillIds"]:
+        if skill == 0:
+            break
+        skills.append(skill)
+    # Same seed as openmff additional_hero_transaction.build_initial_additional_hero.
+    return {"gid": group, "attrLv": 0, "strikerSlot": 0, "cosID": 0, "lv": 1, "aLv": 0,
+            "specialEquipContentInfo": [], "psp": 0, "rpup": 0, "bcts": 2147483647,
+            "equipments": seed, "mLv": row["limitLV"], "grade": row["grade"], "skill": skills,
+            "pg": 0, "isoDeckList": [{"no": 1, "slots": "0,0,0,0,0,0,0,0",
+                                    "setID": ISO_SET_BY_STATUS[row["statusId"]]}],
+            "id": row["heroId"], "bccnt": 0, "addIsoDeckCount": 0, "exp": 0, "curIsoDeckNo": 1}
+
+
 def build(tables: dict, source_hash: str) -> dict:
     items = {r["itemID"]: r for r in tables["ITEM"]["values"]}
     equipment = tables["HERO_EQUIPMENT"]["values"]
@@ -24,26 +48,7 @@ def build(tables: dict, source_hash: str) -> dict:
         if row["isVisible"] != 1 or row["uniformGroupId"] != 0 or row["grade"] != 1 or row["tier"] != 1:
             continue
         group = row["groupId"]
-        seed_equipment = []
-        for slot in range(1, 5):
-            matches = [e for e in equipment if e["heroGroupId"] == group
-                       and e["equipType"] == slot and e["equipRank"] == 0]
-            if len(matches) != 1:
-                raise ValueError(f"Initial equipment is not unique: {group}:{slot}")
-            seed_equipment.append({"opt": "", "gid": group, "uru": [{"amp": False, "id": 0} for _ in range(5)],
-                                   "id": matches[0]["id"], "ep": 0, "type": slot, "enLv": 0})
-        skills = []
-        for skill in row["skillIds"]:
-            if skill == 0:
-                break
-            skills.append(skill)
-        # Same seed as additional_hero_transaction.build_initial_additional_hero.
-        hero = {"gid": group, "attrLv": 0, "strikerSlot": 0, "cosID": 0, "lv": 1, "aLv": 0,
-                "specialEquipContentInfo": [], "psp": 0, "rpup": 0, "bcts": 2147483647,
-                "equipments": seed_equipment, "mLv": row["limitLV"], "grade": row["grade"], "skill": skills,
-                "pg": 0, "isoDeckList": [{"no": 1, "slots": "0,0,0,0,0,0,0,0",
-                                        "setID": ISO_SET_BY_STATUS[row["statusId"]]}],
-                "id": row["heroId"], "bccnt": 0, "addIsoDeckCount": 0, "exp": 0, "curIsoDeckNo": 1}
+        hero = initial_hero(row, equipment)
         material = items[row["heroMapId"]]
         if material["itemType"] != 100 or row["heroMapCount"] <= 0:
             raise ValueError(f"Unsupported summon material for group {group}")

@@ -1,4 +1,4 @@
-"""Extract selected normal Story stages from current tables and legacy wire shapes."""
+"""Extract Story campaign stages from current tables and legacy wire shapes."""
 
 import argparse
 import copy
@@ -8,8 +8,11 @@ from pathlib import Path
 
 
 def extract(bundle: Path, capture: Path, output: Path, tables_dir: Path | None = None,
-            finish_capture: Path | None = None, stage_ids: tuple[int, ...] = (490101,)) -> None:
+            finish_capture: Path | None = None, stage_ids: tuple[int, ...] = (490101,),
+            all_campaign: bool = False) -> None:
     wanted = {"STAGE", "STORY_FIRST_CLEAR_REWARD", "STORY_CLEAR_REWARD", "STORY_EXP", "ITEM"}
+    if all_campaign:
+        wanted.add("STORY_THEME")
     tables = {}
     if tables_dir is not None:
         for name in sorted(wanted):
@@ -25,9 +28,13 @@ def extract(bundle: Path, capture: Path, output: Path, tables_dir: Path | None =
             tree = obj.read_typetree()
             if tree.get("m_Name") in wanted:
                 tables[tree["m_Name"]] = tree["values"]
-    selected = [next(x for x in tables["STAGE"] if x["stageId"] == stage_id) for stage_id in stage_ids]
-    if any(row["stageType"] != 49 or row["chapter"] not in (1, 2) for row in selected):
-        raise ValueError("This extractor models ordinary first- and second-chapter stages only")
+    campaign_types = (49, 50)
+    stage_table = {row["stageId"]: row for row in tables["STAGE"] if row["stageType"] in campaign_types}
+    selected = sorted(stage_table.values(), key=lambda row: row["stageId"]) if all_campaign else [
+        stage_table[stage_id] for stage_id in stage_ids]
+    experience = {row["stageId"]: row for row in tables["STORY_EXP"]}
+    if any(row["stageType"] == 49 and row["stageId"] not in experience for row in selected):
+        raise ValueError("Missing ordinary Story experience row")
     stage = selected[0]
     items = {x["itemID"]: x for x in tables["ITEM"]}
     def reward(row, first_clear):
@@ -54,18 +61,27 @@ def extract(bundle: Path, capture: Path, output: Path, tables_dir: Path | None =
     stages = []
     for current in selected:
         stage_id = current["stageId"]
-        following = sorted(x["stageId"] for x in tables["STAGE"]
-                           if x["stageType"] == current["stageType"] and x["stageId"] > stage_id)
-        exp = next(x for x in tables["STORY_EXP"] if x["stageId"] == stage_id)
+        theme = current["stageAct"] if all_campaign else current.get("stageAct", 1)
+        following = sorted(x["stageId"] for x in stage_table.values()
+                           if x["stageType"] == current["stageType"] and x.get("stageAct", 1) == theme
+                           and x["stageId"] > stage_id)
+        exp = experience.get(stage_id, {})
         stages.append({"stageId": stage_id, "nextStageId": following[0] if following else stage_id,
-                       "themeId": 1, "energyCost": current["requireTicketCount_"],
-                       "heroExp": exp["heroExp"], "heroExpFirst": exp["heroExpFirst"],
+                       "themeId": theme, "energyCost": current["requireTicketCount_"],
+                       "heroExp": exp.get("heroExp", 0), "heroExpFirst": exp.get("heroExpFirst", 0),
                        "firstRewards": [reward(x, True) for x in tables["STORY_FIRST_CLEAR_REWARD"] if x["stageId"] == stage_id],
                        "clearRewards": [reward(x, False) for x in tables["STORY_CLEAR_REWARD"] if x["stageId"] == stage_id]})
+        if all_campaign:
+            stages[-1]["isUltimate"] = current["stageType"] == 50
+            stages[-1]["chapter"] = current["chapter"]
+            stages[-1]["requiredClearStages"] = [x for x in (
+                current["requireClearStageId"], current["requireClearStageId2"]) if x]
     result = {"sourceVersion": "12.4.1", "wireShapeVersion": "12.2.0",
               "bundleSha256": hashlib.sha256(bundle.read_bytes()).hexdigest(),
               "wireShapeSha256": hashlib.sha256(capture.read_bytes()).hexdigest(),
               "info": info, "stages": stages}
+    if all_campaign:
+        result["themeUnlockStages"] = {row["themeId"]: row["openFreemode"] for row in tables["STORY_THEME"]}
     if finish_capture is not None:
         finish = json.loads(finish_capture.read_bytes())
         if finish["request"]["plaintext"].split("?", 1)[0] != "FinishStory":
@@ -87,6 +103,7 @@ if __name__ == "__main__":
     parser.add_argument("--tables-dir", type=Path, help="Use previously exported Unity table trees")
     parser.add_argument("--finish-capture", type=Path)
     parser.add_argument("--stages", default="490101", help="Comma-separated supported stage IDs")
+    parser.add_argument("--all-campaign", action="store_true", help="Export all normal and ultimate campaign stages")
     args = parser.parse_args()
     extract(args.bundle, args.shape, args.output, args.tables_dir, args.finish_capture,
-            tuple(int(x) for x in args.stages.split(",")))
+            tuple(int(x) for x in args.stages.split(",")), args.all_campaign)

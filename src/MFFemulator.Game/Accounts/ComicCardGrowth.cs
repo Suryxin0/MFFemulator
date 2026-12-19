@@ -39,6 +39,7 @@ public sealed partial class ComicCardService
         var result = UpgradeCard(target);
         result["lockYN"] = (int?)Fields(target)["lockYN"] ?? 0;
         AddUpgradeReply(account, result, ConsumeRows(account, inputs), price.Upgrade);
+        Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.CardUpgraded, 1);
         return result;
     }
 
@@ -78,6 +79,7 @@ public sealed partial class ComicCardService
         }
         var result = new JsonObject { ["upCard"] = results };
         AddUpgradeReply(account, result, ConsumeRows(account, used), checked(price.Upgrade * results.Count));
+        Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.CardUpgraded, results.Count);
         return result;
     }
 

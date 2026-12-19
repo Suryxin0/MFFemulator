@@ -51,6 +51,7 @@ public static class GameEndpoints
         ComicCardService cards, SwordService swords, JarvisService jarvis, EmblemService emblems,
         SharedInventoryDispatcher sharedInventory, MailboxService mailbox, MailboxResponses mailResponses, AgentService agent,
         SquadService squads, CraftingService crafting, CraftingRequests craftingRequests, AccountGuideService guides, ShopResponses shop,
+        WarResponses war, TeamRosterService roster,
         CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
@@ -151,8 +152,12 @@ public static class GameEndpoints
                         return Results.Bytes(codec.WriteResponse(TutorialRequests.Project(currentTutorials).ToJsonString(),
                             session.PacketKey, false), "application/octet-stream");
                     }
-                    if (!TutorialRequests.CanComplete(tutorial)) break;
                     knownHandler = true;
+                    if (!guides.CanComplete(tutorial))
+                    {
+                        logger.LogWarning("Tutorial {TutorialId} is absent from the active tutorial catalog", tutorial);
+                        break;
+                    }
                     if (await guides.FinishAsync(session.Binding, tutorial, cancellationToken) is { } tutorialResult)
                         return Results.Bytes(codec.WriteResponse(TutorialRequests.Project(tutorialResult).ToJsonString(),
                             session.PacketKey, false), "application/octet-stream");
@@ -220,8 +225,31 @@ public static class GameEndpoints
                 case "GetFarmingInfo" when session is not null:
                     var supportAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (supportAccount is null) return Results.StatusCode(401);
-                    return Results.Bytes(codec.WriteResponse(shop.FarmingInfo(supportAccount, now).ToJsonString(),
+                    return Results.Bytes(codec.WriteResponse(war.FarmingInfo(supportAccount, now).ToJsonString(),
                         session.PacketKey, false), "application/octet-stream");
+                case "GetDynamicStoryInfo" when session is not null:
+                    var dynamicAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (dynamicAccount is null) return Results.StatusCode(401);
+                    return Results.Bytes(codec.WriteResponse(war.DynamicInfo(dynamicAccount, now).ToJsonString(),
+                        session.PacketKey, false), "application/octet-stream");
+                case "EnhancedHeroScoreList" when session is not null:
+                    // The dispatch lobby enters after this success callback.
+                    // The actual enhanced score calculation requires its own evidence.
+                    var scoreList = new JsonObject { ["err"] = 0, ["now"] = now, ["desc"] = new JsonObject
+                        { ["scoreList"] = new JsonArray() } };
+                    return Results.Bytes(codec.WriteResponse(scoreList.ToJsonString(), session.PacketKey, false),
+                        "application/octet-stream");
+                case "StartStages" or "FinishStages" or "GetFarmingMissionReward" or "ChangeFarmingRewardHero" or
+                    "StartDynamicStoryEpisode" or "FinishDynamicStoryEpisode" or "DispatchHeroes" or
+                    "StartEpicQuest" or "ResearchEpicQuest" or "ClaimEpicQuestRewards" or
+                    "GetEpicQuestCollectionReward" when session is not null:
+                    knownHandler = true;
+                    var warReply = await war.HandleAsync(session.Binding, decoded.Operation,
+                        decoded.GetParameters(), cancellationToken);
+                    if (warReply is not null)
+                        return Results.Bytes(codec.WriteResponse(warReply.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "GetWarZoneGoodsList" when session is not null:
                     var warzoneAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (warzoneAccount is null) return Results.StatusCode(401);
@@ -308,7 +336,16 @@ public static class GameEndpoints
                             "application/octet-stream");
                     break;
                 case "UseItem" when session is not null:
-                    var use = await itemUse.DispatchAsync(session.Binding, decoded.GetParameters(), cancellationToken);
+                    var useFields = decoded.GetParameters();
+                    if (war.IsSweep(useFields))
+                    {
+                        knownHandler = true;
+                        var sweep = await war.HandleAsync(session.Binding, decoded.Operation, useFields, cancellationToken);
+                        if (sweep is not null)
+                            return Results.Bytes(codec.WriteResponse(sweep.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                        break;
+                    }
+                    var use = await itemUse.DispatchAsync(session.Binding, useFields, cancellationToken);
                     knownHandler = use.Handled;
                     if (use.Response is not null)
                         return Results.Bytes(codec.WriteResponse(use.Response.ToJsonString(), session.PacketKey, false), "application/octet-stream");
@@ -337,6 +374,19 @@ public static class GameEndpoints
                     if (deck is not null)
                         return Results.Bytes(codec.WriteResponse(deck.ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
+                    break;
+                case "UnlockDeck" or "EquipStrikerSlot" or "SetRepHero" when session is not null:
+                    knownHandler = true;
+                    var rosterFields = decoded.GetParameters();
+                    if (TeamRosterRequests.Parse(decoded.Operation, rosterFields) is { } rosterAction)
+                    {
+                        var rosterKey = rosterFields.ContainsKey("cKey") ? MutationFingerprint.For(rosterFields) : null;
+                        var rosterReply = await roster.ExecuteAsync(session.Binding, rosterAction, rosterKey,
+                            TeamRosterRequests.Project, cancellationToken);
+                        if (rosterReply is not null)
+                            return Results.Bytes(codec.WriteResponse(rosterReply.ToJsonString(), session.PacketKey, false),
+                                "application/octet-stream");
+                    }
                     break;
                 case "GetStoryInfo" or "StartStory" or "FinishStory" when session is not null:
                     knownHandler = true;

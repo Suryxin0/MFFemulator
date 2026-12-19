@@ -284,6 +284,7 @@ public sealed class UruService(IHeroGrowthAccountStore accounts, UruContent cont
             foreach (var row in InventoryChanges.Add(account, id, item.Type, item.Stack, quantity))
                 updates[row.InstanceId] = Project(row);
         }
+        Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.UruCombined, count);
         return new JsonObject
         {
             ["materialItemList"] = inputs, ["attachList"] = attaches, ["updateItemList"] = ToArray(updates.Values),
@@ -332,6 +333,7 @@ public sealed class UruService(IHeroGrowthAccountStore accounts, UruContent cont
             if (accepted || attempts == count || used == 0) break;
         }
         if (attempts == 0) return null;
+        Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.UruCombined, attempts);
         gear.Save();
         var response = GearReply(gear);
         response["slotNo"] = position; response["success"] = accepted;

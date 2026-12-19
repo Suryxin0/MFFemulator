@@ -41,6 +41,7 @@ public sealed partial class Iso8Service
         state["enLv"] = level;
         state["enPt"] = points;
         source.DetailsJson = state.ToJsonString();
+        Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.Iso8Enhanced, 1);
         return new JsonObject { ["isn"] = serial, ["enPt"] = points, ["enLv"] = level,
             ["opt"] = state["opt"]?.DeepClone(), ["mISNq"] = MaterialString(materials),
             ["cri"] = critical, ["stats"] = AddStat(account, 9, 1), ["coin"] = coin };
@@ -113,6 +114,7 @@ public sealed partial class Iso8Service
             .SelectMany(x => new[] { x.Source.InstanceId, x.Material.InstanceId }).Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
         desc["stats"] = AddStat(account, 10, choices.Count);
         desc["coin"] = coin;
+        Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.Iso8Combined, choices.Count);
         return desc;
     }
 

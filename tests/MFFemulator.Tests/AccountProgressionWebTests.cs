@@ -178,7 +178,7 @@ public sealed partial class AccountProgressionWebTests
     }
 
     [Fact]
-    public async Task JarvisTutorialCompletionPreservesExistingProgressAndSurvivesRelogin()
+    public async Task CatalogTutorialCompletionPreservesExistingProgressAndSurvivesRelogin()
     {
         using var fixture = await Fixture.Create();
         await using var server = fixture.Start();
@@ -188,17 +188,25 @@ public sealed partial class AccountProgressionWebTests
         var login = await Send(http, session, "Login");
         var original = login["desc"]!["tutorials"]!.AsArray().Select(x => (int)x!).ToArray();
         var jarvis = login["desc"]![JarvisService.StateField];
-        Assert.DoesNotContain(187, original);
-        foreach (var tutorial in new[] { 187, 188, 189 })
+        var visited = new[] { 141, 121, 126, 157, 153, 187, 188, 189 };
+        Assert.All(visited, id => Assert.DoesNotContain(id, original));
+        var expected = original.ToList();
+        foreach (var tutorial in visited)
         {
             var command = $"FinishTutorial?tutoID={tutorial}&cKey=guide-{tutorial}";
             var response = await Send(http, session, command);
+            Assert.Equal(0, (int)response["err"]!);
             var completed = response["desc"]!["tutorials"]!.AsArray().Select(x => (int)x!);
-            Assert.Equal(original.Concat(Enumerable.Range(187, tutorial - 186)), completed);
+            expected.Add(tutorial);
+            Assert.Equal(expected, completed);
             Assert.True(JsonNode.DeepEquals(response["desc"], (await Send(http, session, command))["desc"]));
         }
+        var close = await Send(http, session, "FinishTutorial?tutoID=0");
+        Assert.Equal(expected, close["desc"]!["tutorials"]!.AsArray().Select(x => (int)x!));
+        var unknown = await Send(http, session, "FinishTutorial?tutoID=2147483647", error: 1);
+        Assert.Equal(1, (int)unknown["err"]!);
         var relogin = await Send(http, await accounts.OpenSelectedGameSessionAsync(), "Login");
-        Assert.Equal(original.Concat(new[] { 187, 188, 189 }),
+        Assert.Equal(expected,
             relogin["desc"]!["tutorials"]!.AsArray().Select(x => (int)x!));
         Assert.True(JsonNode.DeepEquals(jarvis, relogin["desc"]![JarvisService.StateField]));
     }

@@ -178,7 +178,10 @@
           "itemType": 102,
           "maxStack": 999
         }
-      ]
+      ],
+      "isUltimate": false,
+      "chapter": 1,
+      "requiredClearStages": []
     },
     {
       "stageId": 490102,
@@ -253,6 +256,11 @@
           "itemType": 102,
           "maxStack": 999
         }
+      ],
+      "isUltimate": false,
+      "chapter": 1,
+      "requiredClearStages": [
+        490101
       ]
     },
     {
@@ -319,6 +327,11 @@
           "itemType": 102,
           "maxStack": 999
         }
+      ],
+      "isUltimate": false,
+      "chapter": 1,
+      "requiredClearStages": [
+        490102
       ]
     },
     {
@@ -394,6 +407,11 @@
           "itemType": 102,
           "maxStack": 999
         }
+      ],
+      "isUltimate": false,
+      "chapter": 2,
+      "requiredClearStages": [
+        490103
       ]
     },
     {
@@ -460,6 +478,11 @@
           "itemType": 102,
           "maxStack": 999
         }
+      ],
+      "isUltimate": false,
+      "chapter": 2,
+      "requiredClearStages": [
+        490201
       ]
     },
     {
@@ -535,9 +558,4131 @@
           "itemType": 102,
           "maxStack": 999
         }
+      ],
+      "isUltimate": false,
+      "chapter": 2,
+      "requiredClearStages": [
+        490202
+      ]
+    },
+    {
+      "stageId": 490301,
+      "nextStageId": 490302,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 3396,
+      "heroExpFirst": 198321,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 10199001,
+          "minQuantity": 600,
+          "maxQuantity": 600,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 10199002,
+          "minQuantity": 600,
+          "maxQuantity": 600,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 250000,
+          "maxQuantity": 250000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000019,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 3,
+      "requiredClearStages": [
+        490203
+      ]
+    },
+    {
+      "stageId": 490302,
+      "nextStageId": 490303,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 4791,
+      "heroExpFirst": 343025,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 250000,
+          "maxQuantity": 250000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000034,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 3,
+      "requiredClearStages": [
+        490301
+      ]
+    },
+    {
+      "stageId": 490303,
+      "nextStageId": 490401,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 6710,
+      "heroExpFirst": 607378,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 10199001,
+          "minQuantity": 800,
+          "maxQuantity": 800,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 10199002,
+          "minQuantity": 800,
+          "maxQuantity": 800,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 250000,
+          "maxQuantity": 250000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000042,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 3,
+      "requiredClearStages": [
+        490302
+      ]
+    },
+    {
+      "stageId": 490401,
+      "nextStageId": 490402,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 10486,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 200,
+          "maxQuantity": 200,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 200,
+          "maxQuantity": 200,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 200,
+          "maxQuantity": 200,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 250000,
+          "maxQuantity": 250000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000010,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 4,
+      "requiredClearStages": [
+        490303
+      ]
+    },
+    {
+      "stageId": 490402,
+      "nextStageId": 490501,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 16396,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 10199001,
+          "minQuantity": 1000,
+          "maxQuantity": 1000,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 10199002,
+          "minQuantity": 1000,
+          "maxQuantity": 1000,
+          "probability": 1000000,
+          "itemType": 101,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 250000,
+          "maxQuantity": 250000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000006,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 4,
+      "requiredClearStages": [
+        490401
+      ]
+    },
+    {
+      "stageId": 490501,
+      "nextStageId": 490601,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 22868,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1070001,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 107,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020005,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 275000,
+          "maxQuantity": 275000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000017,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 5,
+      "requiredClearStages": [
+        490402
+      ]
+    },
+    {
+      "stageId": 490601,
+      "nextStageId": 490602,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 31913,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1070001,
+          "minQuantity": 200,
+          "maxQuantity": 200,
+          "probability": 1000000,
+          "itemType": 107,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020005,
+          "minQuantity": 200,
+          "maxQuantity": 200,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 275000,
+          "maxQuantity": 275000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000033,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 6,
+      "requiredClearStages": [
+        490501
+      ]
+    },
+    {
+      "stageId": 490602,
+      "nextStageId": 490701,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 39788,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1070001,
+          "minQuantity": 300,
+          "maxQuantity": 300,
+          "probability": 1000000,
+          "itemType": 107,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020005,
+          "minQuantity": 300,
+          "maxQuantity": 300,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 275000,
+          "maxQuantity": 275000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000018,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 6,
+      "requiredClearStages": [
+        490601
+      ]
+    },
+    {
+      "stageId": 490701,
+      "nextStageId": 490702,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 49561,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1070001,
+          "minQuantity": 400,
+          "maxQuantity": 400,
+          "probability": 1000000,
+          "itemType": 107,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020005,
+          "minQuantity": 400,
+          "maxQuantity": 400,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 275000,
+          "maxQuantity": 275000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000044,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 7,
+      "requiredClearStages": [
+        490602
+      ]
+    },
+    {
+      "stageId": 490702,
+      "nextStageId": 490703,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 55310,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1070001,
+          "minQuantity": 500,
+          "maxQuantity": 500,
+          "probability": 1000000,
+          "itemType": 107,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020005,
+          "minQuantity": 500,
+          "maxQuantity": 500,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 275000,
+          "maxQuantity": 275000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000023,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 7,
+      "requiredClearStages": [
+        490701
+      ]
+    },
+    {
+      "stageId": 490703,
+      "nextStageId": 490801,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 74588,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140002,
+          "minQuantity": 50,
+          "maxQuantity": 50,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1140003,
+          "minQuantity": 50,
+          "maxQuantity": 50,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1140001,
+          "minQuantity": 50,
+          "maxQuantity": 50,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 300000,
+          "maxQuantity": 300000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000043,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 7,
+      "requiredClearStages": [
+        490702
+      ]
+    },
+    {
+      "stageId": 490801,
+      "nextStageId": 490802,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140002,
+          "minQuantity": 70,
+          "maxQuantity": 70,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1140003,
+          "minQuantity": 70,
+          "maxQuantity": 70,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1140001,
+          "minQuantity": 70,
+          "maxQuantity": 70,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 300000,
+          "maxQuantity": 300000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000040,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 8,
+      "requiredClearStages": [
+        490703
+      ]
+    },
+    {
+      "stageId": 490802,
+      "nextStageId": 490803,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140002,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1140003,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1140001,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 300000,
+          "maxQuantity": 300000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000015,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 8,
+      "requiredClearStages": [
+        490801
+      ]
+    },
+    {
+      "stageId": 490803,
+      "nextStageId": 490803,
+      "themeId": 1,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 700,
+          "value": 10900001,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 700,
+          "maxStack": 1
+        },
+        {
+          "type": 700,
+          "value": 10700003,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 700,
+          "maxStack": 1
+        },
+        {
+          "type": 700,
+          "value": 10700007,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 700,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000008,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 8,
+      "requiredClearStages": [
+        490802
+      ]
+    },
+    {
+      "stageId": 490901,
+      "nextStageId": 490902,
+      "themeId": 2,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140002,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000026,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 9,
+      "requiredClearStages": [
+        491202
+      ]
+    },
+    {
+      "stageId": 490902,
+      "nextStageId": 491001,
+      "themeId": 2,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140003,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000057,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 9,
+      "requiredClearStages": [
+        490901
+      ]
+    },
+    {
+      "stageId": 491001,
+      "nextStageId": 491002,
+      "themeId": 2,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 300000,
+          "maxQuantity": 300000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000098,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 10,
+      "requiredClearStages": [
+        490902
+      ]
+    },
+    {
+      "stageId": 491002,
+      "nextStageId": 491002,
+      "themeId": 2,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 307,
+          "value": 2153,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 307,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 3705,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 321,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000106,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 10,
+      "requiredClearStages": [
+        491001
+      ]
+    },
+    {
+      "stageId": 491101,
+      "nextStageId": 491102,
+      "themeId": 3,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140002,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000110,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 11,
+      "requiredClearStages": [
+        490803
+      ]
+    },
+    {
+      "stageId": 491102,
+      "nextStageId": 491201,
+      "themeId": 3,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140003,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000070,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 11,
+      "requiredClearStages": [
+        491101
+      ]
+    },
+    {
+      "stageId": 491201,
+      "nextStageId": 491202,
+      "themeId": 3,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 300000,
+          "maxQuantity": 300000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000109,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 12,
+      "requiredClearStages": [
+        491102
+      ]
+    },
+    {
+      "stageId": 491202,
+      "nextStageId": 491202,
+      "themeId": 3,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 307,
+          "value": 2153,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 307,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000115,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 12,
+      "requiredClearStages": [
+        491201
+      ]
+    },
+    {
+      "stageId": 491301,
+      "nextStageId": 491302,
+      "themeId": 4,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140002,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000037,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 13,
+      "requiredClearStages": [
+        491002
+      ]
+    },
+    {
+      "stageId": 491302,
+      "nextStageId": 491303,
+      "themeId": 4,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140003,
+          "minQuantity": 150,
+          "maxQuantity": 150,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000147,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 13,
+      "requiredClearStages": [
+        491301
+      ]
+    },
+    {
+      "stageId": 491303,
+      "nextStageId": 491303,
+      "themeId": 4,
+      "energyCost": 4,
+      "heroExp": 90230,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 307,
+          "value": 2153,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 307,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13100,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000026,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 6,
+          "maxQuantity": 9,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": false,
+      "chapter": 13,
+      "requiredClearStages": [
+        491302
+      ]
+    },
+    {
+      "stageId": 500101,
+      "nextStageId": 500102,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1070001,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 107,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000001,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 116,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 1,
+      "requiredClearStages": [
+        490803
+      ]
+    },
+    {
+      "stageId": 500102,
+      "nextStageId": 500103,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 1000000,
+          "maxQuantity": 1000000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000007,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 117,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 1,
+      "requiredClearStages": [
+        500101
+      ]
+    },
+    {
+      "stageId": 500103,
+      "nextStageId": 500201,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140002,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000003,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 118,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 1,
+      "requiredClearStages": [
+        500102
+      ]
+    },
+    {
+      "stageId": 500201,
+      "nextStageId": 500202,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140003,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000013,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 119,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 2,
+      "requiredClearStages": [
+        500103
+      ]
+    },
+    {
+      "stageId": 500202,
+      "nextStageId": 500203,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140001,
+          "minQuantity": 80,
+          "maxQuantity": 80,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000029,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 116,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 2,
+      "requiredClearStages": [
+        500201
+      ]
+    },
+    {
+      "stageId": 500203,
+      "nextStageId": 500301,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 300,
+          "value": 1069,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 300,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000027,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 117,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 2,
+      "requiredClearStages": [
+        500202
+      ]
+    },
+    {
+      "stageId": 500301,
+      "nextStageId": 500302,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 307,
+          "value": 2160,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 307,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000019,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 118,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 3,
+      "requiredClearStages": [
+        500203
+      ]
+    },
+    {
+      "stageId": 500302,
+      "nextStageId": 500303,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1070001,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 107,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000034,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 119,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 3,
+      "requiredClearStages": [
+        500301
+      ]
+    },
+    {
+      "stageId": 500303,
+      "nextStageId": 500401,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 1000000,
+          "maxQuantity": 1000000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000042,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 116,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 3,
+      "requiredClearStages": [
+        500302
+      ]
+    },
+    {
+      "stageId": 500401,
+      "nextStageId": 500402,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140002,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000010,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 117,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 4,
+      "requiredClearStages": [
+        500303
+      ]
+    },
+    {
+      "stageId": 500402,
+      "nextStageId": 500501,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140003,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000006,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 118,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 4,
+      "requiredClearStages": [
+        500401
+      ]
+    },
+    {
+      "stageId": 500501,
+      "nextStageId": 500601,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140001,
+          "minQuantity": 80,
+          "maxQuantity": 80,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000017,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 119,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 5,
+      "requiredClearStages": [
+        500402
+      ]
+    },
+    {
+      "stageId": 500601,
+      "nextStageId": 500602,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 300,
+          "value": 1069,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 300,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000033,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 116,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 6,
+      "requiredClearStages": [
+        500501
+      ]
+    },
+    {
+      "stageId": 500602,
+      "nextStageId": 500701,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 307,
+          "value": 2160,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 307,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000018,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 117,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 6,
+      "requiredClearStages": [
+        500601
+      ]
+    },
+    {
+      "stageId": 500701,
+      "nextStageId": 500702,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "minQuantity": 1000000,
+          "maxQuantity": 1000000,
+          "probability": 1000000,
+          "itemType": 0,
+          "maxStack": 0
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000044,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 118,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 7,
+      "requiredClearStages": [
+        500602
+      ]
+    },
+    {
+      "stageId": 500702,
+      "nextStageId": 500703,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140002,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000023,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 119,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 7,
+      "requiredClearStages": [
+        500701
+      ]
+    },
+    {
+      "stageId": 500703,
+      "nextStageId": 500801,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140003,
+          "minQuantity": 100,
+          "maxQuantity": 100,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000043,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 116,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 7,
+      "requiredClearStages": [
+        500702
+      ]
+    },
+    {
+      "stageId": 500801,
+      "nextStageId": 500802,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1140001,
+          "minQuantity": 80,
+          "maxQuantity": 80,
+          "probability": 1000000,
+          "itemType": 114,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000040,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 117,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 8,
+      "requiredClearStages": [
+        500703
+      ]
+    },
+    {
+      "stageId": 500802,
+      "nextStageId": 500803,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 300,
+          "value": 1069,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 300,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000015,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 118,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 8,
+      "requiredClearStages": [
+        500801
+      ]
+    },
+    {
+      "stageId": 500803,
+      "nextStageId": 500803,
+      "themeId": 1,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 300,
+          "value": 1777,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 300,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000008,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 119,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 8,
+      "requiredClearStages": [
+        500802
+      ]
+    },
+    {
+      "stageId": 500901,
+      "nextStageId": 500902,
+      "themeId": 2,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1330001,
+          "minQuantity": 20,
+          "maxQuantity": 20,
+          "probability": 1000000,
+          "itemType": 133,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000026,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 116,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 9,
+      "requiredClearStages": [
+        491002
+      ]
+    },
+    {
+      "stageId": 500902,
+      "nextStageId": 501001,
+      "themeId": 2,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1330002,
+          "minQuantity": 30,
+          "maxQuantity": 30,
+          "probability": 1000000,
+          "itemType": 133,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000057,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 117,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 9,
+      "requiredClearStages": [
+        500901
+      ]
+    },
+    {
+      "stageId": 501001,
+      "nextStageId": 501002,
+      "themeId": 2,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1330003,
+          "minQuantity": 30,
+          "maxQuantity": 30,
+          "probability": 1000000,
+          "itemType": 133,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000098,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 118,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 10,
+      "requiredClearStages": [
+        500902
+      ]
+    },
+    {
+      "stageId": 501002,
+      "nextStageId": 501002,
+      "themeId": 2,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 3705,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 321,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000106,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 119,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 10,
+      "requiredClearStages": [
+        501001
+      ]
+    },
+    {
+      "stageId": 501101,
+      "nextStageId": 501102,
+      "themeId": 3,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1330001,
+          "minQuantity": 20,
+          "maxQuantity": 20,
+          "probability": 1000000,
+          "itemType": 133,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000110,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 116,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 11,
+      "requiredClearStages": [
+        491202
+      ]
+    },
+    {
+      "stageId": 501102,
+      "nextStageId": 501201,
+      "themeId": 3,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1330002,
+          "minQuantity": 30,
+          "maxQuantity": 30,
+          "probability": 1000000,
+          "itemType": 133,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000070,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 117,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 11,
+      "requiredClearStages": [
+        501101
+      ]
+    },
+    {
+      "stageId": 501201,
+      "nextStageId": 501202,
+      "themeId": 3,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1330003,
+          "minQuantity": 30,
+          "maxQuantity": 30,
+          "probability": 1000000,
+          "itemType": 133,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000109,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 118,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 12,
+      "requiredClearStages": [
+        501102
+      ]
+    },
+    {
+      "stageId": 501202,
+      "nextStageId": 501202,
+      "themeId": 3,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 300,
+          "value": 13515,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 300,
+          "maxStack": 1
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000115,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020004,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 119,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1190003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 119,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 12,
+      "requiredClearStages": [
+        501201
+      ]
+    },
+    {
+      "stageId": 501301,
+      "nextStageId": 501302,
+      "themeId": 4,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1330002,
+          "minQuantity": 30,
+          "maxQuantity": 30,
+          "probability": 1000000,
+          "itemType": 133,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000037,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020001,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 116,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1160003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 116,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 13,
+      "requiredClearStages": [
+        491303
+      ]
+    },
+    {
+      "stageId": 501302,
+      "nextStageId": 501303,
+      "themeId": 4,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 1330003,
+          "minQuantity": 30,
+          "maxQuantity": 30,
+          "probability": 1000000,
+          "itemType": 133,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000147,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020002,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 117,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1170003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 117,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 13,
+      "requiredClearStages": [
+        501301
+      ]
+    },
+    {
+      "stageId": 501303,
+      "nextStageId": 501303,
+      "themeId": 4,
+      "energyCost": 8,
+      "heroExp": 0,
+      "heroExpFirst": 0,
+      "firstRewards": [
+        {
+          "type": 100,
+          "value": 3105,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 1000000,
+          "itemType": 317,
+          "maxStack": 999
+        }
+      ],
+      "clearRewards": [
+        {
+          "type": 300,
+          "value": 13101,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "probability": 50000,
+          "itemType": 300,
+          "maxStack": 1
+        },
+        {
+          "type": 100,
+          "value": 1000026,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 500000,
+          "itemType": 100,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1020003,
+          "minQuantity": 13,
+          "maxQuantity": 17,
+          "probability": 1000000,
+          "itemType": 102,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180001,
+          "minQuantity": 10,
+          "maxQuantity": 15,
+          "probability": 800000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180002,
+          "minQuantity": 6,
+          "maxQuantity": 10,
+          "probability": 120000,
+          "itemType": 118,
+          "maxStack": 999
+        },
+        {
+          "type": 100,
+          "value": 1180003,
+          "minQuantity": 3,
+          "maxQuantity": 5,
+          "probability": 95000,
+          "itemType": 118,
+          "maxStack": 999
+        }
+      ],
+      "isUltimate": true,
+      "chapter": 13,
+      "requiredClearStages": [
+        501302
       ]
     }
   ],
+  "themeUnlockStages": {
+    "1": 0,
+    "2": 491202,
+    "3": 490803,
+    "4": 491002
+  },
   "finishInfo": {
     "sagInfo": {
       "slotResetCnt": 0,

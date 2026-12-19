@@ -29,6 +29,18 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
     public bool IsUniformGoods(IReadOnlyDictionary<string, string> p) =>
         N(p, "goodsID", out var id) && shop.Goods.ContainsKey(id);
 
+    internal JsonObject? GrantReward(Account account, int itemId, long now)
+    {
+        var rule = byItem[itemId];
+        var state = AccountProgressFragments.Read(account, "costumeInfo")?.AsArray() ?? new JsonArray();
+        if (OwnedGroup(state, rule.Group, now) is not null) return null;
+        var owned = new JsonObject { ["gid"] = rule.HeroGroup, ["cosGrade"] = 1, ["cosID"] = rule.Item,
+            ["cosExp"] = 0, ["cosGID"] = rule.Group, ["cosOpts"] = "", ["equipYN"] = 0 };
+        state.Add(owned);
+        AccountProgressFragments.Save(account, "costumeInfo", state);
+        return owned.DeepClone().AsObject();
+    }
+
     public Task<JsonObject?> HandleAsync(AccountSession session, string operation, IReadOnlyDictionary<string, string> p,
         CancellationToken cancellationToken = default) =>
         accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>

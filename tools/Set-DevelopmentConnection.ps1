@@ -3,16 +3,20 @@ param(
     [Parameter(Mandatory = $true)][string]$DataDirectory,
     [string]$Adb = 'F:/Software/MuMuPlayer/nx_main/adb.exe',
     [string]$DeviceSerial = '127.0.0.1:16384',
-    [switch]$LocalCdn
+    [switch]$LocalCdn,
+    [switch]$ReconnectedDevice
 )
 
 # Only connection plumbing, never account/state seeding or game launching.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ($ReconnectedDevice -and ($Action -ne 'Restore' -or -not $PSBoundParameters.ContainsKey('DeviceSerial'))) {
+    throw 'ReconnectedDevice requires Restore and an explicit DeviceSerial.'
+}
 $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Use-ProjectCache.ps1')
 . (Join-Path $PSScriptRoot 'capture/_mumu-common.ps1')
-$DataDirectory = [System.IO.Path]::GetFullPath($DataDirectory)
+$DataDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DataDirectory)
 $markerPath = Join-Path $DataDirectory 'development-scenarios.json'
 if (-not (Test-Path -LiteralPath $markerPath)) { throw 'This is not an isolated development directory.' }
 $marker = Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json
@@ -54,11 +58,13 @@ if ($Action -eq 'Status') {
 if ($Action -eq 'Restore') {
     if (-not (Test-Path -LiteralPath $statePath)) { Write-Host 'No connection changes owned by this directory.'; return }
     $owned = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
-    if ($owned.serial -ne $DeviceSerial -or $owned.sha256 -ne $knownHash) { throw 'Connection ownership does not match.' }
+    if (($owned.serial -ne $DeviceSerial -and -not $ReconnectedDevice) -or $owned.sha256 -ne $knownHash) {
+        throw 'Connection ownership does not match.'
+    }
     $cdnOwned = $null
     if (Test-Path -LiteralPath $cdnStatePath) {
         $cdnOwned = Get-Content -LiteralPath $cdnStatePath -Raw | ConvertFrom-Json
-        if ($cdnOwned.serial -ne $DeviceSerial -or $cdnOwned.sha256 -ne $cdnHash -or
+        if ($cdnOwned.serial -ne $owned.serial -or $cdnOwned.sha256 -ne $cdnHash -or
             ($cdnOwned.created -and $current.cdn -ne 'absent' -and
                 -not $current.cdn.StartsWith($cdnHash, [StringComparison]::OrdinalIgnoreCase))) {
             throw 'Device CDN configuration changed; connection settings were not removed.'
