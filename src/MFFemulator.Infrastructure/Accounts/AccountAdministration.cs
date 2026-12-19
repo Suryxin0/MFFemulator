@@ -269,7 +269,27 @@ public sealed class AccountAdministration(
         Func<Account, IHeroGrowthReceiptStore, long, CancellationToken, Task<T?>> operation,
         CancellationToken cancellationToken = default) where T : class =>
         ExecuteTransactionAsync<T>(session, (account, db, now, token) =>
-            operation(account, new HeroGrowthReceiptStore(db, session), now, token), cancellationToken);
+            operation(account, new HeroGrowthReceiptStore(db, account.Id, account.Generation), now, token), cancellationToken);
+
+    public async Task<Account?> LoadSelectedShopAccountAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Accounts.AsNoTracking().AsSplitQuery().Include(x => x.Balances).Include(x => x.Progress)
+            .SingleOrDefaultAsync(x => db.ServerStates.Any(s => s.SelectedAccountId == x.Id), cancellationToken);
+    }
+
+    public Task<T?> ExecuteSelectedManagementAsync<T>(long accountId, int generation, string operation,
+        Func<Account, IHeroGrowthReceiptStore, long, CancellationToken, Task<GameMasterMutation<T>?>> mutation,
+        CancellationToken cancellationToken) where T : class =>
+        ExecuteTransactionAsync<T>(accountId, generation,
+            (db, token) => db.ServerStates.AnyAsync(x => x.SelectedAccountId == accountId, token),
+            async (account, db, now, token) =>
+            {
+                var result = await mutation(account, new HeroGrowthReceiptStore(db, account.Id, account.Generation), now, token);
+                if (!string.IsNullOrEmpty(result?.AuditDetails))
+                    AddEvent(db, accountId, operation, result.AuditDetails);
+                return result?.Value;
+            }, cancellationToken);
 
     public async Task<GameMasterAccountState?> ReadGameMasterStateAsync(long accountId,
         CancellationToken cancellationToken = default)
@@ -308,7 +328,16 @@ public sealed class AccountAdministration(
         finally { mutationGate.Release(); }
     }
 
-    private async Task<T?> ExecuteTransactionAsync<T>(AccountSession session,
+    private Task<T?> ExecuteTransactionAsync<T>(AccountSession session,
+        Func<Account, GameDbContext, long, CancellationToken, Task<T?>> operation,
+        CancellationToken cancellationToken = default) where T : class =>
+        ExecuteTransactionAsync(session.AccountId, session.Generation,
+            (db, token) => db.Sessions.AnyAsync(x => x.Token == session.Token
+                && x.AccountId == session.AccountId && x.Generation == session.Generation && x.PacketKey != "", token),
+            operation, cancellationToken);
+
+    private async Task<T?> ExecuteTransactionAsync<T>(long accountId, int generation,
+        Func<GameDbContext, CancellationToken, Task<bool>> authorize,
         Func<Account, GameDbContext, long, CancellationToken, Task<T?>> operation,
         CancellationToken cancellationToken = default) where T : class
     {
@@ -319,13 +348,10 @@ public sealed class AccountAdministration(
         {
             await using var db = await contexts.CreateDbContextAsync(cancellationToken);
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            var valid = await db.Sessions.AnyAsync(x => x.Token == session.Token
-                && x.AccountId == session.AccountId && x.Generation == session.Generation
-                && x.PacketKey != "", cancellationToken);
-            if (!valid) return null;
+            if (!await authorize(db, cancellationToken)) return null;
             var account = await db.Accounts.AsSplitQuery().Include(x => x.Balances)
                 .Include(x => x.Characters).Include(x => x.Items).Include(x => x.Progress)
-                .SingleOrDefaultAsync(x => x.Id == session.AccountId && x.Generation == session.Generation,
+                .SingleOrDefaultAsync(x => x.Id == accountId && x.Generation == generation,
                     cancellationToken);
             if (account is null) return null;
             var defaults = MissingProgressDefaults(account, LegacyGameplayFields).Select(x =>

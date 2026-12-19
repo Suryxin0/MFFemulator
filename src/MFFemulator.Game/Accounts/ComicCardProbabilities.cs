@@ -91,7 +91,7 @@ public sealed class ComicCardProbabilities
         return outcomes;
     }
 
-    internal int UpgradeQuality(int grade, Func<int, int> draw) => Select(upgrade[grade], draw);
+    internal int DrawQuality(int grade, Func<int, int> draw) => Select(upgrade[grade], draw);
     internal int ConvertQuality(int grade, Func<int, int> draw) => Select(convert[grade], draw);
     internal int AwakenColor(Func<int, int> draw) => Select(colors, draw);
 

@@ -4,8 +4,40 @@ using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Game.Accounts;
 
+public sealed record ShopEmblemConversion(int Id, int Material, int Quantity);
+public sealed record ShopEmblemGrants(IReadOnlyList<int> Added, IReadOnlyList<ShopEmblemConversion> Converted,
+    IReadOnlyList<AccountItem> Items, JsonObject State);
+
 public sealed partial class EmblemService
 {
+    internal bool IsEmblem(int id) => data.Emblems.ContainsKey(id);
+
+    internal ShopEmblemGrants GrantShopRewards(Account account, IReadOnlyList<ShopReward> rewards, long now)
+    {
+        var state = Read(account);
+        var owned = state[Emblems]!.AsArray();
+        var ids = owned.OfType<JsonObject>().Select(x => (int)x["emblemID"]!).ToHashSet();
+        var added = new List<int>();
+        var converted = new List<ShopEmblemConversion>();
+        var items = new Dictionary<long, AccountItem>();
+        foreach (var reward in rewards)
+        {
+            var rule = data.Emblems[reward.Value];
+            if (ids.Add(rule.EmblemId))
+            {
+                owned.Add(new JsonObject { ["emblemID"] = rule.EmblemId, ["level"] = 1 });
+                added.Add(rule.EmblemId);
+                continue;
+            }
+            var material = definitions[rule.MapId];
+            foreach (var item in InventoryChanges.Add(account, rule.MapId, material.ItemType, material.MaxStack, rule.EmblemToMapQty))
+                items[item.InstanceId] = item;
+            converted.Add(new(rule.EmblemId, rule.MapId, rule.EmblemToMapQty));
+        }
+        if (added.Count > 0) AccountProgressFragments.Save(account, StateField, state);
+        return new(added, converted, items.Values.ToArray(), Project(account, now));
+    }
+
     private void AddRandomReward(Account account, JsonObject reply, EmblemPool pool)
     {
         var roll = RandomNumberGenerator.GetInt32(1_000_000);

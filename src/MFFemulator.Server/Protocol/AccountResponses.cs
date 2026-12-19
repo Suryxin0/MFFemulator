@@ -7,7 +7,7 @@ using MFFemulator.Game.Story;
 namespace MFFemulator.Server.Protocol;
 
 public sealed class AccountResponses(StartupResponses responses, ComicCardService? cards = null, SwordService? swords = null,
-    EmblemService? emblems = null, SquadService? squads = null)
+    EmblemService? emblems = null, SquadService? squads = null, ShopResponses? shop = null)
 {
     public JsonObject Project(string operation, Account account, long now,
         IReadOnlyDictionary<string, string>? parameters = null)
@@ -15,8 +15,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         var response = responses.Copy(operation == "RenewData" ? "SyncData" : operation, now);
         var desc = response["desc"]!.AsObject();
         var progress = account.Progress.ToDictionary(x => x.Name, x => x.ValueJson, StringComparer.Ordinal);
-        var ugi = JsonNode.Parse(progress["ugi"])!.AsObject();
-        foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
+        var ugi = CurrencyChanges.Project(account);
         if (operation is not ("SyncData" or "RenewData")) desc["ugi"] = ugi;
         if (desc.ContainsKey("aro") && progress.TryGetValue("aro", out var agent)) desc["aro"] = JsonNode.Parse(agent);
 
@@ -68,6 +67,9 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
                 desc[SpecialEquipmentService.ConfirmationField] = confirmation;
             desc["cardContents"] = JsonNode.Parse(progress["cardContents"]);
             desc[UniformService.FirstPurchaseField] = UniformService.FirstPriceEligible(account) ? 1 : 0;
+            shop?.WriteCounts(desc, account, now);
+            shop?.WriteMileage(desc, account, now);
+            shop?.WriteFirstPurchase(desc, account);
             return response;
         }
 
@@ -87,6 +89,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         }
         if (operation == "Login")
         {
+            foreach (var field in new[] { "vip", "fInfo" })
+                if (progress.TryGetValue(field, out var saved)) desc[field] = JsonNode.Parse(saved);
             swords?.ProjectDeckDefaults(profile);
             if (JarvisService.SavedState(account) is { } jarvis) desc[JarvisService.StateField] = jarvis;
             if (emblems is not null && EmblemService.HasSavedState(account))
@@ -95,6 +99,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
                 desc["nextMidnight"] = EmblemService.NextReset(now);
             }
             desc["unreadMailCount"] = MailboxService.Count(account, now);
+            shop?.WriteFirstPurchase(desc, account);
             if (squads is not null) desc[SquadService.Field] = squads.Project(account, now);
             if (progress.TryGetValue("developmentConverterEvent", out var developmentEvent))
                 desc["events"]!.AsArray().Add(JsonNode.Parse(developmentEvent));
@@ -119,14 +124,20 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         return response;
     }
 
-    private static JsonArray ProjectInventory(Account account) =>
-        new(account.Items.OrderBy(x => x.InstanceId).Select(item =>
-        {
-            var value = JsonNode.Parse(item.DetailsJson)!.AsObject();
-            value["isn"] = item.InstanceId;
-            value["id"] = item.ItemId;
-            value["type"] = item.ItemType;
-            value["qty"] = item.Quantity;
-            return (JsonNode)value;
-        }).ToArray());
+    private JsonArray ProjectInventory(Account account)
+    {
+        var rows = new JsonArray(account.Items.Where(x => shop is null || x.ItemId != ShopPointItem.Id)
+            .OrderBy(x => x.InstanceId).Select(item =>
+            {
+                var value = JsonNode.Parse(item.DetailsJson)!.AsObject();
+                value["isn"] = item.InstanceId;
+                value["id"] = item.ItemId;
+                value["type"] = item.ItemType;
+                value["qty"] = item.Quantity;
+                return (JsonNode)value;
+            }).ToArray());
+        if (shop is not null && ShopPoints.Balance(account) > 0)
+            rows.Add(ShopPointItem.Project(account));
+        return rows;
+    }
 }

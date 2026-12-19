@@ -94,9 +94,14 @@ public sealed class UniformWebTests
                     return new JsonObject();
                 });
                 var goods = await Send(client, session, "GetGoodsList?shopVersion=0", compressed: true);
-                Assert.Equal(UniformService.LocalShopVersion, (string?)goods["desc"]!["shopVersion"]);
+                var shopVersion = (string?)goods["desc"]!["shopVersion"];
+                Assert.Equal(server.Services.GetRequiredService<ShopCatalog>().Version, shopVersion);
                 Assert.Contains(goods["desc"]!["goodsList"]!.AsArray(), x => (int?)x?["id"] == 72234 && (int?)x?["pID"] == SeasonalToken);
-                var unchanged = await Send(client, session, "GetGoodsList?shopVersion=1796814979", compressed: true);
+                var officialCache = await Send(client, session, "GetGoodsList?shopVersion=1796814979", compressed: true);
+                Assert.True(JsonNode.DeepEquals(goods["desc"], officialCache["desc"]));
+                var oldLocalCache = await Send(client, session, "GetGoodsList?shopVersion=1", compressed: true);
+                Assert.True(JsonNode.DeepEquals(goods["desc"], oldLocalCache["desc"]));
+                var unchanged = await Send(client, session, $"GetGoodsList?shopVersion={shopVersion}", compressed: true);
                 Assert.Null(unchanged["desc"]!["goodsList"]);
                 var rotation = await Send(client, session, "GetRotationGoodsList?");
                 Assert.Empty(rotation["desc"]!["rotationGoodsList"]!.AsArray());

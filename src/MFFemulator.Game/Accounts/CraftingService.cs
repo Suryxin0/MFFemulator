@@ -73,7 +73,7 @@ public sealed class CraftingService(IHeroGrowthAccountStore accounts, CraftingCo
             if (outcome.Result != 0) successCount++;
             if (recipe.ResetType == 4 && limit > 0 && successCount == limit - used) break;
         }
-        if (history.Any(x => x.Type == 307 && !mailbox.SupportsCraftingSelector(x.Value))) return null;
+        if (history.Any(x => x.Type == 307 && !mailbox.SupportsSelector(x.Value))) return null;
         if (request.UseCrystals)
         {
             if (!CurrencyChanges.TrySpendCrystals(account, checked(recipe.CostCash * history.Count))) return null;
@@ -99,7 +99,7 @@ public sealed class CraftingService(IHeroGrowthAccountStore accounts, CraftingCo
             if (outcome.Type == 307)
             {
                 for (var i = 0; i < outcome.Quantity; i++)
-                    mailbox.QueueCraftingSelector(account, outcome.Value, now);
+                    mailbox.QueueSelector(account, outcome.Value, now);
                 sentSelector = true;
             }
             else if (outcome.Type == 100 && outcome.Value == 1)

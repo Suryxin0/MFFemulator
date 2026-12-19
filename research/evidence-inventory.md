@@ -362,3 +362,19 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 2248 与 2385 的 145 个共同候选均引用相同六星二阶英雄 ID。目标客户端选择页展示二阶获取、升级、以及重复转对应碎片，`HERO_LIST` 显示每名 384。Netmarble 公告确认普通二阶自选三种结果。ThanosVibs 确认普通升阶基线为 60 级、六星、六精通、四件装备 +20；12.4.1 新客登录样本中 6 位候选均另有经验 0、潜力及两种累计点 0。按用户决定，首次获取与低阶升阶均使用该普通二阶基线；2248 的同版实收字段待补证。[官方公告](https://forum.netmarble.com/futurefight_en/view/2196/1898899) · [攻略原文](https://thanosvibs.money/beginners/1) · [阶段证据](../docs/phase35-squad-crafting.md)
 - 该登录样本的 24 件 +20 主装备各存八段词条，组别与当版 `HERO_EQUIPMENT` 和 `RANDOM_OPTION` 一致。客户端 `EquipmentInfo.GetAbilityList` 读取装备 ID 对应的当前模板属性，`RandomOption.get_mergyedAbilities` 调用 `Ability.Mergy` 合计同类词条。英雄组 1 第一槽的词条示例：+9 的组 1010900 属性类型 1 的分段值 92，+20 的组 1012000 同类型分段值 223。
 - 12.4.1 `ITEM_DESC_2951` 确认「2阶高级升阶券」用于六星一阶英雄。旧项目 `work/decoded_private/20260910_231920_20260910_odin/decoded/*_002/009.json` 为 12.2.0 同人登录及 type 315 领取成功样本：前后均为 60 级、经验 0、潜力三字段 0，精通 0→6、四件 +5→+20，每件前两段词条逐字保留，补齐到八段。用于交叉核对二阶结算与词条继承机制，现版数值仍按现版目录。
+
+## E44 Phase36 商城和普通里程
+
+- 目标版 SHOP_DATA 与 MILEAGE 给出普通里程逐商品 mQ、组 4 累计门槛和各档附件。同版登录和商城状态支持 mC/mCG/nmRT，首三个累计门槛为 5、15、35，客户端详情按相邻门槛差显示。用户提供的普通水晶确认截图核对 50997 的 mQ=100。
+- 用户转述官服消费视频的顺序为结算、立即弹窗、里程推进和自动发奖，所附七夜Day 国服黑五画面写明「奖励将通过收件箱发放」，可见蓝色普通和紫色活动两路里程。12.4.1 客户端枚举把里程邮件标为 18。当前实现及留待原客户端验收的问题见[Phase36](../docs/phase36-shop.md)。
+- 12.4.1 的 ShopItemData.CheckPrice 按道具 ID 读库存余额，普通订单走 BuyGoods，SetResult 读取里程变化并按商品 mQ 进入原生弹窗。GetPriceString 将现金标价转成小数，道具价格显示整数。本地用未参与当前商品结算的 365 图标投影百分之一积分，始终由本地账号余额扣款。
+- 当版 1988 公示 227 名六星一阶候选，HERO_LIST 逐项给出 256 重复碎片。2384 四名六星三阶候选各 512。用户批准参考 2248 的处理方式，六星一阶使用普通招募升星基线，三阶使用等级 70、六精通、潜力 7、四件 +25 的本地基线。官服同版直接取货状态待核。
+- FIRST_PURCHASE 表第 3 条和事件 7908 支持 2384。原生 GetFirstPurchaseRewardOk 读取 firstPurchaseInfo 和 rewardItem 后展示邮件提示。首购资格和发放按本地积分订单持久化。[Phase36](../docs/phase36-shop.md)
+
+### E44 补充：商城及邮箱实机反馈
+
+- 12.4.1 `BuySystem.OnSelectHeroCancel` 的零选择值及 `SHOP_BUY_CANCEL=104` 对应取消后邮寄自选资格。`MyMailInfo.ParseMail` 按商品来源和奖励类型决定邮箱分栏。`ParseReward` 提供礼包领取后的内容列表。用户界面材料用于核对领取顺序。[Phase36](../docs/phase36-shop.md)
+- 12.4.1 `ItemData.IsLimitedMaxCount` 和 `GAME_CONFIG.ITEM_QTY_LIMITED_LIST` 共同决定实际数量上限范围。普通标志和其他不限量道具不按静态表的原始数值分堆。[Phase36](../docs/phase36-shop.md)
+- 12.4.1 `BUNDLE_EACH` 表定位 `F9888FAB24461CCA7AB30EBC5C312605.zip` 为 `shop_token_squad_940_2`。新增商城图 198 项均按现版资源索引校验和验证 HTTP，私有清单及报告留在 `research/private/12.4.1/bundle-each`。[Phase36](../docs/phase36-shop.md)
+- v5 实机中，积分单品误用 `SendMailType.NotSelect_SendMail` 显示取消自选提示。按 12.4.1 结果处理与邮箱刷新分支纠正。支援池 1810 的普通卡片品质按获奖卡星级查组。标志快捷总菜单保留原版玩法解锁过滤。[Phase36 v5 复测](../docs/phase36-shop.md)
+- v6 实机确认这些修复。首购回执证明英雄已领取。独立活动图 `event_first_purchase2` 通过目标版 `BUNDLE_EACH` 索引核对，首购和关联图合计补齐 684 个 ZIP，私有清单 1,014 个包逐一 HTTP 验证。[Phase36 首购与商品图片](../docs/phase36-shop.md#首购与商品图片)

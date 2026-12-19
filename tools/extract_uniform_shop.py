@@ -41,25 +41,37 @@ def build(rows, shop_version, source_hash, uniforms):
             "sourceSha256": source_hash, "goods": dict(sorted(goods.items()))}
 
 
-def extract(archive, uniform_path, out):
-    import msgpack
-
+def read_preferences(archive, names):
     with tarfile.open(archive, "r:*") as tar:
         members = [m for m in tar if m.isfile() and
                    m.name.endswith("/shared_prefs/com.netmarble.mherosgb.v2.playerprefs.xml")]
         if len(members) != 1:
             raise ValueError("expected one PlayerPrefs member")
         root = ET.parse(tar.extractfile(members[0])).getroot()
-    names = {"PATCH_VERSION", "SHOP_VERSION", "SHOP_DATA"}
-    prefs = {n.get("name"): n.text or n.get("value") for n in root if n.get("name") in names}
-    uniforms = json.loads(uniform_path.read_text(encoding="utf-8"))
-    if prefs["PATCH_VERSION"] != uniforms["sourceVersion"] or not prefs["SHOP_VERSION"].isdigit():
-        raise ValueError("snapshot version does not match the rules")
-    encoded = unquote(prefs["SHOP_DATA"])
+    return {n.get("name"): n.text or n.get("value") for n in root if n.get("name") in names}
+
+
+def decode_cache(value):
+    import msgpack
+
+    encoded = unquote(value)
     raw = base64.b64decode(encoded + "=" * (-len(encoded) % 4), validate=True)
+    return msgpack.unpackb(raw, raw=True, strict_map_key=False)[1], hashlib.sha256(raw).hexdigest()
+
+
+def read_snapshot(archive, source_version):
+    prefs = read_preferences(archive, {"PATCH_VERSION", "SHOP_VERSION", "SHOP_DATA"})
+    if prefs["PATCH_VERSION"] != source_version or not prefs["SHOP_VERSION"].isdigit():
+        raise ValueError("snapshot version does not match the rules")
     # The MessagePack object is a single map containing one array of goods.
-    rows = msgpack.unpackb(raw, raw=True, strict_map_key=False)[1]
-    result = build(rows, prefs["SHOP_VERSION"], hashlib.sha256(raw).hexdigest(), uniforms)
+    rows, digest = decode_cache(prefs["SHOP_DATA"])
+    return rows, prefs["SHOP_VERSION"], digest
+
+
+def extract(archive, uniform_path, out):
+    uniforms = json.loads(uniform_path.read_text(encoding="utf-8"))
+    rows, version, digest = read_snapshot(archive, uniforms["sourceVersion"])
+    result = build(rows, version, digest, uniforms)
     data = (json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
     out.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=out.parent, delete=False) as staged:

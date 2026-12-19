@@ -18,9 +18,6 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
 
     public static bool HandlesItem(int type) => type is 303 or 317 or 318 or 334 or 335;
     public const string FirstPurchaseField = "isFirstPurchasePriceCostume";
-    // Do not mark a partial local cache as the official snapshot. Keep the
-    // compatibility identifier numeric and separate from its source version.
-    public const string LocalShopVersion = "1";
     public static bool FirstPriceEligible(Account account)
     {
         var flag = account.Progress.SingleOrDefault(x => x.Name == FirstPurchaseField);
@@ -31,16 +28,6 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
 
     public bool IsUniformGoods(IReadOnlyDictionary<string, string> p) =>
         N(p, "goodsID", out var id) && shop.Goods.ContainsKey(id);
-
-    public JsonObject GoodsList(long now, string? clientVersion)
-    {
-        var preserved = string.Equals(clientVersion, shop.ShopVersion, StringComparison.Ordinal);
-        var desc = new JsonObject { ["shopVersion"] = preserved ? shop.ShopVersion : LocalShopVersion };
-        // Do not replace a matching full client snapshot with this slice.
-        if (!preserved && !string.Equals(clientVersion, LocalShopVersion, StringComparison.Ordinal))
-            desc["goodsList"] = new JsonArray(shop.Goods.Values.Select(x => (JsonNode)x.Row.DeepClone()).ToArray());
-        return Reply(now, desc);
-    }
 
     public Task<JsonObject?> HandleAsync(AccountSession session, string operation, IReadOnlyDictionary<string, string> p,
         CancellationToken cancellationToken = default) =>

@@ -24,10 +24,9 @@ public static class InventoryChanges
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxStack);
         ArgumentOutOfRangeException.ThrowIfNegative(quantity);
         if (quantity == 0) return [];
-        // ITEM's 999 is the client's unlimited sentinel, not a per-stack
-        // capacity. Reuse an existing ISN even when its quantity exceeds 999;
-        // leave pre-existing split stacks and their receipt identities intact.
-        var unlimited = maxStack == 999;
+        // ITEM stores a raw maximum even for ordinary stackable items. The
+        // client only reads non-sentinel maxima for its limited types/IDs.
+        var unlimited = maxStack != 1 && (maxStack == 999 || !HasQuantityLimit(itemId, itemType));
         var changed = new List<AccountItem>();
         foreach (var item in account.Items.Where(x => x.ItemId == itemId && x.ItemType == itemType
                      && (unlimited || x.Quantity < maxStack)).OrderBy(x => x.InstanceId))
@@ -53,6 +52,10 @@ public static class InventoryChanges
         }
         return changed;
     }
+
+    private static bool HasQuantityLimit(int id, int type) =>
+        type is 110 or 111 or 112 or 113 or 121 ||
+        id is 115 or 116 or 135 or 234 or 1320001 or 1320002 or 1320003 or 1320004;
 
     public static InventoryAmount Consume(Account account, AccountItem item, long quantity)
     {

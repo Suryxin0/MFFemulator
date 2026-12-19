@@ -1,0 +1,30 @@
+@page
+@model ShopModel
+@{
+    ViewData["Title"] = "商城积分";
+}
+<section class="page-heading">
+    <h1>商城积分</h1>
+</section>
+@if (Model.Notice is not null)
+{
+    <p class="notice" role="status">@Model.Notice</p>
+}
+@if (Model.Selected is null)
+{
+    <p class="empty">请先在<a asp-page="/Index">账号管理</a>选择本地账号。</p>
+}
+else
+{
+    <p class="status-note">@Model.Selected.Label · 可用积分 @ShopModel.FormatPoints(Model.Balance)</p>
+    <form method="post" asp-page-handler="SetPoints" class="inline-form">
+        <input type="hidden" name="accountId" value="@Model.Selected.Id" />
+        <input type="hidden" name="generation" value="@Model.Selected.Generation" />
+        <input type="hidden" name="requestId" value="@Model.RequestId" />
+        <label for="points-amount">设置本地积分余额</label>
+        <input id="points-amount" name="amount" type="number" min="0" max="21474836.47" step="0.01"
+               value="@ShopModel.FormatPoints(Model.Balance)" required />
+        <button type="submit" class="secondary">保存余额</button>
+    </form>
+    <p class="help">在游戏商城直接购买。原客户端以「收藏家的补给」图标和整数显示余额，每 100 个对应 1.00 积分。</p>
+}

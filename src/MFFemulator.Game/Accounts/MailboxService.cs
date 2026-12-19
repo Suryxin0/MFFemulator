@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Inventory;
@@ -11,7 +12,8 @@ public sealed record ReceiveMail(long Number, int? Choice, int ChoiceKind);
 public sealed record ReceiveNormalMail(bool IncludeEnergy);
 public sealed record MailClaim(IReadOnlyList<long> Numbers, IReadOnlyList<MailReward> Rewards,
     IReadOnlyList<AccountItem> UpdatedItems, int PendingCount, MailReward? SentReward = null,
-    JsonObject? Hero = null, JsonObject? Agent = null, JsonArray? SquadProgress = null, long? Representative = null);
+    JsonObject? Hero = null, JsonObject? Agent = null, JsonArray? SquadProgress = null, long? Representative = null,
+    int? PackageId = null, IReadOnlyList<MailReward>? PostedRewards = null);
 
 public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemContent emblems,
     MailboxContent content, RewardInventory inventory, CraftingHeroRewards? craftingHeroes = null)
@@ -23,7 +25,14 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
 
     public static JsonArray List(Account account, long now) =>
         new(Open(Read(account, Messages), now).Concat(Read(account, EmblemChoices).OfType<JsonObject>())
-            .Select(x => x.DeepClone()).ToArray());
+            .Select(x =>
+            {
+                var projected = x.DeepClone().AsObject();
+                projected.Remove("heroPool");
+                projected.Remove("shopChoices");
+                projected.Remove("paidContents");
+                return (JsonNode)projected;
+            }).ToArray());
 
     public static int Count(Account account, long now) =>
         Open(Read(account, Messages), now).Count() + Read(account, EmblemChoices).Count;
@@ -42,15 +51,48 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         return Queue(account, source, sent, expires, new MailReward(307, pool, 1));
     }
 
-    internal long QueueCraftingSelector(Account account, int pool, long now)
+    internal long QueueSelector(Account account, int pool, long now)
     {
-        if (!SupportsCraftingSelector(pool))
-            throw new InvalidDataException("Crafting supplied an unsupported selector.");
+        if (!SupportsSelector(pool))
+            throw new InvalidDataException("Mailbox producer supplied an unsupported selector.");
         return Queue(account, 1, now, int.MaxValue, new MailReward(307, pool, 1));
     }
 
-    internal bool SupportsCraftingSelector(int pool) =>
+    internal bool SupportsShopReward(MailReward reward) => reward.Type switch
+    {
+        300 => reward.Quantity == 1 && RandomRewards(reward.Value).Any(),
+        307 => reward.Quantity == 1 && SupportsSelector(reward.Value),
+        _ => CanGrant(reward),
+    };
+
+    internal void QueueMileageReward(Account account, long now, MailReward reward)
+    {
+        if (!SupportsShopReward(reward)) throw new InvalidDataException("Unsupported shop mail reward.");
+        const int mileageSource = 18;
+        Queue(account, mileageSource, now, int.MaxValue, reward);
+    }
+
+    internal bool SupportsSelector(int pool) =>
         SupportsItemSelector(pool) || craftingHeroes?.Supports(pool) == true;
+
+    internal void QueueShopChoice(Account account, int pool, IReadOnlyList<ShopReward> candidates, long now)
+    {
+        var number = Queue(account, 104, now, int.MaxValue, new MailReward(307, pool, 1));
+        var rows = Read(account, Messages);
+        Find(rows.OfType<JsonObject>(), number)!["shopChoices"] = JsonSerializer.SerializeToNode(candidates
+            .Select(x => new MailReward(x.Type, x.Value, x.Quantity, x.Highlight, x.Jackpot)));
+        AccountProgressFragments.Save(account, Messages, rows);
+    }
+
+    internal void QueuePaidGoods(Account account, int goodsId, ShopReward primary, IReadOnlyList<ShopReward> contents, long now)
+    {
+        var number = Queue(account, 30, now, int.MaxValue, new MailReward(primary.Type, primary.Value, primary.Quantity));
+        var rows = Read(account, Messages);
+        var row = Find(rows.OfType<JsonObject>(), number)!;
+        row["mNo"] = goodsId;
+        row["paidContents"] = JsonSerializer.SerializeToNode(contents);
+        AccountProgressFragments.Save(account, Messages, rows);
+    }
 
     internal bool SupportsItemSelector(int pool) =>
         content.Selectors.TryGetValue(pool, out var choices) &&
@@ -64,12 +106,14 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         return Queue(account, source, sent, expires, new MailReward(300, pool, 1));
     }
 
-    private static long Queue(Account account, int source, long sent, long expires, MailReward reward)
+    private static long Queue(Account account, int source, long sent, long expires, MailReward reward, int? heroPool = null)
     {
         if (sent >= expires) throw new InvalidDataException("Mailbox producer supplied an invalid delivery period.");
         var number = checked(((long?)AccountProgressFragments.Read(account, Sequence) ?? FirstNumber - 1) + 1);
         var rows = Read(account, Messages);
-        rows.Add(CreateRow(number, source, sent, expires, reward));
+        var row = CreateRow(number, source, sent, expires, reward);
+        if (heroPool is { } pool) row["heroPool"] = pool;
+        rows.Add(row);
         AccountProgressFragments.Save(account, Messages, rows);
         AccountProgressFragments.Save(account, Sequence, JsonValue.Create(number)!);
         return number;
@@ -100,18 +144,43 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
             if (Find(Open(rows, now), request.Number) is not { } row)
                 return null;
             var attachment = Attachment(row);
+            if (row["paidContents"] is JsonArray contents)
+            {
+                if (request.Choice is not null) return null;
+                var rewards = contents.Deserialize<ShopReward[]>()!
+                    .Select(x => new MailReward(x.Type, x.Value, x.Quantity, x.Highlight, x.Jackpot)).ToArray();
+                // Older purchases of standalone goods may still be waiting in the product tab.
+                if (attachment.Type != 103 && rewards.All(CanGrant))
+                    return Claim(account, Messages, rows, [row], rewards, now);
+
+                var expires = (long)row["kt"]!;
+                var claim = Claim(account, Messages, rows, [row], [], now);
+                foreach (var reward in rewards)
+                {
+                    if (reward.Type == 300)
+                    {
+                        for (var copy = 0; copy < reward.Quantity; copy++) QueueRandom(account, 1, now, expires, reward.Value);
+                    }
+                    else QueueNormal(account, 1, now, expires, reward);
+                }
+                return claim with
+                {
+                    PendingCount = Count(account, now),
+                    PackageId = attachment.Type == 103 ? attachment.Value : null,
+                    PostedRewards = rewards,
+                };
+            }
             if (attachment.Type == 300 && request.Choice is null)
                 return OpenRandom(account, rows, row, attachment, now);
+            if (attachment.Type == 200 && request.Choice is null && (int?)row["heroPool"] is { } heroPool)
+                return ClaimHero(account, rows, row, heroPool, attachment.Value, now);
             if (attachment.Type == 307)
             {
-                if (request is { ChoiceKind: 0, Choice: { } heroId } &&
-                    craftingHeroes?.Grant(account, attachment.Value, heroId, now) is { } hero)
-                {
-                    var claim = Claim(account, Messages, rows, [row], [hero.Reward], now);
-                    return claim with { Hero = hero.Hero, Agent = hero.Agent, SquadProgress = hero.SquadProgress,
-                        Representative = hero.Representative };
-                }
-                if (request.ChoiceKind is not (1 or 2) || !content.Selectors.TryGetValue(attachment.Value, out var choices) ||
+                if (request is { ChoiceKind: 0, Choice: { } heroId })
+                    return ClaimHero(account, rows, row, attachment.Value, heroId, now);
+                var choices = row["shopChoices"]?.Deserialize<MailReward[]>() ??
+                    content.Selectors.GetValueOrDefault(attachment.Value);
+                if (request.ChoiceKind is not (1 or 2) || choices is null ||
                     choices.SingleOrDefault(x => x.Value == request.Choice) is not { } chosen || !CanGrant(chosen))
                     return null;
                 return Claim(account, Messages, rows, [row], [chosen], now);
@@ -125,7 +194,8 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         {
             var rows = Read(account, Messages);
             var available = Open(rows, now).Select(row => (Row: row, Reward: Attachment(row)))
-                .Where(x => CanGrant(x.Reward) && (request.IncludeEnergy || x.Reward.Type != 2)).ToArray();
+                .Where(x => x.Row["paidContents"] is null && CanGrant(x.Reward) &&
+                    (request.IncludeEnergy || x.Reward.Type != 2)).ToArray();
             return Claim(account, Messages, rows, available.Select(x => x.Row).ToArray(),
                 available.Select(x => x.Reward).ToArray(), now);
         }, project, cancellationToken);
@@ -168,40 +238,51 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         {
             roll -= candidate.Weight;
             if (roll >= 0) continue;
+            if (candidate.Reward.Type == 200)
+                return ClaimHero(account, rows, row, box.Value, candidate.Reward.Value, now);
             rows.Remove(row);
             AccountProgressFragments.Save(account, Messages, rows);
-            QueueNormal(account, 35, now, (long)row["kt"]!, candidate.Reward);
+            var expires = (long)row["kt"]!;
+            QueueNormal(account, 35, now, expires, candidate.Reward);
             return new([(long)row["no"]!], [box], [], Count(account, now), candidate.Reward);
         }
         return null;
     }
 
+    private MailClaim? ClaimHero(Account account, JsonArray rows, JsonObject row, int pool, int choice, long now)
+    {
+        if (craftingHeroes?.Grant(account, pool, choice, now) is not { } hero) return null;
+        var claim = Claim(account, Messages, rows, [row], [hero.Reward], now);
+        return claim with { Hero = hero.Hero, Agent = hero.Agent, SquadProgress = hero.SquadProgress,
+            Representative = hero.Representative };
+    }
+
     private WeightedMailReward[] RandomRewards(int id)
     {
+        if (craftingHeroes?.Draw(id) is { } heroDraw)
+            return heroDraw.Select(x => new WeightedMailReward(x.Weight,
+                new MailReward(x.Type, x.Value, x.Quantity, x.Highlight, x.Jackpot))).ToArray();
         if (emblems.Pools.TryGetValue(id, out var pool) && pool.Type == 300 && pool.Source == "official")
             return pool.Candidates.Select(x => new WeightedMailReward(x.Weight,
                 new MailReward(100, x.ItemId, x.Qty, x.Highlight, x.Jackpot))).ToArray();
-        return content.LocalRandom.GetValueOrDefault(id) ?? [];
+        return content.LocalRandom.GetValueOrDefault(id) ?? inventory.FixedDraw(id).Select(x =>
+            new WeightedMailReward(x.Weight, new MailReward(x.Type, x.Value, x.Quantity, x.Highlight, x.Jackpot))).ToArray();
     }
 
     private bool CanGrant(MailReward reward) => reward.Quantity > 0 &&
-        (reward.Type is 2 or 3 or 4 or 6 || reward.Type == 100 && inventory.CanAdd(reward.Value));
+        (reward.Type == 6 || inventory.CanGrantFixed(reward.Type, reward.Value));
 
     private IReadOnlyList<AccountItem> Grant(Account account, MailReward reward)
     {
         switch (reward.Type)
         {
-            case 2: CurrencyChanges.Add(account, "ge", reward.Quantity); break;
-            case 3: CurrencyChanges.Add(account, "gcoin", reward.Quantity); break;
-            case 4: CurrencyChanges.Add(account, "gcashFree", reward.Quantity); break;
             case 6:
                 var profile = AccountProgressFragments.Read(account, "accountInfo")!.AsObject();
                 profile["chaoticStone"] = checked((long)profile["chaoticStone"]! + reward.Quantity);
                 AccountProgressFragments.Save(account, "accountInfo", profile);
                 break;
-            case 100: return inventory.Add(account, reward.Value, reward.Quantity);
             case 200: break; // The hero selector already applied the roster mutation.
-            default: throw new InvalidDataException("Stored normal mail has an unsupported attachment.");
+            default: return inventory.GrantFixed(account, reward.Type, reward.Value, reward.Quantity);
         }
         return [];
     }

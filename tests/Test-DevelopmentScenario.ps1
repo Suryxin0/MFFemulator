@@ -44,6 +44,7 @@ try {
         AccountProgression = 'create-account-progression'
         MailboxAgent = 'create-mailbox-agent'
         SquadCrafting = 'create-squad-crafting'
+        Shop = 'create-shop'
     }
     foreach ($entry in $createCommands.GetEnumerator()) {
         & $scriptPath -Action Create -Scenario $entry.Key -DataDirectory $target -ToolPath $fake -SkipBuild
@@ -84,6 +85,6 @@ try {
     $global:MffDevExit = 0
     & $scriptPath -Action Inspect -DataDirectory $target -ToolPath $fake
     if (@($global:MffDevCalls | Where-Object { $_[0] -eq 'build' }).Count -ne 1) { throw 'Build forwarding failed.' }
-    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 18 offline development-tool checks passed.')
+    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 19 offline development-tool checks passed.')
 }
 finally { Remove-Item -LiteralPath $fake }

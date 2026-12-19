@@ -1,0 +1,268 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
+
+namespace MFFemulator.Game.Accounts;
+
+public sealed record ShopReward(int Type, int Value, int Quantity, int Highlight = 0, int Jackpot = 0, int Weight = 0);
+public sealed record ShopOffer(int Id, int PriceType, int PriceItem, int Price, int SalePrice, long Starts, long Ends,
+    long SaleStarts, long SaleEnds, int DailyLimit, int Limit, int ResetType, int ResetValue, int RequiredLevel,
+    ShopReward Reward, IReadOnlyList<ShopReward>? Candidates = null, IReadOnlyDictionary<int, int>? VipPrices = null,
+    IReadOnlyList<ShopReward>? Guaranteed = null)
+{
+    public int Quote(long now, int vipLevel)
+    {
+        var normal = SalePrice > 0 && SaleStarts < now && now < SaleEnds ? SalePrice : Price;
+        return VipPrices?.TryGetValue(vipLevel, out var vip) == true ? Math.Min(vip, normal) : normal;
+    }
+    public bool IsOpen(long now) => Starts <= now && (Ends == 0 || now < Ends);
+}
+
+public sealed record ShopPurchase(int Goods, int Quantity, int? Selection);
+public sealed record TimedShopReward(long Starts, long Ends, ShopReward Reward);
+public sealed record PointShopOffer(ShopOffer Offer, int Mileage, int VipGain, IReadOnlyList<ShopReward> Rewards,
+    IReadOnlyList<TimedShopReward> Bonuses)
+{
+    public IReadOnlyList<ShopReward> At(long now) =>
+        Rewards.Concat(Bonuses.Where(x => x.Starts <= now && now < x.Ends).Select(x => x.Reward)).ToArray();
+}
+public sealed record ShopCount(int Goods, int Daily, int Limited, long AvailableAt);
+public sealed record ShopPurchaseResult(int Goods, int Purchased, IReadOnlyList<ShopReward> Rewards,
+    IReadOnlyList<AccountItem> Items, IReadOnlyList<ShopCount> Counts, ShopEmblemGrants? Emblems = null,
+    bool UsedPoints = false, bool SelectionDeferred = false);
+
+public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDictionary<int, ShopOffer> offers,
+    ItemIndexContent items, RewardInventory inventory, EmblemService emblems,
+    IReadOnlyDictionary<int, PointShopOffer> pointOffers, PaidShopProgress paidProgress, MailboxService mailbox,
+    Func<int, int>? random = null)
+{
+    private const string StateField = "shopPurchases";
+    private static readonly TimeSpan ResetZone = TimeSpan.FromHours(9);
+    private readonly Dictionary<int, ItemDefinition> definitions = items.Items.ToDictionary(x => x.ItemId);
+    private readonly Func<int, int> draw = random ?? RandomNumberGenerator.GetInt32;
+
+    public IReadOnlyList<ShopCount> Counts(Account account, long now) =>
+        Counts(AccountProgressFragments.Read(account, StateField)?.AsObject(), now);
+
+    public Task<JsonObject?> ExecuteAsync(AccountSession session, string fingerprint, ShopPurchase request, int mileageGroup,
+        Func<Account, ShopPurchaseResult, long, JsonObject> project, CancellationToken cancellationToken) =>
+        accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
+        {
+            var key = "shop:BuyGoods:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));
+            if (await receipts.FindAsync(key, token) is { } saved)
+                return JsonNode.Parse(saved.ValueJson)!.AsObject();
+            var pointOffer = pointOffers.GetValueOrDefault(request.Goods);
+            var offer = pointOffer?.Offer ?? offers.GetValueOrDefault(request.Goods);
+            if (offer is null || Purchase(account, offer, request, now, pointOffer?.At(now)) is not { } result)
+                return null;
+            if (pointOffer is not null)
+            {
+                paidProgress.Record(account, checked(pointOffer.VipGain * request.Quantity),
+                    checked(pointOffer.Mileage * request.Quantity), mileageGroup, now);
+                result = result with { UsedPoints = true };
+            }
+            var response = project(account, result, now);
+            receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = response.ToJsonString() });
+            return response;
+        }, cancellationToken);
+
+    public Task<JsonObject?> ClaimFirstPurchaseAsync(AccountSession session,
+        Func<Account, ShopReward, long, JsonObject> project, CancellationToken cancellationToken) =>
+        accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
+        {
+            const string key = "shop:GetFirstPurchaseReward";
+            if (await receipts.FindAsync(key, token) is { } saved)
+                return JsonNode.Parse(saved.ValueJson)!.AsObject();
+            if (paidProgress.ClaimFirstPurchase(account, now) is not { } reward) return null;
+            var response = project(account, reward, now);
+            receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = response.ToJsonString() });
+            return response;
+        }, cancellationToken);
+
+    private ShopPurchaseResult? Purchase(Account account, ShopOffer offer, ShopPurchase request, long now,
+        IReadOnlyList<ShopReward>? pointRewards = null)
+    {
+        if (!offer.IsOpen(now) || request.Quantity <= 0) return null;
+        var profile = AccountProgressFragments.Read(account, "accountInfo")!.AsObject();
+        if (offer.RequiredLevel > 0 && ((int?)profile["sLv"] ?? 0) < offer.RequiredLevel) return null;
+
+        var state = AccountProgressFragments.Read(account, StateField)?.AsObject() ?? new JsonObject();
+        var id = offer.Id.ToString(CultureInfo.InvariantCulture);
+        var entry = state[id]?.AsObject() ?? new JsonObject();
+        var day = ResetDay(now);
+        var period = PeriodEnd(offer, now);
+        var daily = CurrentCount(entry, "dayEnd", "daily", day);
+        var limited = CurrentCount(entry, "periodEnd", "limited", period);
+        var count = request.Quantity;
+        if (offer.DailyLimit > 0 && count > offer.DailyLimit - daily ||
+            offer.Limit > 0 && count > offer.Limit - limited) return null;
+
+        // A selector's chosen reward is tied to this product's current pool.
+        var deferSelection = offer.Reward.Type == 307 && request.Selection is null;
+        var selected = offer.Reward.Type == 307
+            ? offer.Candidates!.SingleOrDefault(x => x.Value == request.Selection) : offer.Reward;
+        if (!deferSelection && selected is null || offer.Reward.Type != 307 && request.Selection is not null) return null;
+        var changed = new Dictionary<long, AccountItem>();
+        if (pointRewards is not null)
+        {
+            if (!ShopPoints.TrySpend(account, checked((long)offer.Price * count))) return null;
+        }
+        else
+        {
+            var vipLevel = (int?)AccountProgressFragments.Read(account, "vip")?["level"] ?? 0;
+            if (!Spend(account, profile, offer, checked((long)offer.Quote(now, vipLevel) * count), changed)) return null;
+        }
+
+        var rewards = new List<ShopReward>();
+        var paidPackage = pointRewards is not null && offer.Reward.Type == 103;
+        if (deferSelection)
+            for (var copy = 0; copy < count; copy++)
+                mailbox.QueueShopChoice(account, offer.Reward.Value, offer.Candidates!, now);
+        if (paidPackage)
+        {
+            for (var copy = 0; copy < count; copy++)
+                mailbox.QueuePaidGoods(account, offer.Id, offer.Reward, pointRewards!, now);
+        }
+        else if (pointRewards is not null)
+        {
+            if (offer.Reward.Type == 307 && selected is not null) rewards.AddRange(inventory.Resolve(selected, count, draw));
+            foreach (var reward in pointRewards) rewards.AddRange(inventory.Resolve(reward, count, draw));
+        }
+        else if (selected?.Type == 300)
+        {
+            _ = checked(count * (selected.Quantity + (offer.Guaranteed is null ? 0 : 1)));
+            for (var pack = 0; pack < count; pack++)
+            {
+                for (var i = 0; i < selected.Quantity; i++)
+                    rewards.Add(Roll(offer.Candidates!));
+                if (offer.Guaranteed is { } guaranteed) rewards.Add(Roll(guaranteed));
+            }
+        }
+        else if (selected is not null) rewards.Add(selected with { Quantity = checked(selected.Quantity * count) });
+        var emblemRewards = new List<ShopReward>();
+        foreach (var reward in rewards)
+        {
+            if (reward.Type == 100 && emblems.IsEmblem(reward.Value))
+                emblemRewards.Add(reward);
+            else
+                foreach (var item in inventory.GrantFixed(account, reward.Type, reward.Value, reward.Quantity))
+                    changed[item.InstanceId] = item;
+        }
+        var emblemResult = emblemRewards.Count == 0 ? null : emblems.GrantShopRewards(account, emblemRewards, now);
+        if (emblemResult is not null)
+            foreach (var item in emblemResult.Items) changed[item.InstanceId] = item;
+
+        var total = checked(((int?)entry["total"] ?? 0) + count);
+        entry["total"] = total;
+        if (offer.DailyLimit > 0)
+        {
+            entry["daily"] = checked(daily + count);
+            entry["dayEnd"] = day;
+        }
+        if (offer.Limit > 0)
+        {
+            entry["limited"] = checked(limited + count);
+            entry["periodEnd"] = period;
+        }
+        if (state[id] is null) state[id] = entry;
+        AccountProgressFragments.Save(account, StateField, state);
+        return new ShopPurchaseResult(offer.Id, offer.Limit > 0 ? limited + count : total,
+            rewards, changed.Values.ToArray(), Counts(state, now), emblemResult, SelectionDeferred: deferSelection);
+    }
+
+    private bool Spend(Account account, JsonObject profile, ShopOffer offer, long cost,
+        Dictionary<long, AccountItem> changed)
+    {
+        switch (offer.PriceType)
+        {
+            case 1:
+                return CurrencyChanges.TrySpendCrystals(account, cost);
+            case 2:
+                if (account.Balances.Single(x => x.Resource == "gcoin").Amount < cost) return false;
+                CurrencyChanges.Spend(account, "gcoin", cost);
+                return true;
+            case 3 or 5:
+                var field = offer.PriceType == 3 ? "friendshipPoint" : "chaoticStone";
+                if ((long?)profile[field] is not { } points || points < cost) return false;
+                profile[field] = points - cost;
+                AccountProgressFragments.Save(account, "accountInfo", profile);
+                return true;
+            case 100:
+                var type = definitions[offer.PriceItem].ItemType;
+                var stacks = account.Items.Where(x => x.ItemId == offer.PriceItem && x.ItemType == type && x.Quantity > 0)
+                    .OrderBy(x => x.InstanceId).ToArray();
+                if (stacks.Sum(x => x.Quantity) < cost) return false;
+                foreach (var stack in stacks)
+                {
+                    if (cost == 0) break;
+                    var used = Math.Min(cost, stack.Quantity);
+                    InventoryChanges.Consume(account, stack, used);
+                    changed[stack.InstanceId] = stack;
+                    cost -= used;
+                }
+                return true;
+            default:
+                throw new InvalidDataException("Unsupported shop price type.");
+        }
+    }
+
+    private ShopReward Roll(IReadOnlyList<ShopReward> candidates)
+    {
+        var roll = draw(1_000_000);
+        foreach (var reward in candidates)
+        {
+            roll -= reward.Weight;
+            if (roll < 0) return reward;
+        }
+        throw new InvalidDataException("Shop probabilities do not cover the draw.");
+    }
+
+    private IReadOnlyList<ShopCount> Counts(JsonObject? state, long now)
+    {
+        if (state is null) return [];
+        var day = ResetDay(now);
+        var result = new List<ShopCount>();
+        foreach (var (key, raw) in state)
+        {
+            if (!int.TryParse(key, CultureInfo.InvariantCulture, out var id) || raw is not JsonObject entry) continue;
+            var offer = offers.GetValueOrDefault(id) ?? pointOffers.GetValueOrDefault(id)?.Offer;
+            if (offer is null) continue;
+            var period = PeriodEnd(offer, now);
+            var daily = offer.DailyLimit > 0 ? CurrentCount(entry, "dayEnd", "daily", day) : 0;
+            var limited = offer.Limit > 0 ? CurrentCount(entry, "periodEnd", "limited", period) : 0;
+            if (daily != 0 || limited != 0)
+                result.Add(new(id, daily, limited, period != 0 && limited >= offer.Limit ? period : 0));
+        }
+        return result.OrderBy(x => x.Goods).ToArray();
+    }
+
+    private static int CurrentCount(JsonObject entry, string period, string count, long until) =>
+        (long?)entry[period] == until ? (int?)entry[count] ?? 0 : 0;
+
+    private static long ResetDay(long now) => Timestamp(LocalDate(now).AddDays(1));
+
+    internal static long EndOfMonth(long now)
+    {
+        var date = LocalDate(now);
+        return Timestamp(new DateTime(date.Year, date.Month, 1).AddMonths(1));
+    }
+
+    private static long PeriodEnd(ShopOffer offer, long now)
+    {
+        if (offer.ResetType == 0) return 0;
+        var date = LocalDate(now);
+        if (offer.ResetType == 2)
+        {
+            var days = (offer.ResetValue - (int)date.DayOfWeek + 5) % 7 + 1;
+            return Timestamp(date.AddDays(days));
+        }
+        var boundary = new DateTime(date.Year, date.Month, offer.ResetValue);
+        return Timestamp(date < boundary ? boundary : boundary.AddMonths(1));
+    }
+
+    private static DateTime LocalDate(long now) => DateTimeOffset.FromUnixTimeSeconds(now).ToOffset(ResetZone).Date;
+    private static long Timestamp(DateTime date) => new DateTimeOffset(date, ResetZone).ToUnixTimeSeconds();
+}

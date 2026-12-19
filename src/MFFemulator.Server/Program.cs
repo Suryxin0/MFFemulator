@@ -28,7 +28,8 @@ Directory.CreateDirectory(dataDirectory);
 using var developmentLease = File.Exists(Path.Combine(dataDirectory, "development-scenarios.json"))
     ? new FileStream(Path.Combine(dataDirectory, ".development-tool.lock"), FileMode.OpenOrCreate,
         FileAccess.Read, FileShare.Read) : null;
-var templatePath = Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "starter-template.json");
+var contentDirectory = Path.Combine(AppContext.BaseDirectory, "content", "12.4.1");
+var templatePath = Path.Combine(contentDirectory, "starter-template.json");
 var template = StarterTemplateLoader.Load(templatePath);
 builder.Services.AddSingleton(template);
 builder.Services.AddSingleton(TimeProvider.System);
@@ -47,6 +48,8 @@ builder.Services.AddSingleton<IHeroGrowthAccountStore>(service => service.GetReq
 builder.Services.AddSingleton<IGameMasterStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton(ItemIndexContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "item-index.json.gz")));
+builder.Services.AddSingleton(services => ItemPackageContent.Load(
+    Path.Combine(contentDirectory, "point-shop-content.json.gz"), services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<GameMasterService>();
 builder.Services.AddSingleton(StoryContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "story-content.json")));
@@ -131,6 +134,23 @@ builder.Services.AddSingleton(services => UniformShopContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uniform-shop.json"),
     services.GetRequiredService<UniformContent>()));
 builder.Services.AddSingleton<UniformService>();
+builder.Services.AddSingleton(services => ShopCatalog.Load(
+    Path.Combine(contentDirectory, "shop-content.json.gz"),
+    Path.Combine(contentDirectory, "shop-emblem-weights.json"),
+    services.GetRequiredService<UniformShopContent>(), services.GetRequiredService<ItemIndexContent>(),
+    services.GetRequiredService<RewardInventory>(), services.GetRequiredService<EmblemContent>(),
+    services.GetRequiredService<ShopRedemptionContent>()));
+builder.Services.AddSingleton(services => new ShopService(services.GetRequiredService<IHeroGrowthAccountStore>(),
+    services.GetRequiredService<ShopCatalog>().Offers, services.GetRequiredService<ItemIndexContent>(),
+    services.GetRequiredService<RewardInventory>(), services.GetRequiredService<EmblemService>(),
+    services.GetRequiredService<ShopRedemptionContent>().Offers, services.GetRequiredService<ShopRedemptionContent>().Progress,
+    services.GetRequiredService<MailboxService>()));
+builder.Services.AddSingleton<ShopResponses>();
+builder.Services.AddSingleton(services => ShopRedemptionContent.Load(
+    Path.Combine(contentDirectory, "point-shop-content.json.gz"),
+    services.GetRequiredService<UniformShopContent>(),
+    services.GetRequiredService<ItemIndexContent>(), services.GetRequiredService<ItemPackageContent>(),
+    services.GetRequiredService<RewardInventory>(), services.GetRequiredService<MailboxService>()));
 builder.Services.AddSingleton(services => SquadContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "squad-content.json"),
     services.GetRequiredService<HigherGrowthContent>(), services.GetRequiredService<ItemIndexContent>()));
@@ -142,6 +162,7 @@ builder.Services.AddSingleton(services => CraftingContent.Load(
 builder.Services.AddSingleton<CraftingService>();
 builder.Services.AddSingleton<CraftingHeroRewards>();
 builder.Services.AddSingleton<CraftingRequests>();
+builder.Services.AddSingleton<ItemPackageService>();
 builder.Services.AddSingleton<ItemUseDispatcher>();
 builder.Services.AddSingleton<SharedInventoryDispatcher>();
 builder.Services.AddSingleton<HigherGrowthResponses>();
@@ -160,6 +181,8 @@ builder.Services.AddSingleton(services => new Iso8PopularRankResponses(
 builder.Services.AddSingleton<AccountResponses>();
 
 var app = builder.Build();
+// Resolve the new content before opening or migrating an account database.
+_ = app.Services.GetRequiredService<ShopResponses>();
 // Release only after the host has drained and stopped serving requests.
 // The outer using still disposes the lease if startup fails.
 if (developmentLease is not null)

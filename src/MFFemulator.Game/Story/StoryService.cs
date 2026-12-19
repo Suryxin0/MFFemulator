@@ -158,9 +158,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
     private JsonObject Envelope(Account account, JsonObject state, long now)
     {
         var desc = content.Info.DeepClone().AsObject();
-        var ugi = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
-        foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
-        desc["ugi"] = ugi;
+        desc["ugi"] = CurrencyChanges.Project(account);
         desc["themeInfo"] = state["themeInfo"]!.DeepClone();
         return new JsonObject { ["err"] = 0, ["now"] = now, ["desc"] = desc };
     }

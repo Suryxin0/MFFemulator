@@ -46,7 +46,7 @@ else
             <input type="hidden" name="category" value="@Model.Category" />
             <label for="resource">货币</label>
             <select id="resource" name="resource">
-                @foreach (var balance in Model.State.Balances.OrderBy(x => x.Key))
+                @foreach (var balance in Model.State.Balances.Where(x => x.Key != MFFemulator.Game.Accounts.ShopPoints.Resource).OrderBy(x => x.Key))
                 {
                     <option value="@balance.Key">@balance.Key · @balance.Value</option>
                 }

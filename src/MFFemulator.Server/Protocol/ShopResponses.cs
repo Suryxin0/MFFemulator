@@ -1,0 +1,175 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
+
+namespace MFFemulator.Server.Protocol;
+
+public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, StartupResponses startup, ShopRedemptionContent points)
+{
+    private readonly JsonNode initialFarming = startup.Copy("Login", 0)["desc"]!["fInfo"]!.DeepClone();
+    private readonly int firstPurchaseEvent = (int)startup.Copy("Login", 0)["desc"]!["events"]!.AsArray()
+        .Single(x => (int?)x?["eventType"] == 47)!["eventNo"]!;
+    public int MileageGroup { get; } = (int)startup.Copy("Login2", 0)["desc"]!["mCG"]!;
+
+    public JsonObject Catalogue(Account account, long now, string? clientVersion)
+    {
+        var desc = catalog.Catalogue(clientVersion);
+        desc["emblemToDataGoodsID"] = new JsonArray(catalog.Offers.Values
+            .Where(x => x.Candidates?.Any(candidate => catalog.EmblemIds.Contains(candidate.Value)) == true)
+            .Select(x => (JsonNode)JsonValue.Create(x.Id)!).ToArray());
+        WriteCounts(desc, account, now);
+        WriteMileage(desc, account, now);
+        WriteFirstPurchase(desc, account);
+        return Reply(now, desc);
+    }
+
+    public static JsonObject Rotation(long now) =>
+        Reply(now, new JsonObject { ["rotationGoodsList"] = new JsonArray() });
+
+    public JsonObject FarmingInfo(Account account, long now)
+    {
+        var profile = JsonNode.Parse(account.Progress.Single(x => x.Name == "accountInfo").ValueJson)!;
+        var farming = account.Progress.SingleOrDefault(x => x.Name == "fInfo");
+        return Reply(now, new JsonObject
+        {
+            ["chaoticStone"] = profile["chaoticStone"]?.DeepClone(),
+            ["fInfo"] = farming is null ? initialFarming.DeepClone() : JsonNode.Parse(farming.ValueJson),
+            ["ugi"] = CurrencyChanges.Project(account),
+        });
+    }
+
+    public static JsonObject WarzoneGoods(Account account, long now)
+    {
+        var desc = new JsonObject { ["ugi"] = CurrencyChanges.Project(account), ["warZoneShopBuffList"] = new JsonArray() };
+        // Items use the common catalog. A loaded battle state can refresh the
+        // scene, while the shop entry alone does not create a season or record.
+        if (account.Progress.SingleOrDefault(x => x.Name == "wzInfo") is { } warzone)
+            desc["wzInfo"] = JsonNode.Parse(warzone.ValueJson);
+        return Reply(now, desc);
+    }
+
+    public void WriteCounts(JsonObject desc, Account account, long now) => WriteCounts(desc, shop.Counts(account, now));
+
+    public void WriteMileage(JsonObject desc, Account account, long now)
+    {
+        var mileage = PaidShopProgress.Mileage(account, now);
+        desc["mC"] = mileage.Points;
+        desc["nmRT"] = mileage.ResetsAt;
+        desc["mCG"] = MileageGroup;
+    }
+
+    public void WriteFirstPurchase(JsonObject desc, Account account)
+    {
+        var count = !PaidShopProgress.HasFirstPurchase(account) ? -1 :
+            PaidShopProgress.HasClaimedFirstPurchase(account) ? 1 : 0;
+        desc["firstPurchaseInfo"] = new JsonObject { ["eventNo"] = firstPurchaseEvent, ["rewardCount"] = count };
+    }
+
+    public Task<JsonObject?> ClaimFirstPurchaseAsync(AccountSession session, CancellationToken cancellationToken) =>
+        shop.ClaimFirstPurchaseAsync(session, (account, reward, now) =>
+        {
+            var desc = new JsonObject
+            {
+                ["rewardItem"] = new JsonObject { ["type"] = reward.Type, ["value"] = reward.Value, ["qty"] = reward.Quantity },
+                ["unreadMailCount"] = MailboxService.Count(account, now),
+            };
+            WriteFirstPurchase(desc, account);
+            return Reply(now, desc);
+        }, cancellationToken);
+
+    public Task<JsonObject?> BuyAsync(AccountSession session, IReadOnlyDictionary<string, string> parameters,
+        CancellationToken cancellationToken)
+    {
+        if (!Number(parameters, "goodsID", out var id) || string.IsNullOrEmpty(parameters.GetValueOrDefault("cKey")))
+            return Task.FromResult<JsonObject?>(null);
+        var quantity = 1;
+        var countField = parameters.ContainsKey("fpPurchseQty") ? "fpPurchseQty" : "purchseQty";
+        if (parameters.ContainsKey(countField) && !Number(parameters, countField, out quantity))
+            return Task.FromResult<JsonObject?>(null);
+        int? selection = null;
+        if (parameters.TryGetValue("pickItemID", out var pick) && pick is not ("-1" or "0"))
+        {
+            if (!Number(parameters, "pickItemID", out var value)) return Task.FromResult<JsonObject?>(null);
+            selection = value;
+        }
+        if (parameters.ContainsKey("fpPurchseQty") && parameters.ContainsKey("purchseQty") ||
+            parameters.GetValueOrDefault("freePurchase") == "1" ||
+            Number(parameters, "pAdID", out var advantage) && advantage != 0)
+            return Task.FromResult<JsonObject?>(null);
+        return shop.ExecuteAsync(session, MutationFingerprint.For(parameters), new(id, quantity, selection), MileageGroup,
+            Purchase, cancellationToken);
+    }
+
+    private JsonObject Purchase(Account account, ShopPurchaseResult result, long now)
+    {
+        var wallet = CurrencyChanges.Project(account);
+        var profile = JsonNode.Parse(account.Progress.Single(x => x.Name == "accountInfo").ValueJson)!;
+        var desc = new JsonObject
+        {
+            ["boughtGoodsID"] = result.Goods,
+            ["purchaseCount"] = result.Purchased,
+            [UniformService.FirstPurchaseField] = UniformService.FirstPriceEligible(account) ? 1 : 0,
+            ["isSendMail"] = result.SelectionDeferred ? 1 : 0,
+            ["bonusGoodsYN"] = 0,
+            ["unreadMailCount"] = MailboxService.Count(account, now),
+            ["coin"] = wallet["gcoin"]!.DeepClone(),
+            ["energy"] = wallet["ge"]!.DeepClone(),
+            ["maxEnergy"] = wallet["gmaxE"]!.DeepClone(),
+            ["energyChargeTime"] = wallet["geCTime"]?.DeepClone(),
+            ["friendshipPoint"] = profile["friendshipPoint"]?.DeepClone(),
+            ["chaoticStone"] = profile["chaoticStone"]?.DeepClone(),
+            ["ugi"] = wallet,
+            ["updateItemList"] = new JsonArray(result.Items.Select(x => (JsonNode)InventoryChanges.ProjectItem(x)).ToArray()),
+        };
+        var offer = catalog.Offers.GetValueOrDefault(result.Goods) ?? points.Offers[result.Goods].Offer;
+        if (offer.Reward.Type is 300 or 307)
+            desc["attachList"] = new JsonArray(result.Rewards.Select(x => (JsonNode)new JsonObject
+            {
+                ["type"] = x.Type, ["value"] = x.Value, ["qty"] = x.Quantity,
+                ["hl"] = x.Highlight, ["jp"] = x.Jackpot, ["ahgi"] = 0,
+                ["cx"] = x.Type == 100 && catalog.EmblemIds.Contains(x.Value) ? 5 : 0,
+            }).ToArray());
+        else
+            desc["attachedItemList"] = new JsonArray(result.Rewards.Select(x => (JsonNode)new JsonObject
+            {
+                ["type"] = x.Type, ["value"] = x.Value, ["qty"] = x.Quantity,
+                ["hl"] = x.Highlight, ["orderID"] = 0, ["id"] = 0,
+            }).ToArray());
+        if (result.Emblems is { } emblems)
+        {
+            desc["attachEmblemList"] = new JsonArray(emblems.Added.Select(x => (JsonNode)new JsonObject
+                { ["level"] = 1, ["emblemID"] = x }).ToArray());
+            desc["convertEmblemList"] = new JsonArray(emblems.Converted.Select(x => (JsonNode)new JsonObject
+                { ["originalEmblem"] = x.Id, ["replaceItemID"] = x.Material, ["replaceQty"] = x.Quantity }).ToArray());
+            desc[EmblemService.StateField] = emblems.State;
+        }
+        if (result.UsedPoints)
+        {
+            desc["updateItemList"]!.AsArray().Add(ShopPointItem.Project(account));
+            WriteMileage(desc, account, now);
+            WriteFirstPurchase(desc, account);
+            if (account.Progress.SingleOrDefault(x => x.Name == "vip") is { } vip) desc["vip"] = JsonNode.Parse(vip.ValueJson);
+        }
+        WriteCounts(desc, result.Counts);
+        return Reply(now, desc);
+    }
+
+    private static void WriteCounts(JsonObject desc, IReadOnlyList<ShopCount> counts)
+    {
+        desc["dpc"] = CountRows(counts, x => x.Daily);
+        desc["pll"] = CountRows(counts, x => x.Limited);
+        desc["plnat"] = new JsonArray(counts.Where(x => x.AvailableAt > 0).Select(x => (JsonNode)new JsonObject
+            { ["goodsID"] = x.Goods, ["naTime"] = x.AvailableAt }).ToArray());
+    }
+
+    private static JsonArray CountRows(IReadOnlyList<ShopCount> counts, Func<ShopCount, int> amount) =>
+        new(counts.Where(x => amount(x) > 0).Select(x => (JsonNode)new JsonObject
+            { ["goodsID"] = x.Goods, ["cnt"] = amount(x) }).ToArray());
+
+    private static bool Number(IReadOnlyDictionary<string, string> parameters, string key, out int number) =>
+        int.TryParse(parameters.GetValueOrDefault(key), NumberStyles.None, CultureInfo.InvariantCulture, out number);
+
+    private static JsonObject Reply(long now, JsonObject desc) => new() { ["err"] = 0, ["now"] = now, ["desc"] = desc };
+}

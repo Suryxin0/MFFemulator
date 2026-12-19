@@ -51,11 +51,25 @@ public sealed class InventoryChangesTests
     public void FiniteAndSingleInstanceMetadataRetainTheirExistingBehavior()
     {
         var account = new Account { Label = "finite", TemplateId = "test" };
-        InventoryChanges.Add(account, 1001, 100, 100, 250);
+        InventoryChanges.Add(account, 115, 601, 100, 250);
         Assert.Equal(new long[] { 100, 100, 50 }, account.Items.Select(x => x.Quantity));
         var instances = InventoryChanges.Add(account, 1002, 106, 1, 2);
         Assert.Equal(2, instances.Count);
         Assert.All(instances, x => Assert.Equal(1, x.Quantity));
         Assert.Equal(5, account.Items.Select(x => x.InstanceId).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData(222, 601, 10000)]
+    [InlineData(292, 601, 10000)]
+    [InlineData(414, 601, 10000)]
+    [InlineData(1001, 100, 100)]
+    public void RawMaximaOutsideTheClientLimitListDoNotSplitStacks(int id, int type, int maximum)
+    {
+        var account = new Account { Label = "stack", TemplateId = "test" };
+        var first = Assert.Single(InventoryChanges.Add(account, id, type, maximum, 50_000));
+        var second = Assert.Single(InventoryChanges.Add(account, id, type, maximum, 100));
+        Assert.Same(first, second);
+        Assert.Equal(50_100, Assert.Single(account.Items).Quantity);
     }
 }

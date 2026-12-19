@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Server.Protocol;
 
@@ -11,7 +12,7 @@ public sealed record ItemUseDispatchResult(bool Handled, JsonObject? Response);
 public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroTypes,
     HeroTypeResponses typeResponses, HeroGrowthService growth, HeroGrowthResponses growthResponses,
     PotentialTicketService potential, HeroPromotionTicketService promotion, UniformService uniforms, UruService uru,
-    ArtifactService artifacts, SpecialEquipmentService specialEquipment, ComicCardService cards)
+    ArtifactService artifacts, SpecialEquipmentService specialEquipment, ComicCardService cards, ItemPackageService packages)
 {
     private const string Operation = "UseItem";
 
@@ -40,6 +41,14 @@ public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroType
             return new(true, await uniforms.HandleAsync(session, Operation, p, cancellationToken));
         if (int.TryParse(itemType, out var type) && (Iso8Service.IsIso8(type) || type == 340))
             return new(true, await iso8.HandleAsync(session, Operation, p, cancellationToken));
+        if (ItemPackageContent.IsContainer(type))
+        {
+            if (!long.TryParse(p.GetValueOrDefault("isn"), out var packageSerial) ||
+                !int.TryParse(p.GetValueOrDefault("cnt"), out var packageCount) ||
+                string.IsNullOrEmpty(p.GetValueOrDefault("cKey"))) return new(true, null);
+            return new(true, await packages.OpenAsync(session, MutationFingerprint.For(p), new(packageSerial, type, packageCount),
+                ItemPackageResponses.Open, cancellationToken));
+        }
 
         if (HeroTypeService.HandlesTicket(itemType))
         {

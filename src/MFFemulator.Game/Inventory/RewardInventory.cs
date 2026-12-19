@@ -5,13 +5,84 @@ using MFFemulator.Game.Characters;
 namespace MFFemulator.Game.Inventory;
 
 public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8, SpecialEquipmentService special,
-    ArtifactService artifacts, ComicCardService cards)
+    ArtifactService artifacts, ComicCardService cards, ItemPackageContent? packages = null)
 {
     private readonly Dictionary<int, ItemDefinition> definitions = inventory.Items.ToDictionary(x => x.ItemId);
 
-    internal bool CanAdd(int itemId) => definitions.TryGetValue(itemId, out var item) &&
-        (item.AdminStackGrantSupported || item.ItemType is 122 or 602 or SpecialEquipmentService.InventoryType
-            or ArtifactService.ItemType or ComicCardService.ItemType || Iso8Service.IsIso8(item.ItemType));
+    public bool CanAdd(int itemId) => definitions.TryGetValue(itemId, out var item) &&
+        (CanAddOrdinary(item) || ContainerRewards(itemId) is not null);
+
+    private static bool CanAddOrdinary(ItemDefinition item) =>
+        item.AdminStackGrantSupported || item.ItemType is 122 or 602 or SpecialEquipmentService.InventoryType
+            or ArtifactService.ItemType or ComicCardService.ItemType || Iso8Service.IsIso8(item.ItemType);
+
+    public bool CanGrantFixed(int type, int value) =>
+        CurrencyChanges.RewardResource(type) is not null || type == 100 && CanAdd(value);
+
+    public bool CanResolve(ShopReward reward) => reward.Quantity > 0 &&
+        (reward.Type == 300 ? HasFixedDraw(reward.Value) : CanGrantFixed(reward.Type, reward.Value));
+
+    internal IReadOnlyList<ShopReward>? ContainerRewards(int itemId)
+    {
+        if (packages is null || !definitions.TryGetValue(itemId, out var item) || !ItemPackageContent.IsContainer(item.ItemType))
+            return null;
+        var rows = item.ItemType == 300
+            ? HasFixedDraw(item.UseValue) ? [new ShopReward(300, item.UseValue, 1)] : null
+            : packages.Packages.GetValueOrDefault(item.UseValue);
+        return rows is { Length: > 0 } && rows.All(r => r.Quantity > 0 &&
+            (r.Type == 300 ? HasFixedDraw(r.Value) : IsOrdinaryReward(r))) ? rows : null;
+    }
+
+    internal IEnumerable<ShopReward> Resolve(ShopReward reward, int multiplier, Func<int, int> draw)
+    {
+        var count = checked(reward.Quantity * multiplier);
+        if (reward.Type != 300)
+        {
+            yield return reward with { Quantity = count };
+            yield break;
+        }
+        var pool = packages!.Draws[reward.Value];
+        for (var i = 0; i < count; i++)
+        {
+            var roll = draw(1_000_000);
+            foreach (var choice in pool)
+            {
+                roll -= choice.Weight;
+                if (roll >= 0) continue;
+                yield return choice;
+                break;
+            }
+            if (roll >= 0) throw new InvalidDataException("Item reward probabilities do not cover the draw.");
+        }
+    }
+
+    private bool HasFixedDraw(int pool) => packages?.Draws.TryGetValue(pool, out var choices) == true &&
+        choices.All(IsOrdinaryReward);
+
+    internal IReadOnlyList<ShopReward> FixedDraw(int pool) => HasFixedDraw(pool) ? packages!.Draws[pool] : [];
+
+    private bool IsOrdinaryReward(ShopReward reward) =>
+        CurrencyChanges.RewardResource(reward.Type) is not null || reward.Type == 100 &&
+        definitions.TryGetValue(reward.Value, out var item) && CanAddOrdinary(item);
+
+    internal IReadOnlyList<AccountItem> GrantFixed(Account account, int type, int value, int quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        if (CurrencyChanges.RewardResource(type) is { } wallet)
+        {
+            var amount = account.Balances.Single(x => x.Resource == wallet).Amount;
+            _ = checked((int)(amount + quantity));
+            CurrencyChanges.Add(account, wallet, quantity);
+            return [];
+        }
+
+        if (type != 100 || !CanAdd(value))
+            throw new InvalidDataException("Unsupported fixed reward.");
+        if (definitions[value].MaxStack != 1) return Add(account, value, quantity);
+        var rows = new List<AccountItem>();
+        for (var i = 0; i < quantity; i++) rows.AddRange(Add(account, value, 1));
+        return rows;
+    }
 
     internal IReadOnlyList<AccountItem> Add(Account account, int itemId, int quantity)
     {
@@ -23,6 +94,7 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
             ComicCardService.ItemType => cards.GenerateRewardOptions(item.ItemId),
             var type when Iso8Service.IsIso8(type) => (0, iso8.GenerateRewardOptions(item.ItemId)),
             122 or 602 => (0, ""),
+            var type when ItemPackageContent.IsContainer(type) && ContainerRewards(itemId) is not null => (0, ""),
             _ when item.AdminStackGrantSupported => (0, ""),
             _ => throw new InvalidDataException("No generator for this reward item."),
         };

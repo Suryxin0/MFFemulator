@@ -50,9 +50,7 @@ public sealed class TeamService(IGameAccountStore accounts, TeamContent content)
             desc["heroID"] = profile["heroID"]!.DeepClone();
             desc["curDeck"] = deck;
             desc["startIdx"] = profile["startIdx"]!.DeepClone();
-            var ugi = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
-            foreach (var balance in account.Balances) ugi[balance.Resource] = balance.Amount;
-            desc["ugi"] = ugi;
+            desc["ugi"] = CurrencyChanges.Project(account);
             if (signature is not null)
             {
                 receipts[signature] = response.DeepClone();

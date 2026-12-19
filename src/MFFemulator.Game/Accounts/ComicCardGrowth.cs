@@ -94,7 +94,7 @@ public sealed partial class ComicCardService
     {
         var before = data.Items[item.ItemId];
         var next = variants[(before.Group, before.Grade + 1)];
-        var quality = probabilities.UpgradeQuality(before.Grade, Roll);
+        var quality = probabilities.DrawQuality(before.Grade, Roll);
         var option = BaseOptions(next, quality);
         item.ItemId = next.Id;
         var fields = Fields(item);
@@ -144,7 +144,7 @@ public sealed partial class ComicCardService
     internal (int Quality, string Options) GenerateRewardOptions(int itemId)
     {
         var card = data.Items[itemId];
-        var quality = probabilities.UpgradeQuality(card.Grade - 1, Roll);
+        var quality = probabilities.DrawQuality(Math.Min(card.Grade, data.MaxGrade), Roll);
         return (quality, BaseOptions(card, quality));
     }
 

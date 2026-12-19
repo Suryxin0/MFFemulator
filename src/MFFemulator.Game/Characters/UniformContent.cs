@@ -48,19 +48,21 @@ public sealed record UniformOffer(int Id, int Group, int PriceType, int PriceIte
 public sealed class UniformShopContent
 {
     public string ShopVersion { get; }
+    public string SourceSha256 { get; }
     public IReadOnlyDictionary<int, UniformOffer> Goods { get; }
 
-    public UniformShopContent(string shopVersion, IReadOnlyDictionary<int, UniformOffer> goods)
+    public UniformShopContent(string shopVersion, IReadOnlyDictionary<int, UniformOffer> goods, string sourceSha256 = "")
     {
-        ShopVersion = shopVersion; Goods = goods;
+        ShopVersion = shopVersion; Goods = goods; SourceSha256 = sourceSha256;
     }
 
     public static UniformShopContent Load(string path, UniformContent uniforms)
     {
         var source = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         var version = (string?)source["shopVersion"];
+        var digest = (string?)source["sourceSha256"];
         if ((string?)source["sourceVersion"] != uniforms.SourceVersion || string.IsNullOrEmpty(version) ||
-            !version.All(char.IsAsciiDigit) || ((string?)source["sourceSha256"])?.Length != 64)
+            !version.All(char.IsAsciiDigit) || digest?.Length != 64)
             throw new InvalidDataException("Uniform shop content version mismatch.");
         var result = new Dictionary<int, UniformOffer>();
         foreach (var (key, raw) in source["goods"]!.AsObject())
@@ -85,7 +87,7 @@ public sealed class UniformShopContent
                 L("fpp"), L("st"), L("et"), L("sst"), L("set"), row));
         }
         if (result.Count == 0) throw new InvalidDataException("No applicable uniform offers.");
-        return new UniformShopContent(version, result);
+        return new UniformShopContent(version, result, digest);
     }
 
     private static bool Flag(JsonNode? node) => node is JsonValue value &&

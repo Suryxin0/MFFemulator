@@ -50,7 +50,7 @@ public static class GameEndpoints
         UniformService uniforms, UruService uruService, ArtifactService artifacts, SpecialEquipmentService specialEquipment,
         ComicCardService cards, SwordService swords, JarvisService jarvis, EmblemService emblems,
         SharedInventoryDispatcher sharedInventory, MailboxService mailbox, MailboxResponses mailResponses, AgentService agent,
-        SquadService squads, CraftingService crafting, CraftingRequests craftingRequests, AccountGuideService guides,
+        SquadService squads, CraftingService crafting, CraftingRequests craftingRequests, AccountGuideService guides, ShopResponses shop,
         CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
@@ -212,15 +212,23 @@ public static class GameEndpoints
                         return Results.Bytes(codec.WriteResponse(uru.ToJsonString(), session.PacketKey, false), "application/octet-stream");
                     break;
                 case "GetGoodsList" when session is not null:
-                    return Results.Bytes(codec.WriteResponse(uniforms.GoodsList(now,
+                    var shopAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (shopAccount is null) return Results.StatusCode(401);
+                    return Results.Bytes(codec.WriteResponse(shop.Catalogue(shopAccount, now,
                             decoded.GetParameters().GetValueOrDefault("shopVersion")).ToJsonString(), session.PacketKey, true),
                         "application/octet-stream");
+                case "GetFarmingInfo" when session is not null:
+                    var supportAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (supportAccount is null) return Results.StatusCode(401);
+                    return Results.Bytes(codec.WriteResponse(shop.FarmingInfo(supportAccount, now).ToJsonString(),
+                        session.PacketKey, false), "application/octet-stream");
+                case "GetWarZoneGoodsList" when session is not null:
+                    var warzoneAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (warzoneAccount is null) return Results.StatusCode(401);
+                    return Results.Bytes(codec.WriteResponse(ShopResponses.WarzoneGoods(warzoneAccount, now).ToJsonString(),
+                        session.PacketKey, false), "application/octet-stream");
                 case "GetRotationGoodsList" when session is not null:
-                    // The verified Login2 snapshot has no rotation entries.
-                    // Do not reopen historical goods as a rotation fallback.
-                    var rotation = new JsonObject { ["err"] = 0, ["now"] = now, ["desc"] = new JsonObject
-                        { ["rotationGoodsList"] = responses.Copy("Login2", now)["desc"]?["rotationGoodsList"]?.DeepClone() ?? new JsonArray() } };
-                    return Results.Bytes(codec.WriteResponse(rotation.ToJsonString(), session.PacketKey, false),
+                    return Results.Bytes(codec.WriteResponse(ShopResponses.Rotation(now).ToJsonString(), session.PacketKey, false),
                         "application/octet-stream");
                 case "EquipCostume" or "UpgradeCostume" or "ChangeCostumeOption" when session is not null:
                 case "BuyGoods" when session is not null && uniforms.IsUniformGoods(decoded.GetParameters()):
@@ -229,6 +237,18 @@ public static class GameEndpoints
                     var uniform = await uniforms.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
                     if (uniform is not null)
                         return Results.Bytes(codec.WriteResponse(uniform.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
+                case "BuyGoods" when session is not null:
+                    knownHandler = true;
+                    if (await shop.BuyAsync(session.Binding, decoded.GetParameters(), cancellationToken) is { } purchase)
+                        return Results.Bytes(codec.WriteResponse(purchase.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
+                case "GetFirstPurchaseReward" when session is not null:
+                    knownHandler = true;
+                    if (await shop.ClaimFirstPurchaseAsync(session.Binding, cancellationToken) is { } firstPurchase)
+                        return Results.Bytes(codec.WriteResponse(firstPurchase.ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
                     break;
                 case "ItemLockAndUnLock" or "SellSeveralItems" or "ConvertItem" when session is not null:

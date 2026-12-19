@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Game.Accounts;
 
@@ -8,16 +9,21 @@ internal sealed record CraftingHeroGrant(MailReward Reward, JsonObject? Hero = n
     JsonArray? SquadProgress = null, long? Representative = null);
 
 public sealed class CraftingHeroRewards(CraftingContent crafting, HigherGrowthContent heroes, HeroGrowthContent growth,
-    EquipmentContent equipment, SquadService squads)
+    EquipmentContent equipment, SquadService squads, ItemPackageContent? packages = null)
 {
     private readonly ILookup<(int Group, int Tier, int Grade, int Uniform), HigherHero> forms =
         heroes.Heroes.Values.ToLookup(x => (x.Group, x.Tier, x.Grade, x.Uniform));
 
-    internal bool Supports(int pool) => crafting.HeroChoices.ContainsKey(pool);
+    internal bool Supports(int pool) => Choices(pool) is { Count: > 0 };
+
+    private IReadOnlyDictionary<int, CraftingHeroChoice>? Choices(int pool) =>
+        crafting.HeroChoices.GetValueOrDefault(pool) ?? packages?.ShopHeroChoices.GetValueOrDefault(pool);
+
+    internal ShopReward[]? Draw(int pool) => packages?.HeroMailDraws.GetValueOrDefault(pool);
 
     internal CraftingHeroGrant? Grant(Account account, int pool, int choice, long now)
     {
-        if (!crafting.HeroChoices.TryGetValue(pool, out var candidates) || !candidates.TryGetValue(choice, out var reward) ||
+        if (Choices(pool) is not { } candidates || !candidates.TryGetValue(choice, out var reward) ||
             !heroes.Heroes.TryGetValue(choice, out var target)) return null;
 
         var previous = account.Characters.SingleOrDefault(x => (int?)JsonNode.Parse(x.DetailsJson)?["gid"] == target.Group);
@@ -31,17 +37,36 @@ public sealed class CraftingHeroRewards(CraftingContent crafting, HigherGrowthCo
         if (effective is null) return null;
         var initial = growth.Summons[effective.Group].Hero;
         var value = previous is null ? initial.DeepClone().AsObject() : HeroGrowthService.Snapshot(previous);
-        if (!EquipmentRankChanges.CompleteBaseline(value, initial["equipments"]!.AsArray(), effective.Group,
-                heroes.Constants["REQ_POTENTIAL_SEARCH_GEAR"], equipment, RandomNumberGenerator.GetInt32))
-            throw new InvalidDataException("The selected hero has no complete Tier-2 equipment ladder.");
+        var level = (int)value["lv"]!;
+        var experience = (long)value["exp"]!;
+        var cap = effective.MaximumLevel;
+        if (target.Tier >= 2)
+        {
+            var thirdTier = target.Tier == 3;
+            var equipmentRank = heroes.Constants[thirdTier ? "REQ_INFINITY_UPGRADE_GEAR" : "REQ_POTENTIAL_SEARCH_GEAR"];
+            if (!EquipmentRankChanges.CompleteBaseline(value, initial["equipments"]!.AsArray(), effective.Group,
+                    equipmentRank, equipment, RandomNumberGenerator.GetInt32))
+                throw new InvalidDataException("The reward hero has no complete equipment ladder.");
 
-        // Match a six-star hero at the point of ordinary Tier-2 advancement.
+            value["aLv"] = heroes.Constants["REQ_POTENTIAL_SEARCH_MASTERY"];
+            var potential = thirdTier ? heroes.PotentialLimits[0] + 1 : 0;
+            if (!thirdTier || ((int?)value["pg"] ?? 0) < potential)
+            {
+                value["pg"] = potential;
+                value["psp"] = 0;
+                value["rpup"] = 0;
+            }
+            var minimum = thirdTier ? heroes.Potentials[$"{effective.Group}:{potential}"].MaximumLevel : cap;
+            cap = thirdTier ? Math.Max(minimum, (int)value["mLv"]!) : minimum;
+            if (!thirdTier || level <= minimum)
+            {
+                level = minimum;
+                experience = 0;
+            }
+        }
+
         value["grade"] = effective.Grade;
-        value["aLv"] = heroes.Constants["REQ_POTENTIAL_SEARCH_MASTERY"];
-        value["mLv"] = effective.MaximumLevel;
-        value["pg"] = 0;
-        value["psp"] = 0;
-        value["rpup"] = 0;
+        value["mLv"] = cap;
         if (value.ContainsKey("tier")) value["tier"] = effective.Tier;
         var learned = value["skill"]!.AsArray().Select(x => (int)x!).ToArray();
         value["skill"] = new JsonArray(effective.Skills.Take(6).Select((id, index) =>
@@ -54,7 +79,7 @@ public sealed class CraftingHeroRewards(CraftingContent crafting, HigherGrowthCo
         var hero = new AccountCharacter
         {
             AccountId = account.Id, CharacterId = effective.Id,
-            Level = effective.MaximumLevel, Experience = 0, DetailsJson = value.ToJsonString(),
+            Level = level, Experience = experience, DetailsJson = value.ToJsonString(),
         };
         var before = squads.Project(account, now);
         long? representative = null;

@@ -35,7 +35,14 @@ public static class CurrencyChanges
     public static JsonObject Project(Account account)
     {
         var value = JsonNode.Parse(account.Progress.Single(x => x.Name == "ugi").ValueJson)!.AsObject();
-        foreach (var balance in account.Balances) value[balance.Resource] = balance.Amount;
+        value.Remove(ShopPoints.Resource);
+        foreach (var balance in account.Balances.Where(x => x.Resource != ShopPoints.Resource))
+            value[balance.Resource] = balance.Amount;
         return value;
     }
+
+    public static string? RewardResource(int type) => type switch
+    {
+        2 => "ge", 3 => "gcoin", 4 => "gcashFree", 14 => "gcashPay", 28 => "gbp", _ => null,
+    };
 }
