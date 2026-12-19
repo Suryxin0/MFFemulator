@@ -64,9 +64,10 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
 
     internal EpisodeCompletion? CompleteBattle(Account account, int episode, int stage, long now) =>
         BattleEpisode(stage) is { } data && data.Id == episode &&
-            (data.Type == 2 || ActiveBattle(account, stage) == episode) ? Complete(account, data, now) : null;
+            (data.Type == 2 || ActiveBattle(account, stage) == episode)
+            ? Complete(account, data, now, challengeVictory: data.Type == 2) : null;
 
-    private EpisodeCompletion Complete(Account account, DynamicEpisode episode, long now)
+    private EpisodeCompletion Complete(Account account, DynamicEpisode episode, long now, bool challengeVictory = false)
     {
         var info = Info(account);
         var rows = Episodes(info, episode.Story);
@@ -78,6 +79,8 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
             rows.Add(row);
         }
         row["clearCount"] = checked(((int?)row["clearCount"] ?? 0) + 1);
+        if (challengeVictory && (int?)info["maxCashBox"] is > 0 and var maximum)
+            info["cashBox"] = Math.Min(maximum, checked(((int?)info["cashBox"] ?? 0) + 20));
         var rewards = first ? content.EpisodeRewards[episode.RewardGroup].ToArray() : [];
         var fixedRewards = rewards.Where(awards.CanGrant).ToArray();
         var emblemRewards = rewards.Where(x => x.Type == 100 && emblems.IsEmblem(x.Value))

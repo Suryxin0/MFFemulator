@@ -32,6 +32,17 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         CancellationToken cancellationToken)
     {
         var fingerprint = fields.ContainsKey("cKey") ? MutationFingerprint.For(fields) : null;
+        if (operation is "GetEpicQuestAdditionalReward" or "GetEpicQuestAdditionalRewardAll")
+        {
+            if (!Number(fields, "eqgi", out var group)) return Task.FromResult<JsonObject?>(null);
+            int? quest = null;
+            if (operation == "GetEpicQuestAdditionalReward")
+            {
+                if (!Number(fields, "questID", out var questId)) return Task.FromResult<JsonObject?>(null);
+                quest = questId;
+            }
+            return epic.ClaimDeluxeAsync(session, group, quest, fingerprint, DeluxeReward, cancellationToken);
+        }
         if (operation == "DispatchHeroes")
         {
             if (!Number(fields, "chapter", out var chapter) || !fields.TryGetValue("dispatchList", out var list) ||
@@ -72,11 +83,12 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         if (!Number(fields, "stageID", out var stage)) return Task.FromResult<JsonObject?>(null);
         if (operation == "UseItem")
         {
-            if (fields.GetValueOrDefault("hiddenTicketISN") is not (null or "0") ||
-                !Number(fields, "ticketCount", out var count) ||
+            if (!Number(fields, "ticketCount", out var count) ||
+                !long.TryParse(fields.GetValueOrDefault("hiddenTicketISN", "0"), NumberStyles.None,
+                    CultureInfo.InvariantCulture, out var hidden) ||
                 !long.TryParse(fields.GetValueOrDefault("isn"), NumberStyles.None, CultureInfo.InvariantCulture, out var serial))
                 return Task.FromResult<JsonObject?>(null);
-            return battles.SweepAsync(session, stage, serial, count, fingerprint, SweepReply, cancellationToken);
+            return battles.SweepAsync(session, stage, serial, count, hidden, fingerprint, SweepReply, cancellationToken);
         }
         if (operation == "StartStages")
         {
@@ -145,6 +157,20 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
             ["unreadMailCount"] = MailboxService.Count(account, now),
         });
 
+    private JsonObject DeluxeReward(Account account, WarMissionRewards rewards, long now)
+    {
+        var desc = ProjectRewards(account, rewards);
+        var result = new JsonObject
+        {
+            ["addRewardChannel"] = 1, ["attachedItemList"] = desc["attachedItemList"]!.DeepClone(),
+            ["updateItemList"] = desc["updateItemList"]!.DeepClone(),
+        };
+        desc["addRewardRet"] = result;
+        desc["eqsrList"] = epic.DeluxeClaims(account);
+        desc["repIconList"] = EpicQuestService.SpecialIcons(account);
+        return Reply(now, desc);
+    }
+
     private JsonObject Start(Account account, WarBattleStarted result, long now)
     {
         var wallet = CurrencyChanges.Project(account);
@@ -170,6 +196,18 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         }
         if (result.Episode is { } episode) WriteEpisode(account, desc, episode);
         if (result.DispatchObjectives is { Count: > 0 } objectives) desc["updatedAchievementList"] = objectives;
+        if (result.DispatchExperience is { } experience)
+        {
+            desc["dispatchLevel"] = experience.Level;
+            desc["dispatchExp"] = experience.Experience;
+            desc["addDispatchExp"] = experience.Earned;
+            desc["addDispatchExpBonusRate"] = experience.BonusRate;
+            desc["dispatchLevelReward"] = new JsonObject();
+        }
+        if (result.DimensionTarget is { } hero)
+            desc["rewardhero"] = new JsonArray(BattleReward(hero));
+        if (result.CollectionPart is { } part)
+            WriteEpicParts(account, desc, [PartRow(part, 0)]);
         if (result.EpicProgressChanged) desc["eqInfo"] = epic.Info(account);
         return Reply(now, desc);
     }
@@ -228,19 +266,43 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         desc["clientSendTicketCount"] = result.Clears.Count;
         desc["useClearTicketCount"] = result.Clears.Count;
         desc["clearTicketUseCnt"] = result.TicketCost;
-        desc["clearTicketRewardList"] = new JsonArray(result.Clears.Select(clear => (JsonNode)new JsonObject
+        desc["isUsingHiddenTicket"] = result.HiddenTicket is not null;
+        desc["isHiddenOpenCount"] = result.HiddenTicket is null ? 0 : result.Clears.Count;
+        if (result.HiddenTicket is { } hiddenTicket)
         {
+            desc["hiddenTicketISN"] = hiddenTicket.InstanceId;
+            desc["hiddenTicketQty"] = hiddenTicket.Quantity;
+        }
+        desc["clearTicketRewardList"] = new JsonArray(result.Clears.Select((clear, step) => (JsonNode)new JsonObject
+        {
+            ["clearStep"] = step,
             ["addFMScore"] = clear.Contribution,
             ["getCoins"] = clear.Rewards.Where(reward => reward.Type == 3).Sum(reward => reward.Quantity),
-            ["getItems"] = new JsonArray(clear.Rewards.Where(reward => reward.Type == 100)
-                .Select(reward => (JsonNode)new JsonObject
-                {
-                    ["itemID"] = reward.Value, ["itemType"] = 100, ["itemQty"] = reward.Quantity,
-                }).ToArray()),
+            ["getItems"] = new JsonArray(clear.Rewards.Where(reward => reward.Type == 100).Select(BattleReward).ToArray()),
+            ["rewardhero"] = clear.DimensionTarget is { } hero ? new JsonArray(BattleReward(hero)) : new JsonArray(),
+            ["bonusHiddenItems"] = clear.HiddenReward is { } hidden ? new JsonArray(BattleReward(hidden with { Type = 100 })) :
+                new JsonArray(),
         }).ToArray());
+        var parts = result.Clears.Select((clear, step) => clear.CollectionPart is { } part ? PartRow(part, step) : null)
+            .OfType<JsonObject>().ToArray();
+        if (parts.Length > 0) WriteEpicParts(account, desc, parts);
         if (result.Dimension) desc["fInfo"] = missions.DimensionInfo(account, now);
         if (result.EpicProgressChanged) desc["eqInfo"] = epic.Info(account);
         return Reply(now, desc);
+    }
+
+    private static JsonObject BattleReward(WarReward reward) => new()
+        { ["itemID"] = reward.Value, ["itemType"] = reward.Type, ["itemQty"] = reward.Quantity, ["idx"] = 0 };
+
+    private static JsonObject PartRow(EpicPartDrop part, int step) =>
+        new() { ["clearStep"] = step, ["partsID"] = part.Part, ["qty"] = part.Quantity };
+
+    private static void WriteEpicParts(Account account, JsonObject desc, JsonObject[] parts)
+    {
+        desc["collectedPartsList"] = new JsonArray(parts);
+        var state = EpicQuestService.Collection(account);
+        desc["eqcpList"] = state.Parts;
+        desc["eqcrList"] = state.Claimed;
     }
 
     private static JsonObject ProjectRewards(Account account, WarMissionRewards result)

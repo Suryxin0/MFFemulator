@@ -58,18 +58,33 @@ def build(rows, names, tables, odds, bonuses, conditional, version, digest, clie
             by_goods[row[1]].append(dict(starts=row[5], ends=row[6], reward=reward(row[3], row[4], row[2])))
 
     offers = []
+    war_deluxe = 194214
+    war_chest = 92030001
     for key, row in sorted(goods.items()):
         crystals = row[2] == 5 and row[27] == 4 and row[28] == 0 and row[29] > 0
+        war = None
+        vip_gain = row[29] if crystals else 0
+        if key == war_deluxe:
+            package = packs[row[28]]["list"]
+            unlock, = (entry for entry in package if entry["Type"] == 500)
+            ability = keyed(tables["ACTION_ABILITY"])[unlock["value"]]
+            quest_table = tables["EPIC_QUEST_SET"]
+            quest, = (entry for entry in quest_table.get("values", quest_table.get("list", []))
+                      if entry["deluxeAbility"] == ability["abilityId"])
+            war = dict(kind=1, ability=ability["abilityId"], group=quest["epicQuestGroup"], standardGoods=194213)
+            vip_gain = 2500  # 12.4.1 special deluxe details and user-supplied official screenshot.
+        elif key == war_chest:
+            war = dict(kind=2, ability=0, group=0)
         # New agent, subscription, event pass, relay and account-conditioned
         # offers are recovered inventory metadata for a later policy pass.
-        if (not (crystals or row[2] in (9, 23, 24)) or not row[18] or not names.get(key) or key in conditional
-                or any(row.get(i, 0) for i in (11, 13, 14, 15, 17, 21, 35, 40, 46))):
+        if (war is None and (not (crystals or row[2] in (9, 23, 24)) or not row[18] or not names.get(key) or key in conditional
+                or any(row.get(i, 0) for i in (11, 13, 14, 15, 17, 21, 35, 40, 46)))):
             continue
         wire = {field: row[i].decode("utf-8") if isinstance(row[i], bytes) else row[i]
                 for i, field in (FIELDS | {46: "webLink"}).items() if i in row and i != 10}
-        offers.append(dict(id=key, name=names[key], price=row[6], starts=row[22], ends=row[23], clientRow=wire,
+        offers.append(dict(id=key, name=names.get(key, ""), price=row[6], starts=row[22], ends=row[23], clientRow=wire,
                            dailyLimit=row[9], limit=row[20], resetType=row[43], resetValue=row[44],
-                           mileage=row.get(42, 0), vipGain=row[29] if crystals else 0,
+                           mileage=row.get(42, 0), vipGain=vip_gain, **({"war": war} if war is not None else {}),
                            primary=reward(row[27], row[28], row[29]),
                            bonus=([reward(row[24], row[25], row[26])] if row[24] else []),
                            timed=by_goods[key]))
@@ -93,6 +108,13 @@ def build(rows, names, tables, odds, bonuses, conditional, version, digest, clie
     heroes = keyed(tables["HERO_LIST"])
     hero_choices = {}
     hero_draws = {}
+    deluxe_package = goods[war_deluxe][28]
+    deluxe_hero, = (row["value"] for row in packs[deluxe_package]["list"] if row["Type"] == 200)
+    deluxe_form = heroes[deluxe_hero]
+    if deluxe_form["grade"] != 6 or deluxe_form["tier"] != 1:
+        raise ValueError("Unexpected epic deluxe hero baseline")
+    hero_choices[deluxe_package] = {deluxe_hero: dict(fragment=deluxe_form["heroMapId"],
+                                                      refund=deluxe_form["heroMapRefundCount"])}
     for pool, pool_rows in multimap(tables["RANDOM_PICK"], selectors | random).items():
         if not all(r["Type"] == 200 and r["qty"] == 1 for r in pool_rows):
             continue
@@ -146,7 +168,8 @@ def main():
                   localizationSha256=hashlib.sha256(args.localization.read_bytes()).hexdigest(),
                   bonusSha256=bonus_digest, relaySha256=relay_digest, conditionSha256=condition_digest)
     result = build(rows, localized_goods(args.localization, {r[1] for r in rows if r[4] == 6}),
-                   read_tables(args.bundle, {"ITEM_PACKAGE", "RANDOM_PICK", "MILEAGE", "HERO_LIST", "FIRST_PURCHASE"}), odds, bonuses, conditional,
+                   read_tables(args.bundle, {"ITEM_PACKAGE", "RANDOM_PICK", "MILEAGE", "HERO_LIST", "FIRST_PURCHASE",
+                                             "ACTION_ABILITY", "EPIC_QUEST_SET"}), odds, bonuses, conditional,
                    version, digest, odds["clientVersion"], hashes, vip_thresholds(args.bundle))
     data = gzip.compress((json.dumps(result, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
                                      allow_nan=False) + "\n").encode(), mtime=0)

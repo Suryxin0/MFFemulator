@@ -11,6 +11,7 @@ public sealed record EpicQuestChange(WarMissionRewards Rewards, JsonObject? Hero
     bool Mailed = false, WarReward? ClaimedHeroReward = null);
 
 public sealed record EpicCollectionState(JsonArray Parts, JsonArray Claimed);
+public sealed record EpicPartDrop(int Part, int Quantity);
 
 public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarContent content,
     WarMissionService awards, HeroGrowthContent growth, HigherGrowthContent higher,
@@ -57,6 +58,8 @@ public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarConten
     public static EpicCollectionState Collection(Account account) =>
         new(ReadList(account, CollectionParts), ReadList(account, CollectionClaims));
 
+    public static JsonArray SpecialIcons(Account account) => ReadList(account, "repIconList");
+
     public JsonArray DeluxeClaims(Account account)
     {
         var claims = ReadList(account, "eqsrList");
@@ -72,6 +75,72 @@ public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarConten
 
     private static JsonArray ReadList(Account account, string name) =>
         AccountProgressFragments.Read(account, name)?.AsArray() ?? new JsonArray();
+
+    public Task<JsonObject?> ClaimDeluxeAsync(AccountSession session, int group, int? questId, string? fingerprint,
+        Func<Account, WarMissionRewards, long, JsonObject> respond, CancellationToken cancellationToken) =>
+        ExecuteAsync(session, questId is null ? "deluxe-all" : "deluxe", fingerprint, (account, now) =>
+        {
+            if (!content.EpicChapters.TryGetValue(group, out var chapter) || chapter.DeluxeAbility <= 0 ||
+                !WarPaidEntitlement.OwnsAbility(account, chapter.DeluxeAbility, now) ||
+                Active(Info(account), group) is not { } active || !firstQuests.TryGetValue(group, out var first))
+                return null;
+
+            var saved = ReadList(account, "eqsrList");
+            var row = saved.OfType<JsonObject>().SingleOrDefault(value => (int?)value["eqgi"] == group);
+            var claimed = row?["eqarl"]?.AsArray() ?? new JsonArray();
+            var taken = claimed.Select(value => (int)value!).ToHashSet();
+            var candidates = new List<EpicQuest>();
+            var current = (int)active["eqi"]!;
+            var visited = new HashSet<int>();
+            EpicQuest? quest = first;
+            for (; quest is not null && quest.Id != current && visited.Add(quest.Id);
+                 quest = content.EpicQuests.GetValueOrDefault(quest.Next))
+                if ((questId is null || quest.Id == questId) && !taken.Contains(quest.Id) &&
+                    quest.DeluxeRewards.Count > 0 && quest.DeluxeRewards.All(CanGrant))
+                    candidates.Add(quest);
+            if (candidates.Count == 0 || (quest?.Id != current && (quest is not null || current != CompleteId)))
+                return null;
+
+            var icons = SpecialIcons(account);
+            var iconsChanged = false;
+            var items = new Dictionary<long, AccountItem>();
+            var rewards = candidates.SelectMany(quest => quest.DeluxeRewards).SelectMany(Resolve).ToArray();
+            foreach (var reward in rewards)
+            {
+                if (IsIcon(reward))
+                {
+                    if (icons.Any(value => (int?)value == reward.Value)) continue;
+                    icons.Add(reward.Value);
+                    iconsChanged = true;
+                }
+                else
+                    foreach (var item in awards.Grant(account, reward)) items[item.InstanceId] = item;
+            }
+            foreach (var candidate in candidates) claimed.Add(candidate.Id);
+            if (row is null) saved.Add(new JsonObject { ["eqgi"] = group, ["eqarl"] = claimed });
+            else if (row["eqarl"] is null) row["eqarl"] = claimed;
+            AccountProgressFragments.Save(account, "eqsrList", saved);
+            if (iconsChanged) AccountProgressFragments.Save(account, "repIconList", icons);
+            return respond(account, new(rewards, items.Values.ToArray()), now);
+
+            bool IsIcon(WarReward reward) => reward.Type == 100 && content.SpecialIcons.Contains(reward.Value);
+            bool CanGrant(WarReward reward) => IsIcon(reward) || awards.CanResolve(reward);
+            IEnumerable<WarReward> Resolve(WarReward reward) => IsIcon(reward) ? [reward] : awards.Resolve(reward);
+        }, cancellationToken);
+
+    internal EpicPartDrop? RollCollectionPart(Account account, WarStage stage, Func<int, int> draw)
+    {
+        if (!stage.IsEpicQuest ||
+            content.EpicCollectionSources.GetValueOrDefault((stage.Type, stage.Chapter)) is not { Length: > 0 } pool ||
+            draw(100) >= 10) return null;
+        var part = pool[draw(pool.Length)];
+        var parts = ReadList(account, CollectionParts);
+        var row = parts.OfType<JsonObject>().SingleOrDefault(x => (int?)x["partsID"] == part);
+        if (row is null) parts.Add(new JsonObject { ["partsID"] = part, ["qty"] = 1 });
+        else row["qty"] = checked((int)row["qty"]! + 1);
+        AccountProgressFragments.Save(account, CollectionParts, parts);
+        return new(part, 1);
+    }
 
     public Task<JsonObject?> ClaimCollectionAsync(AccountSession session, int collection, string? fingerprint,
         Func<Account, int, EpicCollectionState, long, JsonObject> respond, CancellationToken cancellationToken) =>

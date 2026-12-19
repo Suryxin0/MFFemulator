@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Story;
 
 namespace MFFemulator.Game.Accounts;
 
@@ -24,7 +25,7 @@ public sealed record ShopOffer(int Id, int PriceType, int PriceItem, int Price, 
 public sealed record ShopPurchase(int Goods, int Quantity, int? Selection);
 public sealed record TimedShopReward(long Starts, long Ends, ShopReward Reward);
 public sealed record PointShopOffer(ShopOffer Offer, int Mileage, int VipGain, IReadOnlyList<ShopReward> Rewards,
-    IReadOnlyList<TimedShopReward> Bonuses)
+    IReadOnlyList<TimedShopReward> Bonuses, WarPaidEntitlement? War = null)
 {
     public IReadOnlyList<ShopReward> At(long now) =>
         Rewards.Concat(Bonuses.Where(x => x.Starts <= now && now < x.Ends).Select(x => x.Reward)).ToArray();
@@ -56,7 +57,7 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
                 return JsonNode.Parse(saved.ValueJson)!.AsObject();
             var pointOffer = pointOffers.GetValueOrDefault(request.Goods);
             var offer = pointOffer?.Offer ?? offers.GetValueOrDefault(request.Goods);
-            if (offer is null || Purchase(account, offer, request, now, pointOffer?.At(now)) is not { } result)
+            if (offer is null || Purchase(account, offer, request, now, pointOffer) is not { } result)
                 return null;
             if (pointOffer is not null)
             {
@@ -83,9 +84,13 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         }, cancellationToken);
 
     private ShopPurchaseResult? Purchase(Account account, ShopOffer offer, ShopPurchase request, long now,
-        IReadOnlyList<ShopReward>? pointRewards = null)
+        PointShopOffer? pointOffer = null)
     {
         if (!offer.IsOpen(now) || request.Quantity <= 0) return null;
+        var entitlement = pointOffer?.War;
+        if (entitlement is not null && (request.Quantity != 1 || !entitlement.CanPurchase(account, now) ||
+                MailboxService.HasPendingPaidGoods(account, offer.Id, now))) return null;
+        var pointRewards = pointOffer?.At(now);
         var profile = AccountProgressFragments.Read(account, "accountInfo")!.AsObject();
         if (offer.RequiredLevel > 0 && ((int?)profile["sLv"] ?? 0) < offer.RequiredLevel) return null;
 
@@ -117,14 +122,14 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         }
 
         var rewards = new List<ShopReward>();
-        var paidPackage = pointRewards is not null && offer.Reward.Type == 103;
+        var paidPackage = pointRewards is not null && (offer.Reward.Type == 103 || entitlement is not null);
         if (deferSelection)
             for (var copy = 0; copy < count; copy++)
                 mailbox.QueueShopChoice(account, offer.Reward.Value, offer.Candidates!, now);
         if (paidPackage)
         {
             for (var copy = 0; copy < count; copy++)
-                mailbox.QueuePaidGoods(account, offer.Id, offer.Reward, pointRewards!, now);
+                mailbox.QueuePaidGoods(account, offer.Id, offer.Reward, pointRewards!, now, entitlement);
         }
         else if (pointRewards is not null)
         {

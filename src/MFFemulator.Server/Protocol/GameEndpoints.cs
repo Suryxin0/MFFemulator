@@ -233,16 +233,17 @@ public static class GameEndpoints
                     return Results.Bytes(codec.WriteResponse(war.DynamicInfo(dynamicAccount, now).ToJsonString(),
                         session.PacketKey, false), "application/octet-stream");
                 case "EnhancedHeroScoreList" when session is not null:
-                    // The dispatch lobby enters after this success callback.
-                    // The actual enhanced score calculation requires its own evidence.
+                    var dispatchAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (dispatchAccount is null) return Results.StatusCode(401);
                     var scoreList = new JsonObject { ["err"] = 0, ["now"] = now, ["desc"] = new JsonObject
-                        { ["scoreList"] = new JsonArray() } };
+                        { ["scoreList"] = DispatchService.Scores(dispatchAccount) } };
                     return Results.Bytes(codec.WriteResponse(scoreList.ToJsonString(), session.PacketKey, false),
                         "application/octet-stream");
                 case "StartStages" or "FinishStages" or "GetFarmingMissionReward" or "ChangeFarmingRewardHero" or
                     "StartDynamicStoryEpisode" or "FinishDynamicStoryEpisode" or "DispatchHeroes" or
                     "StartEpicQuest" or "ResearchEpicQuest" or "ClaimEpicQuestRewards" or
-                    "GetEpicQuestCollectionReward" when session is not null:
+                    "GetEpicQuestCollectionReward" or "GetEpicQuestAdditionalReward" or
+                    "GetEpicQuestAdditionalRewardAll" when session is not null:
                     knownHandler = true;
                     var warReply = await war.HandleAsync(session.Binding, decoded.Operation,
                         decoded.GetParameters(), cancellationToken);

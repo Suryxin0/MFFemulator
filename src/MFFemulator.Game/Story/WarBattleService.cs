@@ -11,15 +11,17 @@ public sealed record WarBattleFinish(int Stage, string GameKey, bool Cleared, in
     int SurvivedHeroes, int RemainingHealthPercent);
 public sealed record WarBattleStarted(int Stage, int GameKey, bool EpicProgressChanged);
 public sealed record WarSweep(InventoryAmount Ticket, long TicketCost, IReadOnlyList<WarBattleFinished> Clears,
-    bool Dimension, bool EpicProgressChanged);
+    bool Dimension, bool EpicProgressChanged, InventoryAmount? HiddenTicket = null);
 public sealed record WarBattleFinished(int Stage, bool Cleared, IReadOnlyList<WarReward> Rewards,
     IReadOnlyList<AccountItem> Items, int Contribution = 0, EpisodeCompletion? Episode = null,
-    JsonArray? DispatchObjectives = null, bool EpicProgressChanged = false);
+    JsonArray? DispatchObjectives = null, bool EpicProgressChanged = false, WarReward? DimensionTarget = null,
+    EpicPartDrop? CollectionPart = null, DispatchExperience? DispatchExperience = null, WarReward? HiddenReward = null);
 
 public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAccountStore receiptsStore,
     WarContent content, RewardInventory inventory, WarMissionService missions, DynamicStoryService dynamicStory,
-    DispatchService dispatch, EpicQuestService epic)
+    DispatchService dispatch, EpicQuestService epic, Func<int, int>? random = null)
 {
+    private readonly Func<int, int> draw = random ?? RandomNumberGenerator.GetInt32;
     public bool IsDimensionStage(int stage) => content.DimensionStages.ContainsKey(stage);
 
     public bool SupportsSweep(int stage) => content.Stages.TryGetValue(stage, out var definition) &&
@@ -76,6 +78,9 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAcc
             EpisodeCompletion? episodeResult = null;
             JsonArray? dispatchObjectives = null;
             var epicProgressChanged = false;
+            WarReward? dimensionTarget = null;
+            EpicPartDrop? collectionPart = null;
+            DispatchExperience? dispatchExperience = null;
             if (request.Cleared)
             {
                 var clearInfo = StoryClearProgress.Project(account);
@@ -83,9 +88,12 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAcc
                 StoryClearProgress.RecordClear(account, clearInfo, stage.Id, request.Rank);
                 if (first)
                     rewards.AddRange(content.FirstClearRewards[stage.Id].Where(x => inventory.CanGrantFixed(x.Type, x.Value)));
-                if ((bool?)state["spentEnergy"] == true && IsDimensionStage(stage.Id))
+                if ((bool?)state["spentEnergy"] == true && content.DimensionStages.GetValueOrDefault(stage.Id) is { } dimension)
                 {
                     rewards.AddRange(DimensionDrops(stage.Id));
+                    dimensionTarget = missions.RollDimensionTarget(account, dimension, now, draw);
+                    if (dimensionTarget is not null)
+                        foreach (var item in missions.Grant(account, dimensionTarget)) changed[item.InstanceId] = item;
                     contribution = ClearScore(stage.Id, request.Rank);
                     missions.AddDimensionScore(account, contribution, now);
                 }
@@ -95,17 +103,20 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAcc
                 if ((int?)state["episode"] is { } episode)
                     episodeResult = dynamicStory.CompleteBattle(account, episode, stage.Id, now);
                 dispatchObjectives = dispatch.RecordClear(account, request, state);
+                dispatchExperience = dispatch.AwardExperience(account, stage, request.Rank);
                 epicProgressChanged = epic.RecordClear(account, stage.Id, stage.Type, stage.Chapter);
+                collectionPart = epic.RollCollectionPart(account, stage, draw);
             }
             var response = respond(account, new(stage.Id, request.Cleared, rewards,
                 changed.Values.ToArray(),
-                contribution, episodeResult, dispatchObjectives, epicProgressChanged), now);
+                contribution, episodeResult, dispatchObjectives, epicProgressChanged, dimensionTarget,
+                collectionPart, dispatchExperience), now);
             state["finish"] = response.DeepClone();
             run.ValueJson = state.ToJsonString();
             return response;
         }, cancellationToken);
 
-    public Task<JsonObject?> SweepAsync(AccountSession session, int stageId, long serial, int count,
+    public Task<JsonObject?> SweepAsync(AccountSession session, int stageId, long serial, int count, long hiddenSerial,
         string? fingerprint, Func<Account, WarSweep, long, JsonObject> respond, CancellationToken cancellationToken) =>
         receiptsStore.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
         {
@@ -125,6 +136,18 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAcc
                         content.DimensionStages.GetValueOrDefault((int)row["id"]!)?.Difficulty == dimension.Difficulty)))
                 return null;
             var ticket = account.Items.SingleOrDefault(item => item.InstanceId == serial && item.ItemType == 301);
+            AccountItem? hiddenTicket = null;
+            ShopReward[]? hiddenPool = null;
+            if (hiddenSerial > 0)
+            {
+                if (dimension is null || content.DimensionRewards[dimension.RewardGroup]
+                        .SingleOrDefault(reward => reward.Kind == 2) is not { } rule ||
+                    !content.DimensionHiddenDraws.TryGetValue(rule.RandomPool, out hiddenPool))
+                    return null;
+                hiddenTicket = account.Items.SingleOrDefault(item => item.InstanceId == hiddenSerial &&
+                    item.ItemId == content.DimensionHiddenTicket);
+                if (hiddenTicket is null || hiddenTicket.Quantity < count) return null;
+            }
             var required = (long)stage.ClearTickets * count;
             var energy = (long)stage.EnergyCost * count;
             if (ticket is null || ticket.Quantity < required ||
@@ -132,22 +155,36 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAcc
             SpendEnergy(account, energy, now);
             var energyProgressChanged = epic.RecordEnergySpend(account, energy);
             var consumed = InventoryChanges.Consume(account, ticket, required);
+            var hiddenConsumed = hiddenTicket is null ? null : InventoryChanges.Consume(account, hiddenTicket, count);
             var results = new List<WarBattleFinished>(count);
             var contribution = dimension is null ? 0 : ClearScore(stageId, 3);
             for (var index = 0; index < count; index++)
             {
                 var rewards = dimension is null ? [] : DimensionDrops(stageId);
-                var items = rewards.SelectMany(reward => missions.Grant(account, reward)).DistinctBy(item => item.InstanceId).ToArray();
-                results.Add(new(stageId, true, rewards, items, contribution));
+                var hero = dimension is null ? null : missions.RollDimensionTarget(account, dimension, now, draw);
+                var hidden = hiddenPool is null ? null : RollHidden(hiddenPool);
+                IEnumerable<WarReward> grants = hero is null ? rewards : rewards.Append(hero);
+                if (hidden is not null) grants = grants.Append(hidden);
+                var items = grants.SelectMany(reward => missions.Grant(account, reward)).DistinctBy(item => item.InstanceId).ToArray();
+                var part = epic.RollCollectionPart(account, stage, draw);
+                results.Add(new(stageId, true, rewards, items, contribution, DimensionTarget: hero,
+                    CollectionPart: part, HiddenReward: hidden));
             }
             StoryClearProgress.RecordClear(account, clears, stageId, 0, count);
             missions.AddDimensionScore(account, checked(contribution * count), now);
             var epicProgressChanged = epic.RecordClear(account, stageId, stage.Type, stage.Chapter, count);
             var response = respond(account, new(consumed, required, results, dimension is not null,
-                epicProgressChanged || energyProgressChanged), now);
+                epicProgressChanged || energyProgressChanged, hiddenConsumed), now);
             if (key is not null) receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = response.ToJsonString() });
             return response;
         }, cancellationToken);
+
+    private WarReward RollHidden(ShopReward[] pool)
+    {
+        var roll = draw(1_000_000);
+        var pick = pool.First(reward => (roll -= reward.Weight) < 0);
+        return new(pick.Type, pick.Value, pick.Quantity);
+    }
 
     private WarReward[] DimensionDrops(int stage) => content.DimensionRewards[content.DimensionStages[stage].RewardGroup]
         .Where(reward => reward.Kind == 1 && reward.Type == 6)

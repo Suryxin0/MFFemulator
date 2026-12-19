@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Story;
 
 namespace MFFemulator.Server.Protocol;
 
@@ -14,7 +15,7 @@ public sealed class ShopRedemptionContent
         int FirstPurchaseSelector, Dictionary<int, ShopReward[]> PointSelectors);
     private sealed record OfferRow(int Id, int Price, int DailyLimit, int Limit, long Starts, long Ends,
         int ResetType, int ResetValue, int Mileage, int VipGain, ShopReward Primary, ShopReward[] Bonus, TimedShopReward[] Timed,
-        JsonObject ClientRow);
+        JsonObject ClientRow, WarPaidEntitlement? War);
 
     private ShopRedemptionContent(IReadOnlyDictionary<int, PointShopOffer> offers, IReadOnlyDictionary<int, JsonObject> rows,
         PaidShopProgress progress)
@@ -55,6 +56,14 @@ public sealed class ShopRedemptionContent
                 uniformShop.Goods.ContainsKey(row.Id) || (int?)row.ClientRow?["pT"] != 6 ||
                 (int?)row.ClientRow?["id"] != row.Id || (int?)row.ClientRow?["price"] != row.Price)
                 throw new InvalidDataException("Invalid local shop redemption offer.");
+            if (row.War is { } war && (war.Kind switch
+                {
+                    WarPaidKind.EpicDeluxe => row.Primary.Type != 103 || war.Ability <= 0 || war.Group <= 0 ||
+                        war.StandardGoods <= 0,
+                    WarPaidKind.LegendChest => row.Primary.Type != 4 || row.Primary.Quantity <= 0,
+                    _ => true,
+                }))
+                throw new InvalidDataException("Invalid war paid entitlement.");
 
             var selector = row.Primary.Type == 307;
             var candidates = selector ? source.PointSelectors.GetValueOrDefault(row.Primary.Value) : null;
@@ -72,7 +81,9 @@ public sealed class ShopRedemptionContent
                 row.ResetType == 1 && row.ResetValue is not (>= 1 and <= 28) ||
                 row.ResetType == 2 && row.ResetValue is not (>= 1 and <= 7)) continue;
             var rewards = primary.Concat(row.Bonus).ToArray();
-            if (!rewards.All(CanDeliver) ||
+            if (!rewards.All(reward => CanDeliver(reward) || row.War is { Kind: WarPaidKind.EpicDeluxe } &&
+                    (reward.Type == 500 || reward.Type == 200 &&
+                        packages.ShopHeroChoices.GetValueOrDefault(row.Primary.Value)?.ContainsKey(reward.Value) == true)) ||
                 row.Timed.Any(x => x.Ends <= x.Starts || !CanDeliver(x.Reward))) continue;
             // The already authorized local material offer carries forward
             // the daily ledger and its independent availability.
@@ -80,7 +91,7 @@ public sealed class ShopRedemptionContent
             var offer = new ShopOffer(row.Id, 6, 0, row.Price, 0,
                 existingLocalOffer ? 0 : row.Starts, existingLocalOffer ? 0 : row.Ends, 0, 0,
                 row.DailyLimit, row.Limit, row.ResetType, row.ResetValue, 0, row.Primary, candidates);
-            offers.Add(row.Id, new(offer, row.Mileage, row.VipGain, rewards, row.Timed));
+            offers.Add(row.Id, new(offer, row.Mileage, row.VipGain, rewards, row.Timed, row.War));
             var clientRow = row.ClientRow.DeepClone().AsObject();
             clientRow["pT"] = 100;
             clientRow["pID"] = ShopPointItem.Id;
@@ -95,5 +106,22 @@ public sealed class ShopRedemptionContent
 
         bool CanDeliver(ShopReward reward) =>
             (reward.Type != 100 || reward.Value != ShopPointItem.Id) && inventory.CanResolve(reward);
+    }
+
+    internal JsonArray EpicGoods(JsonArray? source)
+    {
+        var rows = source?.DeepClone().AsArray() ?? new JsonArray();
+        foreach (var (id, point) in Offers)
+        {
+            if (point.War is not { Kind: WarPaidKind.EpicDeluxe } deluxe) continue;
+            var row = rows.OfType<JsonObject>().SingleOrDefault(entry => (int?)entry["eqgi"] == deluxe.Group);
+            if (row is null)
+            {
+                row = new JsonObject { ["eqgi"] = deluxe.Group, ["goodsID"] = deluxe.StandardGoods };
+                rows.Add(row);
+            }
+            row["goodsID_IAP"] = id;
+        }
+        return rows;
     }
 }

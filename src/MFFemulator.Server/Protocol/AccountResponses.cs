@@ -72,6 +72,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
             shop?.WriteCounts(desc, account, now);
             shop?.WriteMileage(desc, account, now);
             shop?.WriteFirstPurchase(desc, account);
+            shop?.WriteEpicGoods(desc);
             return response;
         }
 
@@ -99,6 +100,15 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
                 desc["farmingMaxClearDifficulty"] = missions.DimensionMaxClearDifficulty(account);
             }
             if (dynamicStory is not null) desc["dynamicStoryInfo"] = dynamicStory.Info(account);
+            var ownedTerms = WarPaidEntitlement.TermServices(account);
+            if (ownedTerms.Count > 0)
+            {
+                var terms = desc["termServiceList"] as JsonArray ?? new JsonArray();
+                foreach (var owned in ownedTerms.OfType<JsonObject>())
+                    if (!terms.OfType<JsonObject>().Any(row => (int?)row["abilityID"] == (int?)owned["abilityID"]))
+                        terms.Add(owned.DeepClone());
+                if (terms.Parent is null) desc["termServiceList"] = terms;
+            }
             if (epic is not null)
             {
                 var collection = EpicQuestService.Collection(account);
@@ -106,6 +116,14 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
                 desc["eqcpList"] = collection.Parts;
                 desc["eqcrList"] = collection.Claimed;
                 desc["eqsrList"] = epic.DeluxeClaims(account);
+                var icons = EpicQuestService.SpecialIcons(account);
+                if (icons.Count > 0)
+                {
+                    var existing = desc["repIconList"] as JsonArray ?? new JsonArray();
+                    foreach (var icon in icons)
+                        if (!existing.Any(value => (int?)value == (int?)icon)) existing.Add(icon!.DeepClone());
+                    if (existing.Parent is null) desc["repIconList"] = existing;
+                }
             }
             if (dispatch is not null)
             {

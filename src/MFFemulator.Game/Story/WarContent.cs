@@ -13,7 +13,7 @@ public sealed record WarStage(int Id, int Type, int Chapter, int EnergyCost, int
 public sealed record WarStageScore(int Points, int RewardPool);
 
 public sealed record WarReward(int Type, int Value, int Quantity);
-public sealed record DimensionStage(int Id, int Group, int Difficulty, int Stage, int RewardGroup);
+public sealed record DimensionStage(int Id, int Group, int Difficulty, int Stage, int RewardGroup, int HeroGroup);
 public sealed record DimensionReward(int Kind, int Type, int Value, int Minimum, int Maximum, int RandomPool);
 public sealed record DimensionMission(int Id, int Group, int AgentLevel, int Kind, int RequiredScore,
     int Next, WarReward Reward);
@@ -23,13 +23,15 @@ public sealed record DynamicEpisode(int Id, int Chapter, int Story, int Stage, i
 public sealed record DispatchSlot(int Chapter, int Slot, int RequiredStage);
 public sealed record DispatchObjective(int Id, int Rank, int Condition, int Value1, int Value2, int Target);
 public sealed record DispatchHeroTraits(int Class, int Gender, int Camp, int Species, IReadOnlyList<int> Abilities);
-public sealed record EpicChapter(int Group, int StartHero, int OpenType, int Requirement, int RequiredTier);
+public sealed record EpicChapter(int Group, int StartHero, int OpenType, int Requirement, int RequiredTier, int DeluxeAbility);
 public sealed record EpicQuest(int Id, int Group, int Condition, int Value1, int Value2, int Target,
     int Next, IReadOnlyList<WarReward> Rewards, IReadOnlyList<WarReward> DeluxeRewards);
 public sealed record EpicResearch(int Id, int Group, int ItemType, int Item, int Quantity,
     int Kind, int Target, int SecondItemType, int SecondItem, int SkipUnits, int SkipPrice,
     int SecondSkipUnits, int SecondSkipPrice);
 public sealed record EpicCollectionPart(int Id, int RequiredQuantity);
+public sealed record DispatchGrowth(int Score, int ExperienceRate);
+public sealed record DispatchLevel(int Level, int RequiredExperience, WarReward Reward);
 
 public sealed record WarContent(
     IReadOnlyDictionary<int, WarStage> Stages,
@@ -40,18 +42,25 @@ public sealed record WarContent(
     ILookup<int, DimensionHeroPick> DimensionHeroPicks,
     int DimensionHeroChangePrice,
     int DimensionHeroChangeIncrease,
+    int DimensionTargetAttempts,
+    int DimensionHiddenTicket,
+    IReadOnlyDictionary<int, ShopReward[]> DimensionHiddenDraws,
     IReadOnlyDictionary<int, DynamicEpisode> Episodes,
     ILookup<int, WarReward> EpisodeRewards,
     ILookup<int, WarReward> FirstClearRewards,
     IReadOnlyDictionary<(int Chapter, int Slot), DispatchSlot> DispatchSlots,
     ILookup<int, DispatchObjective> DispatchObjectives,
     IReadOnlyDictionary<long, DispatchHeroTraits> DispatchHeroes,
+    IReadOnlyList<DispatchGrowth> DispatchGrowth,
+    IReadOnlyDictionary<int, DispatchLevel> DispatchLevels,
     IReadOnlyDictionary<int, EpicChapter> EpicChapters,
     IReadOnlyDictionary<int, EpicQuest> EpicQuests,
     ILookup<int, EpicResearch> EpicResearch,
     IReadOnlyDictionary<int, JsonObject> EpicHeroes,
     ILookup<int, EpicCollectionPart> EpicCollectionParts,
     IReadOnlyDictionary<int, WarReward> EpicCollectionRewards,
+    IReadOnlyDictionary<(int StageType, int Chapter), int[]> EpicCollectionSources,
+    IReadOnlySet<int> SpecialIcons,
     IReadOnlyDictionary<int, ShopReward[]> StoryBoxDraws)
 {
     public static WarContent Load(string path, string sourceVersion, string bundleSha256)
@@ -71,7 +80,8 @@ public sealed record WarContent(
             Number(row, "chapter"), Number(row, "requireTicketCount_"), Number(row, "clearTicketConsumption"), Number(row, "requireClearStageId"),
             Number(row, "requireClearStageId2"), Number(row, "epicQuestGroupId"))).ToDictionary(row => row.Id);
         var dimension = Rows("FARMING_STAGE").Select(row => new DimensionStage(Number(row, "id"), Number(row, "groupId"),
-            Number(row, "difficulty"), Number(row, "stageId"), Number(row, "rewardGroupId"))).ToDictionary(row => row.Stage);
+            Number(row, "difficulty"), Number(row, "stageId"), Number(row, "rewardGroupId"),
+            Number(row, "rewardHero"))).ToDictionary(row => row.Stage);
         var dimensionRewards = Rows("FARMING_REWARD").ToLookup(row => Number(row, "rewardGroupId"), row =>
             new DimensionReward(Number(row, "clearType"), Number(row, "clearRewardType"), Number(row, "clearRewardValue"),
                 Number(row, "clearRewardMin"), Number(row, "clearRewardMax"), Number(row, "randomPickId")));
@@ -83,6 +93,9 @@ public sealed record WarContent(
         var farmingConfig = content["FARMING_CONFIG"]!.AsObject();
         var heroPrice = Number(farmingConfig, "FARMING_REWARD_CHANGE_GOLD");
         var heroIncrease = Number(farmingConfig, "FARMING_REWARD_CHANGE_GOLD_ADD");
+        var heroAttempts = Number(farmingConfig, "FARMING_HERO_DAILY_GET_COUNT");
+        var hiddenTicket = Number(farmingConfig, "HIDDEN_TICKET_ITEMID");
+        var hiddenDraws = content["dimensionHiddenDraws"]!.Deserialize<Dictionary<int, ShopReward[]>>(JsonSerializerOptions.Web)!;
         var episodes = Rows("DYNAMIC_EPISODE").Select(row => new DynamicEpisode(Number(row, "episodeId"),
             Number(row, "chapterId"), Number(row, "storyId"), Number(row, "stageId"), Number(row, "rewardGroupId"),
             Number(row, "unlockEpisode_1"), Number(row, "unlockEpisode_2"), Number(row, "teamId"),
@@ -110,7 +123,7 @@ public sealed record WarContent(
         });
         var epicChapters = Rows("EPIC_QUEST_SET").Select(row => new EpicChapter(Number(row, "epicQuestGroup"),
             Number(row, "epicHeroId"), Number(row, "openType"), Number(row, "openValue1"),
-            Number(row, "openValue2"))).ToDictionary(row => row.Group);
+            Number(row, "openValue2"), Number(row, "deluxeAbility"))).ToDictionary(row => row.Group);
         var epicQuests = Rows("EPIC_QUEST").Select(row =>
         {
             var id = Number(row, "id");
@@ -133,13 +146,26 @@ public sealed record WarContent(
             new EpicCollectionPart(Number(row, "partId"), Number(row, "reqQty")));
         var collectionRewards = Rows("EPIC_COLLECTION_REWARD").ToDictionary(row => Number(row, "collectionId"),
             row => Reward(row));
+        var partPools = Rows("EPIC_COLLECTION_PROB_PARTS").ToLookup(row => Number(row, "partsGroupId"),
+            row => Number(row, "partsId"));
+        var collectionSources = Rows("EPIC_COLLECTION_PROB_GET")
+            .GroupBy(row => (Number(row, "stageType"), Number(row, "stageChapter")))
+            .ToDictionary(group => group.Key, group => group.Select(row => Number(row, "partsGroupId"))
+                .Distinct().SelectMany(pool => partPools[pool]).ToArray());
+        var dispatchGrowth = Rows("DISPATCH_GROWTH_SCORE").Select(row =>
+            new DispatchGrowth(Number(row, "growthScore"), Number(row, "expAddRate"))).OrderBy(x => x.Score).ToArray();
+        var dispatchLevels = Rows("DISPATCH_LEVEL").Select(row => new DispatchLevel(Number(row, "dispatchLevel"),
+            Number(row, "requireExp"), new(Number(row, "lvRewardType"), Number(row, "lvRewardValue"),
+                Number(row, "lvRewardQty")))).ToDictionary(row => row.Level);
+        var icons = Rows("SPECIAL_ICON").Select(row => Number(row, "iconId")).ToHashSet();
         var storyBoxRevision = (string?)content["storyBoxProbabilityRevision"];
         var storyBoxDraws = content["storyBoxDraws"]?.Deserialize<Dictionary<int, ShopReward[]>>(JsonSerializerOptions.Web);
         if (stages.Count == 0 || dimension.Values.Any(row => !stages.ContainsKey(row.Stage) ||
                 !dimensionRewards.Contains(row.RewardGroup)) ||
-            heroPicks.Count == 0 || heroPrice <= 0 || heroIncrease < 0 ||
+            heroPicks.Count == 0 || heroPrice <= 0 || heroIncrease < 0 || heroAttempts <= 0 || hiddenTicket <= 0 ||
+            dimensionRewards.SelectMany(group => group).Any(row => row.Kind == 2 && !hiddenDraws.ContainsKey(row.RandomPool)) ||
             string.IsNullOrEmpty(storyBoxRevision) || storyBoxDraws is not { Count: > 0 } ||
-            storyBoxDraws.Values.Any(pool => pool.Length == 0 ||
+            storyBoxDraws.Values.Concat(hiddenDraws.Values).Any(pool => pool.Length == 0 ||
                 pool.Any(reward => reward.Weight < 0 || reward.Quantity <= 0) ||
                 pool.Sum(reward => reward.Weight) != 1_000_000) ||
             heroPicks.Any(group => group.Any(row => row.Weight <= 0) || group.Sum(row => row.Weight) != 1_000_000) ||
@@ -148,8 +174,9 @@ public sealed record WarContent(
                 row.SecondPrerequisite != 0 && !episodes.ContainsKey(row.SecondPrerequisite)))
             throw new InvalidDataException("War content contains an unresolved stage or prerequisite.");
         return new(stages, scores, dimension, dimensionRewards, dimensionMissions, heroPicks, heroPrice, heroIncrease,
+            heroAttempts, hiddenTicket, hiddenDraws,
             episodes, episodeRewards, firstClear,
-            slots, objectives, dispatchHeroes, epicChapters, epicQuests, research, epicHeroes,
-            collectionParts, collectionRewards, storyBoxDraws);
+            slots, objectives, dispatchHeroes, dispatchGrowth, dispatchLevels, epicChapters, epicQuests, research, epicHeroes,
+            collectionParts, collectionRewards, collectionSources, icons, storyBoxDraws);
     }
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Story;
 
 namespace MFFemulator.Server.Protocol;
 
@@ -47,6 +48,8 @@ internal sealed class MailboxResponses(EmblemContent content)
         if (claim.Agent is { } agent) desc["aro"] = agent.DeepClone();
         if (claim.SquadProgress is { } squads) desc["updateSquadList"] = squads.DeepClone();
         if (claim.Representative is { } representative) desc["repHeroId"] = representative;
+        if (claim.Activated == WarPaidKind.EpicDeluxe) desc["termServiceList"] = WarPaidEntitlement.TermServices(account);
+        if (claim.Activated == WarPaidKind.LegendChest) desc["dynamicStoryInfo"] = WarPaidEntitlement.CashBox(account);
         return Envelope(now, desc);
     }
 

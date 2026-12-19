@@ -5,6 +5,7 @@ using MFFemulator.Game.Characters;
 namespace MFFemulator.Game.Story;
 
 public sealed record DispatchAssignment(int Slot, int HeroGroup);
+public sealed record DispatchExperience(long Experience, int Level, int Earned, int BonusRate);
 
 public sealed class DispatchService(IHeroGrowthAccountStore accounts, WarContent content)
 {
@@ -13,6 +14,41 @@ public sealed class DispatchService(IHeroGrowthAccountStore accounts, WarContent
 
     public JsonArray Assignments(Account account) =>
         AccountProgressFragments.Read(account, Chapters)?.AsArray() ?? new JsonArray();
+
+    public static JsonArray Scores(Account account) =>
+        AccountProgressFragments.Read(account, "dispatchHeroScores")?.AsArray() ?? new JsonArray();
+
+    internal DispatchExperience? AwardExperience(Account account, WarStage stage, int rank)
+    {
+        if (stage.Type != 54 ||
+            content.Scores.GetValueOrDefault(checked(stage.Id * 10 + Math.Clamp(rank, 1, 3))) is not { Points: > 0 } award)
+            return null;
+        var assigned = Assignments(account).OfType<JsonObject>().SingleOrDefault(row => (int?)row["no"] == stage.Chapter);
+        var groups = (assigned?["dispatchHeroList"] as JsonArray)?.OfType<JsonObject>()
+            .Select(row => (int)row["heroGroupId"]!).ToHashSet() ?? [];
+        var score = Scores(account).OfType<JsonObject>()
+            .Where(row => groups.Contains((int)row["heroGroupId"]!)).Sum(row => (long)row["score"]!);
+        var bonus = content.DispatchGrowth.LastOrDefault(threshold => score >= threshold.Score)?.ExperienceRate ?? 0;
+        var earned = checked((int)((long)award.Points * (10_000 + bonus) / 10_000));
+        var profile = AccountProgressFragments.Read(account, "accountInfo")!.AsObject();
+        var experience = checked(((long?)profile["dispatchExp"] ?? 0) + earned);
+        var level = Math.Max(1, (int?)profile["dispatchLevel"] ?? 1);
+        var pending = AccountProgressFragments.Read(account, "dispatchLevelRewardsPending")?.AsArray();
+        while (content.DispatchLevels.TryGetValue(level + 1, out var next) &&
+               next.RequiredExperience > 0 && experience >= next.RequiredExperience)
+        {
+            experience -= next.RequiredExperience;
+            level = next.Level;
+            if (next.Reward.Quantity > 0)
+                (pending ??= new JsonArray()).Add(new JsonObject { ["level"] = level, ["type"] = next.Reward.Type,
+                    ["value"] = next.Reward.Value, ["qty"] = next.Reward.Quantity });
+        }
+        if (pending is not null) AccountProgressFragments.Save(account, "dispatchLevelRewardsPending", pending);
+        profile["dispatchExp"] = experience;
+        profile["dispatchLevel"] = level;
+        AccountProgressFragments.Save(account, "accountInfo", profile);
+        return new(experience, level, earned, bonus);
+    }
 
     public Task<JsonObject?> AssignAsync(AccountSession session, int chapter, IReadOnlyList<DispatchAssignment> assignments,
         string? fingerprint, Func<JsonObject, long, JsonObject> respond, CancellationToken cancellationToken) =>

@@ -16,24 +16,24 @@ TABLES = {
     "DISPATCH_GROWTH_SCORE", "DISPATCH_LEVEL", "DISPATCH_REWARD",
     "FARMING_STAGE", "FARMING_REWARD", "FARMING_MISSION", "FARMING_SCHEDULE", "FARMING_HERO_PICK_LIST",
     "EPIC_QUEST_SET", "EPIC_QUEST", "EPIC_RESEARCH",
-    "EPIC_COLLECTION", "EPIC_COLLECTION_REWARD",
+    "EPIC_COLLECTION", "EPIC_COLLECTION_REWARD", "EPIC_COLLECTION_PROB_GET", "EPIC_COLLECTION_PROB_PARTS",
     "DYNAMIC_STORY", "DYNAMIC_CHAPTER", "DYNAMIC_EPISODE", "DYNAMIC_REWARD", "DYNAMIC_TEAM",
-    "ACHIEVEMENTS", "HERO_LIST", "HERO_EQUIPMENT", "GAME_CONFIG", "RANDOM_PICK",
+    "ACHIEVEMENTS", "HERO_LIST", "HERO_EQUIPMENT", "GAME_CONFIG", "RANDOM_PICK", "SPECIAL_ICON",
 }
 
 
-def story_box_draws(table, catalog):
-    partition = catalog["partitions"]["2"]["17"]["0"]
-    pools = {group["c2"] for group in partition["groups"]}
+def published_draws(table, partition, pools):
     candidates = multimap(table, pools)
     draws = {}
     for group in partition["groups"]:
         pool = group["c2"]
+        if pool not in pools:
+            continue
         start = group["start"]
         rows = partition["rows"][start:start + group["count"]]
         static = {(row["Type"], row["value"], row["qty"]): row for row in candidates[pool]}
         if sum(row["prob"] for row in rows) != 1_000_000 or len(static) != len(candidates[pool]):
-            raise ValueError(f"Invalid story-box pool {pool}")
+            raise ValueError(f"Invalid reward pool {pool}")
         choices = []
         for row in rows:
             value = int(row["value"])
@@ -42,9 +42,11 @@ def story_box_draws(table, catalog):
             key = (3, 0, quantity) if value == 1 else (100, value, quantity)
             if (row["type"] != 2 or row["format"] != 3 or row["max"] != quantity
                     or quantity <= 0 or row["prob"] < 0 or key not in static):
-                raise ValueError(f"Unresolved public story-box outcome in pool {pool}")
+                raise ValueError(f"Unresolved public outcome in pool {pool}")
             choices.append(dict(outcome(static.pop(key)), weight=row["prob"]))
         draws[str(pool)] = choices
+    if len(draws) != len(pools):
+        raise ValueError("Some requested pools are missing from the probability catalog")
     return draws
 
 
@@ -106,12 +108,18 @@ def export(bundle: Path, output: Path, probabilities: Path) -> None:
         for row in rows("HERO_LIST")
     }
     artifact["FARMING_CONFIG"] = {field: tables["GAME_CONFIG"][field] for field in
-                                  ("FARMING_REWARD_CHANGE_GOLD", "FARMING_REWARD_CHANGE_GOLD_ADD")}
+                                  ("FARMING_REWARD_CHANGE_GOLD", "FARMING_REWARD_CHANGE_GOLD_ADD",
+                                   "FARMING_HERO_DAILY_GET_COUNT", "HIDDEN_TICKET_ITEMID")}
     catalog = json.loads(gzip.decompress(probabilities.read_bytes()))
     if catalog["clientVersion"] != artifact["sourceVersion"] or catalog["clientBuild"] != artifact["sourceBuild"]:
         raise ValueError("Story-box probability catalog belongs to a different client")
     artifact["storyBoxProbabilityRevision"] = catalog["probVersion"]
-    artifact["storyBoxDraws"] = story_box_draws(tables["RANDOM_PICK"], catalog)
+    story_partition = catalog["partitions"]["2"]["17"]["0"]
+    artifact["storyBoxDraws"] = published_draws(tables["RANDOM_PICK"], story_partition,
+                                                {group["c2"] for group in story_partition["groups"]})
+    hidden_pools = {row["randomPickId"] for row in rows("FARMING_REWARD") if row["clearType"] == 2}
+    artifact["dimensionHiddenDraws"] = published_draws(tables["RANDOM_PICK"], catalog["partitions"]["4"]["0"]["0"],
+                                                       hidden_pools)
     payload = (json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     output.write_bytes(gzip.compress(payload, compresslevel=9, mtime=0))
     print(f"{len(ids)} stages, {len(mission_ids)} achievement definitions")

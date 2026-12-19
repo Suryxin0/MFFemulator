@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Story;
 
 namespace MFFemulator.Game.Accounts;
 
@@ -13,7 +14,7 @@ public sealed record ReceiveNormalMail(bool IncludeEnergy);
 public sealed record MailClaim(IReadOnlyList<long> Numbers, IReadOnlyList<MailReward> Rewards,
     IReadOnlyList<AccountItem> UpdatedItems, int PendingCount, MailReward? SentReward = null,
     JsonObject? Hero = null, JsonObject? Agent = null, JsonArray? SquadProgress = null, long? Representative = null,
-    int? PackageId = null, IReadOnlyList<MailReward>? PostedRewards = null);
+    int? PackageId = null, IReadOnlyList<MailReward>? PostedRewards = null, WarPaidKind? Activated = null);
 
 public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemContent emblems,
     MailboxContent content, RewardInventory inventory, CraftingHeroRewards? craftingHeroes = null)
@@ -31,6 +32,7 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
                 projected.Remove("heroPool");
                 projected.Remove("shopChoices");
                 projected.Remove("paidContents");
+                projected.Remove("warEntitlement");
                 return (JsonNode)projected;
             }).ToArray());
 
@@ -90,13 +92,18 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         AccountProgressFragments.Save(account, Messages, rows);
     }
 
-    internal void QueuePaidGoods(Account account, int goodsId, ShopReward primary, IReadOnlyList<ShopReward> contents, long now)
+    internal static bool HasPendingPaidGoods(Account account, int goods, long now) =>
+        Open(Read(account, Messages), now).Any(row => (int?)row["mNo"] == goods && row["paidContents"] is not null);
+
+    internal void QueuePaidGoods(Account account, int goodsId, ShopReward primary, IReadOnlyList<ShopReward> contents, long now,
+        WarPaidEntitlement? entitlement = null)
     {
         var number = Queue(account, 30, now, int.MaxValue, new MailReward(primary.Type, primary.Value, primary.Quantity));
         var rows = Read(account, Messages);
         var row = Find(rows.OfType<JsonObject>(), number)!;
         row["mNo"] = goodsId;
         row["paidContents"] = JsonSerializer.SerializeToNode(contents);
+        if (entitlement is not null) row["warEntitlement"] = JsonSerializer.SerializeToNode(entitlement);
         AccountProgressFragments.Save(account, Messages, rows);
     }
 
@@ -155,6 +162,16 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
                 if (request.Choice is not null) return null;
                 var rewards = contents.Deserialize<ShopReward[]>()!
                     .Select(x => new MailReward(x.Type, x.Value, x.Quantity, x.Highlight, x.Jackpot)).ToArray();
+                var entitlement = row["warEntitlement"]?.Deserialize<WarPaidEntitlement>();
+                if (entitlement is not null)
+                {
+                    if (entitlement.Kind == WarPaidKind.EpicDeluxe && (craftingHeroes?.Supports(attachment.Value) != true ||
+                        rewards.Any(reward => reward.Type is not (200 or 500) && !CanGrant(reward)))) return null;
+                    entitlement.Activate(account, now);
+                    if (entitlement.Kind == WarPaidKind.LegendChest)
+                        return Claim(account, Messages, rows, [row], rewards, now) with { Activated = entitlement.Kind };
+                    rewards = rewards.Where(reward => reward.Type != 500).ToArray();
+                }
                 // Older purchases of standalone goods may still be waiting in the product tab.
                 if (attachment.Type != 103 && rewards.All(CanGrant))
                     return Claim(account, Messages, rows, [row], rewards, now);
@@ -167,6 +184,8 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
                     {
                         for (var copy = 0; copy < reward.Quantity; copy++) QueueRandom(account, 1, now, expires, reward.Value);
                     }
+                    else if (entitlement is not null && reward.Type == 200)
+                        Queue(account, 1, now, expires, reward, attachment.Value);
                     else QueueNormal(account, 1, now, expires, reward);
                 }
                 return claim with
@@ -174,6 +193,7 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
                     PendingCount = Count(account, now),
                     PackageId = attachment.Type == 103 ? attachment.Value : null,
                     PostedRewards = rewards,
+                    Activated = entitlement?.Kind,
                 };
             }
             if (attachment.Type == 300 && request.Choice is null)

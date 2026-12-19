@@ -43,6 +43,23 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
         SaveDimension(account, state, now);
     }
 
+    internal WarReward? RollDimensionTarget(Account account, DimensionStage stage, long now, Func<int, int> draw)
+    {
+        const string key = "dimensionTargetWindow";
+        var end = ShopService.ResetDay(now);
+        var saved = AccountProgressFragments.Read(account, key);
+        var attempts = (long?)saved?["end"] == end ? (int?)saved?["attempts"] ?? 0 : 0;
+        if (attempts >= content.DimensionTargetAttempts) return null;
+        AccountProgressFragments.Save(account, key, new JsonObject { ["end"] = end, ["attempts"] = attempts + 1 });
+        if (draw(100) >= 60) return null;
+
+        var targets = DimensionInfo(account, now)["rewardHeroList"]!.AsArray().OfType<JsonObject>()
+            .Select(entry => entry[stage.HeroGroup.ToString(System.Globalization.CultureInfo.InvariantCulture)])
+            .OfType<JsonArray>().SelectMany(array => array.OfType<JsonObject>()).Where(row => (int?)row["rt"] == 100)
+            .Select(row => (int)row["rv"]!).Distinct().Where(id => inventory.CanGrantFixed(100, id)).ToArray();
+        return targets.Length == 0 ? null : new WarReward(100, targets[draw(targets.Length)], 2 + draw(2));
+    }
+
     public Task<JsonObject?> ClaimDimensionAsync(AccountSession session, bool all, string? fingerprint,
         Func<Account, DimensionRewardClaim, long, JsonObject> respond, CancellationToken cancellationToken) =>
         accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>

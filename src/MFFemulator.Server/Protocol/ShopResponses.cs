@@ -15,6 +15,7 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
     public JsonObject Catalogue(Account account, long now, string? clientVersion)
     {
         var desc = catalog.Catalogue(clientVersion);
+        WriteEpicGoods(desc);
         desc["emblemToDataGoodsID"] = new JsonArray(catalog.Offers.Values
             .Where(x => x.Candidates?.Any(candidate => catalog.EmblemIds.Contains(candidate.Value)) == true)
             .Select(x => (JsonNode)JsonValue.Create(x.Id)!).ToArray());
@@ -38,6 +39,9 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
     }
 
     public void WriteCounts(JsonObject desc, Account account, long now) => WriteCounts(desc, shop.Counts(account, now));
+
+    public void WriteEpicGoods(JsonObject desc) => desc["eqGoodsList"] = points.EpicGoods(
+        startup.Copy("Login2", 0)["desc"]!["eqGoodsList"] as JsonArray);
 
     public void WriteMileage(JsonObject desc, Account account, long now)
     {
