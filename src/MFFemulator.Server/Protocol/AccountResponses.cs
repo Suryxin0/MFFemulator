@@ -7,7 +7,7 @@ using MFFemulator.Game.Story;
 namespace MFFemulator.Server.Protocol;
 
 public sealed class AccountResponses(StartupResponses responses, ComicCardService? cards = null, SwordService? swords = null,
-    EmblemService? emblems = null)
+    EmblemService? emblems = null, SquadService? squads = null)
 {
     public JsonObject Project(string operation, Account account, long now,
         IReadOnlyDictionary<string, string>? parameters = null)
@@ -95,6 +95,9 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
                 desc["nextMidnight"] = EmblemService.NextReset(now);
             }
             desc["unreadMailCount"] = MailboxService.Count(account, now);
+            if (squads is not null) desc[SquadService.Field] = squads.Project(account, now);
+            if (progress.TryGetValue("developmentConverterEvent", out var developmentEvent))
+                desc["events"]!.AsArray().Add(JsonNode.Parse(developmentEvent));
         }
         desc["accountInfo"] = profile;
 

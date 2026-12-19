@@ -8,10 +8,11 @@ using MFFemulator.Game.Inventory;
 namespace MFFemulator.Game.Characters;
 
 public sealed record HeroAwakeningResult(string Operation, long Now, JsonObject Hero,
-    IReadOnlyList<InventoryAmount> Items, JsonObject Ugi, JsonObject Aro, long? RepresentativeHero);
+    IReadOnlyList<InventoryAmount> Items, JsonObject Ugi, JsonObject Aro, long? RepresentativeHero,
+    JsonArray? SquadProgress = null);
 
 public sealed class HeroAwakeningService(IHeroGrowthAccountStore accounts, HeroClosureContent content,
-    HigherGrowthContent higher, HeroGrowthContent basic, EquipmentContent equipment)
+    HigherGrowthContent higher, HeroGrowthContent basic, EquipmentContent equipment, SquadService? squads = null)
 {
     public const string Unlock = "PotentialAwakenigUnlock";
     public const string Enhance = "EnchantAwakenSkill";
@@ -69,6 +70,7 @@ public sealed class HeroAwakeningService(IHeroGrowthAccountStore accounts, HeroC
             CurrencyChanges.Spend(account, "gcoin", cost.Sum(x => x.Coin));
 
             long? representative = null;
+            var before = operation == Transcend ? squads?.Project(account, now) : null;
             if (operation == Transcend)
             {
                 var target = higher.Heroes[path.Target];
@@ -87,7 +89,8 @@ public sealed class HeroAwakeningService(IHeroGrowthAccountStore accounts, HeroC
             }
 
             var result = new HeroAwakeningResult(operation, now, HeroGrowthService.Snapshot(hero), changes,
-                CurrencyChanges.Project(account), HeroAgentGrowth.Snapshot(account, basic), representative);
+                CurrencyChanges.Project(account), HeroAgentGrowth.Snapshot(account, basic), representative,
+                squads?.Changes(account, now, before));
             receipts.Add(new HeroGrowthReceipt { RequestKey = key,
                 ValueJson = JsonSerializer.Serialize(result, JsonSerializerOptions.Web) });
             return result;

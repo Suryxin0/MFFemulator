@@ -39,6 +39,10 @@ internal sealed class MailboxResponses(EmblemContent content)
             desc["sendMailItem"] = new JsonObject { ["type"] = sent.Type, ["value"] = sent.Value, ["qty"] = sent.Quantity };
         if (claim.UpdatedItems.Count != 0)
             desc["updateItemList"] = new JsonArray(claim.UpdatedItems.Select(x => (JsonNode?)InventoryChanges.ProjectItem(x)).ToArray());
+        if (claim.Hero is { } hero) desc["newHeroList"] = new JsonArray(hero.DeepClone());
+        if (claim.Agent is { } agent) desc["aro"] = agent.DeepClone();
+        if (claim.SquadProgress is { } squads) desc["updateSquadList"] = squads.DeepClone();
+        if (claim.Representative is { } representative) desc["repHeroId"] = representative;
         return Envelope(now, desc);
     }
 

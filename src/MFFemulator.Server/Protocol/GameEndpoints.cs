@@ -50,6 +50,7 @@ public static class GameEndpoints
         UniformService uniforms, UruService uruService, ArtifactService artifacts, SpecialEquipmentService specialEquipment,
         ComicCardService cards, SwordService swords, JarvisService jarvis, EmblemService emblems,
         SharedInventoryDispatcher sharedInventory, MailboxService mailbox, MailboxResponses mailResponses, AgentService agent,
+        SquadService squads, CraftingService crafting, CraftingRequests craftingRequests, AccountGuideService guides,
         CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
@@ -73,6 +74,28 @@ public static class GameEndpoints
             logger.LogInformation("Game operation {Operation}, account {AccountId}", decoded.Operation, session?.Binding.AccountId);
             switch (decoded.Operation)
             {
+                case "ExchangeInfo" when session is not null:
+                    var craftingAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (craftingAccount is null) return Results.StatusCode(401);
+                    var machineReply = craftingRequests.Info(craftingAccount, crafting.Read(craftingAccount, now), now);
+                    return Results.Bytes(codec.WriteResponse(machineReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                case "UpgradeShieldMachine" or "ExchangeItem" when session is not null:
+                    knownHandler = true;
+                    var craftingParameters = decoded.GetParameters();
+                    if (CraftingRequests.Parse(decoded.Operation, craftingParameters) is { } craftingAction &&
+                        await crafting.ExecuteAsync(session.Binding, decoded.Operation, MutationFingerprint.For(craftingParameters),
+                            craftingAction, craftingRequests.Project, cancellationToken) is { } craftingReply)
+                        return Results.Bytes(codec.WriteResponse(craftingReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "GetSquadCollectionAchieveReward" or "ChangeSquadCollectionOption" or "LevelUpSquadCollectionOption"
+                    or "UpgradeSquadCollection" when session is not null:
+                    knownHandler = true;
+                    var squadParameters = decoded.GetParameters();
+                    if (SquadRequests.Parse(decoded.Operation, squadParameters) is { } squadAction &&
+                        await squads.ExecuteAsync(session.Binding, decoded.Operation, MutationFingerprint.For(squadParameters),
+                            squadAction, SquadRequests.Project, cancellationToken) is { } squadReply)
+                        return Results.Bytes(codec.WriteResponse(squadReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
                 case "GetCharacterEmblemInfo" when session is not null:
                     var emblemAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (emblemAccount is null) return Results.StatusCode(401);
@@ -117,10 +140,22 @@ public static class GameEndpoints
                         return Results.Bytes(codec.WriteResponse(agentReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
                     break;
                 case "FinishTutorial" when session is not null &&
-                    JarvisRequests.TryReadTutorial(decoded.GetParameters(), out var tutorial):
+                    TutorialRequests.TryReadId(decoded.GetParameters(), out var tutorial):
+                    // The squad tutorial has two EndTutorial actions. The first
+                    // success clears PlayStep, so the last action sends NONE (0).
+                    if (tutorial == 0)
+                    {
+                        var tutorialAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                        if (tutorialAccount is null) return Results.StatusCode(401);
+                        var currentTutorials = AccountGuideService.Read(tutorialAccount, now);
+                        return Results.Bytes(codec.WriteResponse(TutorialRequests.Project(currentTutorials).ToJsonString(),
+                            session.PacketKey, false), "application/octet-stream");
+                    }
+                    if (!TutorialRequests.CanComplete(tutorial)) break;
                     knownHandler = true;
-                    if (await jarvis.FinishTutorialAsync(session.Binding, tutorial, cancellationToken) is { } tutorialResult)
-                        return Results.Bytes(codec.WriteResponse(tutorialResult.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    if (await guides.FinishAsync(session.Binding, tutorial, cancellationToken) is { } tutorialResult)
+                        return Results.Bytes(codec.WriteResponse(TutorialRequests.Project(tutorialResult).ToJsonString(),
+                            session.PacketKey, false), "application/octet-stream");
                     break;
                 case "TeamBuffDataLockUnLock" or "SaveTeamBuffPreset" or "UpgradeTeamBuffItem" or "ChangeTeamBuffOption"
                     or "BreakTeamBuffData" when session is not null:

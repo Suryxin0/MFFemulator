@@ -8,11 +8,11 @@ using MFFemulator.Game.Inventory;
 namespace MFFemulator.Game.Characters;
 
 public sealed record HeroPromotionTicketResult(long Now, InventoryAmount Ticket, JsonObject Hero,
-    JsonObject Agent, long? Representative, bool IsTranscendence);
+    JsonObject Agent, long? Representative, bool IsTranscendence, JsonArray? SquadProgress = null);
 
 public sealed class HeroPromotionTicketService(IHeroGrowthAccountStore accounts, ItemIndexContent items,
     HigherGrowthContent higher, HeroGrowthContent basic, HeroClosureContent closure, EquipmentContent equipment,
-    SkillContent skills)
+    SkillContent skills, SquadService? squads = null)
 {
     private readonly IReadOnlyDictionary<int, ItemDefinition> tickets = items.Items
         .Where(x => Handles(x.ItemType)).ToDictionary(x => x.ItemId);
@@ -88,7 +88,7 @@ public sealed class HeroPromotionTicketService(IHeroGrowthAccountStore accounts,
                     || (int?)value["psp"] == potential.SearchPoints)
                     return null;
                 resultingLevel = potential.MaximumLevel; resultingExp = 0;
-                if (!CompleteRank(value, group, GearRank(2))) return null;
+                if (!EquipmentRankChanges.AdvanceTo(value, group, GearRank(2), equipment, RandomNumberGenerator.GetInt32)) return null;
                 value["pg"] = GradeCap(1); value["mLv"] = resultingLevel; value["psp"] = 0; value["rpup"] = 0;
                 if (learned.Count == 6) learned.Add(path.Skill);
                 learned[6] = path.Skill / 100 * 100 + closure.AwakeSkillCap;
@@ -97,7 +97,7 @@ public sealed class HeroPromotionTicketService(IHeroGrowthAccountStore accounts,
             {
                 if (from.Tier > 1 && !higher.Potentials.ContainsKey($"{group}:{Potential(from.Tier)}"))
                     return null;
-                if (!CompleteRank(value, group, GearRank(from.Tier))) return null;
+                if (!EquipmentRankChanges.AdvanceTo(value, group, GearRank(from.Tier), equipment, RandomNumberGenerator.GetInt32)) return null;
                 resultingLevel = capLevel; resultingExp = 0; value["mLv"] = capLevel; value["aLv"] = mastery;
                 if (from.Tier > 1)
                 { value["pg"] = Potential(from.Tier); value["psp"] = 0; value["rpup"] = 0; }
@@ -122,11 +122,12 @@ public sealed class HeroPromotionTicketService(IHeroGrowthAccountStore accounts,
 
             var replacement = new AccountCharacter { AccountId = account.Id, CharacterId = to.Id,
                 Level = resultingLevel, Experience = resultingExp, DetailsJson = value.ToJsonString() };
+            var before = squads?.Project(account, now);
             var representative = HeroIdentityChanges.Replace(account, hero, replacement);
             var a = HeroAgentGrowth.Add(account, basic, basic.AgentGrowth[$"{to.Tier}:{to.Grade}"] - basic.AgentGrowth[$"{from.Tier}:{from.Grade}"]);
             var change = InventoryChanges.Consume(account, item, 1);
             var result = new HeroPromotionTicketResult(now, change, HeroGrowthService.Snapshot(replacement),
-                a, representative, transcendence);
+                a, representative, transcendence, squads?.Changes(account, now, before));
             receipts.Add(new HeroGrowthReceipt { RequestKey = key,
                 ValueJson = JsonSerializer.Serialize(result, JsonSerializerOptions.Web) });
             return result;
@@ -137,24 +138,4 @@ public sealed class HeroPromotionTicketService(IHeroGrowthAccountStore accounts,
             && equipment.Equipment.TryGetValue(id, out var gear) && gear.Group == group && gear.Slot == slot
             && gear.Rank >= rank));
 
-    private bool CompleteRank(JsonObject value, int group, int rank)
-    {
-        if (value["equipments"] is not JsonArray rows) return false;
-        foreach (var slot in Enumerable.Range(1, 4))
-        {
-            var gear = rows.SingleOrDefault(x => (int?)x?["type"] == slot)?.AsObject();
-            if (gear is null || (int?)gear["id"] is not { } id || !equipment.Equipment.TryGetValue(id, out var current)
-                || current.Group != group || current.Slot != slot) return false;
-            while (current.Rank < rank)
-            {
-                if (!equipment.Transitions.TryGetValue(current.Id, out var step)
-                    || !equipment.Equipment.TryGetValue(step.Target, out var next)
-                    || next.Group != group || next.Slot != slot || next.Rank != current.Rank + 1)
-                    return false;
-                EquipmentRankChanges.Advance(gear, next, equipment, RandomNumberGenerator.GetInt32);
-                current = next;
-            }
-        }
-        return true;
-    }
 }

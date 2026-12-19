@@ -27,24 +27,6 @@ public sealed class JarvisService(IHeroGrowthAccountStore accounts, JarvisConten
 
     public static JsonNode? SavedState(Account account) => AccountProgressFragments.Read(account, StateField);
 
-    public Task<JsonObject?> FinishTutorialAsync(AccountSession session, int tutorialId,
-        CancellationToken cancellationToken = default) =>
-        accounts.ExecuteGrowthAsync<JsonObject>(session, (account, _, now, _) =>
-        {
-            const string field = "tutorials";
-            var tutorials = AccountProgressFragments.Read(account, field)?.AsArray() ?? new JsonArray();
-            if (!tutorials.Any(x => (int?)x == tutorialId))
-            {
-                tutorials.Add(tutorialId);
-                AccountProgressFragments.Save(account, field, tutorials);
-            }
-            return Task.FromResult<JsonObject?>(new JsonObject
-            {
-                ["err"] = 0, ["now"] = now,
-                ["desc"] = new JsonObject { [field] = tutorials, ["ugi"] = CurrencyChanges.Project(account) },
-            });
-        }, cancellationToken);
-
     public Task<JsonObject?> ExecuteAsync(AccountSession session, string operation, string fingerprint, JarvisAction action,
         CancellationToken cancellationToken = default) =>
         accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>

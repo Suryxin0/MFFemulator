@@ -23,6 +23,7 @@ public sealed class HigherGrowthResponses(TeamContent common)
         if (result.Operation == "nativeLevel") desc["ugi"] = result.Ugi.DeepClone();
         if (result.Success is { } success) desc["upgradeRet"] = success ? 1 : 0;
         if (result.RepresentativeHero is { } representative) desc["repHeroId"] = representative;
+        if (result.SquadProgress is { } squads) desc["updateSquadList"] = squads.DeepClone();
         return new JsonObject { ["err"] = 0, ["now"] = result.Now, ["desc"] = desc };
     }
     public JsonObject Project(HeroAwakeningResult result)
@@ -43,6 +44,7 @@ public sealed class HigherGrowthResponses(TeamContent common)
             desc["id"] = result.Hero["id"]!.DeepClone();
             desc["skill"] = result.Hero["skill"]!.DeepClone();
         }
+        if (result.SquadProgress is { } squads) desc["updateSquadList"] = squads.DeepClone();
         return new JsonObject { ["err"] = 0, ["now"] = result.Now, ["desc"] = desc };
     }
 }

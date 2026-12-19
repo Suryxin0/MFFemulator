@@ -4,7 +4,7 @@ param(
     [switch]$SkipBuild,
     [string]$ToolPath,
     [string]$BundleEachDirectory,
-    [ValidateSet('Base', 'HeroClosure', 'Uniform', 'Uru', 'Artifact', 'SpecialEquipment', 'ComicCard', 'AccountProgression', 'MailboxAgent')][string]$Scenario = 'Base'
+    [ValidateSet('Base', 'HeroClosure', 'Uniform', 'Uru', 'Artifact', 'SpecialEquipment', 'ComicCard', 'AccountProgression', 'MailboxAgent', 'SquadCrafting')][string]$Scenario = 'Base'
 )
 
 Set-StrictMode -Version Latest
@@ -50,6 +50,7 @@ switch ($Action) {
             ComicCard = 'create-comic-card'
             AccountProgression = 'create-account-progression'
             MailboxAgent = 'create-mailbox-agent'
+            SquadCrafting = 'create-squad-crafting'
         }
         Invoke-DevelopmentTool -ToolArguments @($commands[$Scenario], $DataDirectory, (Join-Path $root 'content/12.4.1'))
     }

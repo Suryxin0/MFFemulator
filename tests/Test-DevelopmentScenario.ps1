@@ -43,6 +43,7 @@ try {
         ComicCard = 'create-comic-card'
         AccountProgression = 'create-account-progression'
         MailboxAgent = 'create-mailbox-agent'
+        SquadCrafting = 'create-squad-crafting'
     }
     foreach ($entry in $createCommands.GetEnumerator()) {
         & $scriptPath -Action Create -Scenario $entry.Key -DataDirectory $target -ToolPath $fake -SkipBuild

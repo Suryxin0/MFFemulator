@@ -10,10 +10,11 @@ public sealed record MailReward(int Type, int Value, int Quantity, int Highlight
 public sealed record ReceiveMail(long Number, int? Choice, int ChoiceKind);
 public sealed record ReceiveNormalMail(bool IncludeEnergy);
 public sealed record MailClaim(IReadOnlyList<long> Numbers, IReadOnlyList<MailReward> Rewards,
-    IReadOnlyList<AccountItem> UpdatedItems, int PendingCount, MailReward? SentReward = null);
+    IReadOnlyList<AccountItem> UpdatedItems, int PendingCount, MailReward? SentReward = null,
+    JsonObject? Hero = null, JsonObject? Agent = null, JsonArray? SquadProgress = null, long? Representative = null);
 
 public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemContent emblems,
-    MailboxContent content, RewardInventory inventory)
+    MailboxContent content, RewardInventory inventory, CraftingHeroRewards? craftingHeroes = null)
 {
     private const string Messages = "mailboxMessages";
     private const string EmblemChoices = "emblemCollectionChoices";
@@ -36,11 +37,24 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
 
     public long QueueItemSelector(Account account, int source, long sent, long expires, int pool)
     {
-        if (!content.Selectors.TryGetValue(pool, out var choices) ||
-            choices.Any(x => x.Type != 100 || !CanGrant(x)) || choices.Select(x => x.Value).Distinct().Count() != choices.Length)
+        if (!SupportsItemSelector(pool))
             throw new InvalidDataException("Mailbox producer supplied an unsupported item selector.");
         return Queue(account, source, sent, expires, new MailReward(307, pool, 1));
     }
+
+    internal long QueueCraftingSelector(Account account, int pool, long now)
+    {
+        if (!SupportsCraftingSelector(pool))
+            throw new InvalidDataException("Crafting supplied an unsupported selector.");
+        return Queue(account, 1, now, int.MaxValue, new MailReward(307, pool, 1));
+    }
+
+    internal bool SupportsCraftingSelector(int pool) =>
+        SupportsItemSelector(pool) || craftingHeroes?.Supports(pool) == true;
+
+    internal bool SupportsItemSelector(int pool) =>
+        content.Selectors.TryGetValue(pool, out var choices) &&
+        choices.All(x => x.Type == 100 && CanGrant(x)) && choices.Select(x => x.Value).Distinct().Count() == choices.Length;
 
     public long QueueRandom(Account account, int source, long sent, long expires, int pool)
     {
@@ -90,6 +104,13 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
                 return OpenRandom(account, rows, row, attachment, now);
             if (attachment.Type == 307)
             {
+                if (request is { ChoiceKind: 0, Choice: { } heroId } &&
+                    craftingHeroes?.Grant(account, attachment.Value, heroId, now) is { } hero)
+                {
+                    var claim = Claim(account, Messages, rows, [row], [hero.Reward], now);
+                    return claim with { Hero = hero.Hero, Agent = hero.Agent, SquadProgress = hero.SquadProgress,
+                        Representative = hero.Representative };
+                }
                 if (request.ChoiceKind is not (1 or 2) || !content.Selectors.TryGetValue(attachment.Value, out var choices) ||
                     choices.SingleOrDefault(x => x.Value == request.Choice) is not { } chosen || !CanGrant(chosen))
                     return null;
@@ -179,6 +200,7 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
                 AccountProgressFragments.Save(account, "accountInfo", profile);
                 break;
             case 100: return inventory.Add(account, reward.Value, reward.Quantity);
+            case 200: break; // The hero selector already applied the roster mutation.
             default: throw new InvalidDataException("Stored normal mail has an unsupported attachment.");
         }
         return [];

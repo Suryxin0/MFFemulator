@@ -9,13 +9,14 @@ namespace MFFemulator.Game.Characters;
 
 public sealed record HigherGrowthResult(string Operation, long Now, JsonObject Hero,
     IReadOnlyList<InventoryAmount> Items, JsonObject Ugi, JsonObject Aro,
-    bool? Success = null, long? RepresentativeHero = null);
+    bool? Success = null, long? RepresentativeHero = null, JsonArray? SquadProgress = null);
 
 // Reuses the old potential/tier/PHUseHeroMap planners, but reads 12.4.1 tables.
 // Account persistence owns both mutation and replay. No synthetic game errors,
 // fake search progress, fixed hero whitelist, or one-stack-only rule is added.
 public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, HigherGrowthContent content,
-    EquipmentContent equipment, HeroGrowthContent basic, Func<int, int, int>? random = null, HeroClosureContent? closure = null)
+    EquipmentContent equipment, HeroGrowthContent basic, Func<int, int, int>? random = null,
+    HeroClosureContent? closure = null, SquadService? squads = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
 
@@ -30,6 +31,7 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
                 return JsonSerializer.Deserialize<HigherGrowthResult>(old.ValueJson, JsonSerializerOptions.Web);
             var hero = account.Characters.SingleOrDefault(x => (int?)JsonNode.Parse(x.DetailsJson)?["gid"] == group);
             if (hero is null || !content.Heroes.TryGetValue(hero.CharacterId, out var form)) return null;
+            var before = operation == "UpgradeHeroTier" ? squads?.Project(account, now) : null;
             var value = HeroGrowthService.Snapshot(hero);
             var result = operation switch
             {
@@ -41,6 +43,7 @@ public sealed class HigherGrowthService(IHeroGrowthAccountStore accounts, Higher
                 _ => null
             };
             if (result is null) return null;
+            if (before is not null) result = result with { SquadProgress = squads?.Changes(account, now, before) };
             receipts.Add(new HeroGrowthReceipt { RequestKey = key,
                 ValueJson = JsonSerializer.Serialize(result, JsonSerializerOptions.Web) });
             return result;

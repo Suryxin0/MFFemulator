@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace MFFemulator.Tests;
 
-public sealed class AccountProgressionWebTests
+public sealed partial class AccountProgressionWebTests
 {
     private static readonly string Content = Path.Combine(AppContext.BaseDirectory, "content", "12.4.1");
 
@@ -648,11 +648,12 @@ public sealed class AccountProgressionWebTests
             catch { fixture.Dispose(); throw; }
         }
 
-        public WebApplicationFactory<Program> Start(TimeProvider? clock = null) => new WebApplicationFactory<Program>()
+        public WebApplicationFactory<Program> Start(TimeProvider? clock = null, Func<int, int>? draw = null) => new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
             {
                 builder.UseSetting("MFF:DataDirectory", Folder);
                 if (clock is not null) builder.ConfigureServices(services => services.AddSingleton(clock));
+                if (draw is not null) builder.ConfigureServices(services => services.AddSingleton(draw));
             });
 
         public void Dispose()

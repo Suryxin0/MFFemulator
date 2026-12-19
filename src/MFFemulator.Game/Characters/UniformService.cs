@@ -8,7 +8,7 @@ using MFFemulator.Game.Inventory;
 namespace MFFemulator.Game.Characters;
 
 public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformContent content, UniformShopContent shop,
-    HigherGrowthContent heroes, ItemIndexContent items, Func<int, int, int>? random = null)
+    HigherGrowthContent heroes, ItemIndexContent items, Func<int, int, int>? random = null, SquadService? squads = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
     private readonly IReadOnlyDictionary<int, UniformRule> byItem = content.Upgrades.Values.ToDictionary(x => x.Item);
@@ -55,6 +55,7 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
             var stored = fragment is null ? null : JsonNode.Parse(fragment.ValueJson);
             if (fragment is not null && stored is not JsonArray) return null;
             var state = stored as JsonArray ?? new JsonArray();
+            var before = operation is "BuyGoods" or "UpgradeCostume" or "UseItem" ? squads?.Project(account, now) : null;
             var desc = operation switch
             {
                 "EquipCostume" => Equip(account, state, p, now),
@@ -71,6 +72,7 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
             if (fragment is not null) fragment.ValueJson = state.ToJsonString();
             else if (state.Count != 0) account.Progress.Add(new AccountProgress
                 { AccountId = account.Id, Name = "costumeInfo", ValueJson = state.ToJsonString() });
+            if (squads?.Changes(account, now, before) is { } changed) desc["updateSquadList"] = changed;
             var reply = Reply(now, desc);
             receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = reply.ToJsonString() });
             return reply;
@@ -362,11 +364,14 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
         if ((int?)row["cosID"] is not { } item || !byItem.TryGetValue(item, out var rule) ||
             (int?)row["cosGrade"] != rule.Grade || (int?)row["gid"] != rule.HeroGroup ||
             ((int?)row["cosGID"] is { } group && group != rule.Group) ||
-            (row["isTrial"] is JsonValue trial && trial.TryGetValue<bool>(out var active) && active) ||
-            row["trialYN"]?.ToString() is "1" or "Y" ||
-            ((long?)row["expireTime"] is > 0 and var expiry && expiry <= now)) return null;
+            !IsPermanentOwned(row, now)) return null;
         return new(row, rule);
     }
+
+    internal static bool IsPermanentOwned(JsonObject row, long now) =>
+        !(row["isTrial"] is JsonValue trial && trial.TryGetValue<bool>(out var active) && active) &&
+        row["trialYN"]?.ToString() is not ("1" or "Y") &&
+        !((long?)row["expireTime"] is > 0 and var expiry && expiry <= now);
 
     private static string[]? Options(OwnedUniform owned)
     {

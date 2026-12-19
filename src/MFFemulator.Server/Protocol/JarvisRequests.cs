@@ -6,10 +6,6 @@ namespace MFFemulator.Server.Protocol;
 
 internal static class JarvisRequests
 {
-    // 12.4.1 TUTORIAL: TEAM_BUFF_ITEM, TEAM_BUFF_ITEM_UPGRADE and TEAM_BUFF_ITEM_CHANGE.
-    public static bool TryReadTutorial(IReadOnlyDictionary<string, string> p, out int tutorial) =>
-        Number(p.GetValueOrDefault("tutoID"), out tutorial) && tutorial is 187 or 188 or 189;
-
     public static JarvisAction? Parse(string operation, IReadOnlyDictionary<string, string> p) => operation switch
     {
         "TeamBuffDataLockUnLock" when Number(p.GetValueOrDefault("dataID"), out var item) && item > 0 &&

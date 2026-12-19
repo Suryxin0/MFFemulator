@@ -73,6 +73,7 @@ public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroType
             desc[result.IsTranscendence ? "qty" : "itemQty"] = result.Ticket.Quantity;
             desc["aro"] = result.Agent.DeepClone();
             if (result.Representative is { } representative) desc["repHeroId"] = representative;
+            if (result.SquadProgress is { } squads) desc["updateSquadList"] = squads.DeepClone();
             return new(true, new JsonObject { ["err"] = 0, ["now"] = result.Now, ["desc"] = desc });
         }
 

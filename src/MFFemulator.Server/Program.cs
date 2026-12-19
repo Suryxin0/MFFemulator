@@ -131,6 +131,17 @@ builder.Services.AddSingleton(services => UniformShopContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uniform-shop.json"),
     services.GetRequiredService<UniformContent>()));
 builder.Services.AddSingleton<UniformService>();
+builder.Services.AddSingleton(services => SquadContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "squad-content.json"),
+    services.GetRequiredService<HigherGrowthContent>(), services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton<SquadService>();
+builder.Services.AddSingleton<AccountGuideService>();
+builder.Services.AddSingleton(services => CraftingContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "crafting-content.json"),
+    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton<CraftingService>();
+builder.Services.AddSingleton<CraftingHeroRewards>();
+builder.Services.AddSingleton<CraftingRequests>();
 builder.Services.AddSingleton<ItemUseDispatcher>();
 builder.Services.AddSingleton<SharedInventoryDispatcher>();
 builder.Services.AddSingleton<HigherGrowthResponses>();

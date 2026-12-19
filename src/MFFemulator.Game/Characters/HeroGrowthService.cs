@@ -9,11 +9,13 @@ namespace MFFemulator.Game.Characters;
 
 public sealed record HeroGrowthResult(string Operation, long Now, JsonObject Hero,
     IReadOnlyList<InventoryAmount> Items, JsonObject Ugi, JsonObject Aro,
-    long MapIsn = 0, long MapQuantity = 0, long MaterialIsn = 0, long MaterialQuantity = 0, long? RepresentativeHero = null);
+    long MapIsn = 0, long MapQuantity = 0, long MaterialIsn = 0, long MaterialQuantity = 0, long? RepresentativeHero = null,
+    JsonArray? SquadProgress = null);
 
 // Migrated from the old summon, rank/mastery and EXP-chip planners. The
 // account store owns the transaction; wire fields are projected by Server.
-public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrowthContent content, HeroClosureContent? closure = null)
+public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrowthContent content,
+    HeroClosureContent? closure = null, SquadService? squads = null)
 {
     public Task<HeroGrowthResult?> HandleAsync(AccountSession session, string operation,
         IReadOnlyDictionary<string, string> parameters, CancellationToken cancellationToken = default) =>
@@ -62,10 +64,11 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
             || !long.TryParse(serial, out var isn)) return null;
         var material = Material(account, isn, rule.MaterialId, rule.MaterialType, rule.Quantity);
         if (material is null || account.Characters.Any(x => (int)JsonNode.Parse(x.DetailsJson)!["gid"]! == group)) return null;
+        var before = squads?.Project(account, now);
         var changed = InventoryChanges.Consume(account, material, rule.Quantity);
         var hero = Character(account.Id, rule.Hero);
         account.Characters.Add(hero);
-        return Result(account, "summon", hero, [changed], now);
+        return Result(account, "summon", hero, [changed], now) with { SquadProgress = squads?.Changes(account, now, before) };
     }
 
     private HeroGrowthResult? UseChips(Account account, AccountCharacter hero, long[][] selected, long now)
