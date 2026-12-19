@@ -15,9 +15,6 @@ internal static class EmblemRequests
         "GetEmblemCollectionReward" when Int(p.GetValueOrDefault("collectionID"), out var collection) &&
             Int(Decode(p.GetValueOrDefault("reward")), out var total) => new ClaimEmblemCollection(collection, total),
         "GetEmblemSupportSlotReward" => new ClaimEmblemSupport(),
-        "AcquireMailItem" when p.GetValueOrDefault("chosenType") == "2" &&
-            Serial(p.GetValueOrDefault("mailNo"), out var number) && number > 0 &&
-            Int(p.GetValueOrDefault("pickItemID"), out var item) => new ChooseEmblemReward(number, item),
         _ => null,
     };
 

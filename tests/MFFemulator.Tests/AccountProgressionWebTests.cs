@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using MFFemulator.DevTools;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Persistence;
 using MFFemulator.Server.Protocol;
@@ -18,6 +19,163 @@ namespace MFFemulator.Tests;
 public sealed class AccountProgressionWebTests
 {
     private static readonly string Content = Path.Combine(AppContext.BaseDirectory, "content", "12.4.1");
+
+    [Fact]
+    public async Task MailboxListsBothSourcesAndClaimsOnlyEligibleAttachments()
+    {
+        using var fixture = await Fixture.Create();
+        var clock = new FixedClock(DateTimeOffset.Parse("2026-12-18T14:00:00Z"));
+        string batchWire;
+        JsonObject batch;
+        long energyMail;
+        await using (var server = fixture.Start(clock))
+        {
+            using var http = server.CreateClient();
+            var accounts = Admin(server);
+            var session = await accounts.OpenSelectedGameSessionAsync();
+            var mailbox = server.Services.GetRequiredService<MailboxService>();
+            var ids = (await accounts.ExecuteAsync(session.Binding, (account, now) => new[]
+            {
+                mailbox.QueueNormal(account, 10, now, now + 60, new MailReward(2, 0, 14)),
+                mailbox.QueueNormal(account, 10, now, now + 60, new MailReward(3, 0, 31)),
+                mailbox.QueueNormal(account, 10, now, now + 60, new MailReward(100, 9701, 2)),
+                mailbox.QueueNormal(account, 10, now, now + 60, new MailReward(100, 9701, 3)),
+                mailbox.QueueNormal(account, 10, now - 60, now, new MailReward(3, 0, 999)),
+            }))!;
+            var selector = $"GetEmblemCollectionReward?collectionID=3&reward={Encode("78")}&cKey=mail-both";
+            var queued = await Send(http, session, selector);
+            Assert.Equal(5, (int)queued["desc"]!["unreadMailCount"]!);
+            var login = await Send(http, session, "Login");
+            Assert.Equal(5, (int)login["desc"]!["unreadMailCount"]!);
+            energyMail = ids[0];
+
+            var before = await Read(accounts, session);
+            batchWire = "AcquireMailItems?category=2&includeEnergy=0&cKey=batch";
+            batch = await Send(http, session, batchWire);
+            var desc = batch["desc"]!;
+            Assert.Equal(ids[1..4], desc["mailNoList"]!.AsArray().Select(x => (long)x!));
+            Assert.Equal(2, (int)desc["unreadMailCount"]!);
+            Assert.Equal(before.Balances.Single(x => x.Resource == "gcoin").Amount + 31, (long)desc["coin"]!);
+            var changed = Assert.Single(desc["updateItemList"]!.AsArray())!;
+            Assert.Equal(before.Items.Single(x => x.ItemId == 9701).Quantity + 5, (long)changed["qty"]!);
+            var listed = (await Send(http, session, "GetMailList"))["desc"]!["mailList"]!.AsArray();
+            Assert.Equal(new[] { 2, 307 }, listed.Select(x => (int)x!["aType"]!));
+        }
+        await using (var server = fixture.Start(clock))
+        {
+            using var http = server.CreateClient();
+            var session = await Admin(server).OpenSelectedGameSessionAsync();
+            Assert.True(JsonNode.DeepEquals(batch, await Send(http, session, batchWire)));
+            var single = await Send(http, session, $"AcquireMailItem?mailNo={energyMail}&chosenType=2&cKey=energy");
+            Assert.Equal(1, (int)single["desc"]!["unreadMailCount"]!);
+            Assert.Equal((long)batch["desc"]!["energy"]! + 14, (long)single["desc"]!["energy"]!);
+            var emptyBatch = await Send(http, session, "AcquireMailItems?category=2&includeEnergy=1&cKey=after");
+            Assert.Empty(emptyBatch["desc"]!["mailNoList"]!.AsArray());
+        }
+    }
+
+    [Fact]
+    public async Task CurrentHeroFragmentSelectorIsClaimedThroughMailbox()
+    {
+        using var fixture = await Fixture.Create();
+        await using var server = fixture.Start();
+        using var http = server.CreateClient();
+        var accounts = Admin(server);
+        var session = await accounts.OpenSelectedGameSessionAsync();
+        var mailbox = server.Services.GetRequiredService<MailboxService>();
+        var choice = server.Services.GetRequiredService<MailboxContent>().Selectors[2160][0];
+        var seeded = await accounts.ExecuteAsync(session.Binding, (account, now) =>
+            new[] { mailbox.QueueItemSelector(account, 252, now, now + 86_400, 2160) });
+        var number = Assert.Single(seeded!);
+        var listed = (await Send(http, session, "GetMailList"))["desc"]!["mailList"]!.AsArray();
+        Assert.Equal(2160, (int)Assert.Single(listed)!["aID"]!);
+        var batch = await Send(http, session, "AcquireMailItems?category=2&includeEnergy=1&cKey=skip-selector");
+        Assert.Empty(batch["desc"]!["mailNoList"]!.AsArray());
+        var request = $"AcquireMailItem?mailNo={number}&chosenType=1&pickItemID={choice.Value}&cKey=fragment";
+        var acquired = await Send(http, session, request);
+        Assert.Equal(choice.Quantity, (int)acquired["desc"]!["attachList"]![0]!["qty"]!);
+        Assert.Equal(choice.Value, (int)acquired["desc"]!["updateItemList"]![0]!["id"]!);
+        Assert.Equal(0, (int)(await Send(http, session, "Login"))["desc"]!["unreadMailCount"]!);
+        Assert.True(JsonNode.DeepEquals(acquired, await Send(http, session, request)));
+    }
+
+    [Fact]
+    public async Task RandomMailOpeningCreatesExactlyOneResultMailAndDefersTheCredit()
+    {
+        using var fixture = await Fixture.Create();
+        await using var server = fixture.Start();
+        using var http = server.CreateClient();
+        var accounts = Admin(server);
+        var session = await accounts.OpenSelectedGameSessionAsync();
+        var mailbox = server.Services.GetRequiredService<MailboxService>();
+        var seeded = await accounts.ExecuteAsync(session.Binding, (account, now) =>
+            new[] { mailbox.QueueRandom(account, 70, now, now + 86_400, 13577) });
+        var number = Assert.Single(seeded!);
+        var before = await Send(http, session, "Login");
+        var request = $"AcquireMailItem?mailNo={number}&chosenType=2&cKey=random-open";
+        var opened = await Send(http, session, request);
+        var desc = opened["desc"]!;
+        var reward = (int)desc["sendMailItem"]!["qty"]!;
+        var balance = (long)before["desc"]!["ugi"]!["gcoin"]!;
+        Assert.Equal(balance, (long)desc["coin"]!);
+        Assert.Equal(1, (int)desc["unreadMailCount"]!);
+        Assert.True(JsonNode.DeepEquals(opened, await Send(http, session, request)));
+        var result = Assert.Single((await Send(http, session, "GetMailList"))["desc"]!["mailList"]!.AsArray())!;
+        Assert.Equal(35, (int)result["sType"]!);
+        Assert.Equal(reward, (int)result["aQty"]!);
+        Assert.NotEqual(number, (long)result["no"]!);
+        var paid = await Send(http, session, "AcquireMailItems?category=2&includeEnergy=1&cKey=receive-result");
+        Assert.Equal(balance + reward, (long)paid["desc"]!["coin"]!);
+        Assert.Equal(0, (int)paid["desc"]!["unreadMailCount"]!);
+    }
+
+    [Fact]
+    public async Task AgentMaterialsAndPointsPersistAndResetOnlyChargesOnce()
+    {
+        using var fixture = await Fixture.Create();
+        await using var server = fixture.Start();
+        using var http = server.CreateClient();
+        var accounts = Admin(server);
+        var session = await accounts.OpenSelectedGameSessionAsync();
+        var data = server.Services.GetRequiredService<AgentContent>();
+        var definitions = server.Services.GetRequiredService<ItemIndexContent>().Items;
+        var token = definitions.Single(x => x.ItemId == data.TokenItemId);
+        var material = definitions.First(x => x.ItemType == 120 && x.Grade == 1);
+        var rule = data.EnchantMaterials.Single(x => x.ItemType == material.ItemType && x.ItemGrade == material.Grade);
+        var ids = (await accounts.ExecuteAsync(session.Binding, (account, _) => new[]
+        {
+            InventoryChanges.Add(account, token.ItemId, token.ItemType, token.MaxStack, token.MaxStack).Single().InstanceId,
+            InventoryChanges.Add(account, material.ItemId, material.ItemType, material.MaxStack, 40).Single().InstanceId,
+        }))!;
+        var before = (await Send(http, session, "Login"))["desc"]!;
+        var previous = before["aro"]!;
+        var point = data.Abilities.Keys.Min();
+        var select = $"SelectAgentSkill?select={Encode($"{point}:2")}&cKey=select";
+        var selected = (await Send(http, session, select))["desc"]!["aro"]!;
+        Assert.Equal(point, (int)selected["agal"]![0]!["agsId"]!);
+        Assert.Equal((int)previous["agsp"]! - 2, (int)selected["agsp"]!);
+        var upgrade = $"UpgradeAgentEnchantEXP?tokenISN={ids[0]}&items={Encode($"{ids[1]}:20")}&cKey=enhance";
+        var enhanced = (await Send(http, session, upgrade))["desc"]!;
+        Assert.Equal(20 * rule.Exp, (int)enhanced["aro"]!["agee"]!);
+        Assert.Equal(1, (int)enhanced["aro"]!["agel"]!);
+        Assert.Equal((int)selected["agsp"]! + 1, (int)enhanced["aro"]!["agsp"]!);
+        Assert.Equal(token.MaxStack - 20 * rule.Cost, (int)enhanced["updateItemList"]![1]!["qty"]!);
+        const string reset = "ResetAgentSkill?cKey=reset";
+        var resetReply = await Send(http, session, reset);
+        var relogin = await accounts.OpenSelectedGameSessionAsync();
+        Assert.True(JsonNode.DeepEquals(resetReply, await Send(http, relogin, reset)));
+        var after = (await Send(http, relogin, "Login"))["desc"]!;
+        Assert.Equal((long)before["ugi"]!["gcoin"]! - data.ResetGold, (long)after["ugi"]!["gcoin"]!);
+        Assert.Empty(after["aro"]!["agal"]!.AsArray());
+        Assert.Equal((int)after["aro"]!["aglv"]! - 1, (int)after["aro"]!["agsp"]!);
+        Assert.Equal(20, (await Read(accounts, relogin)).Items.Single(x => x.InstanceId == ids[1]).Quantity);
+
+        var peer = await accounts.CreateAsync("Other Agent");
+        var ranks = (await Send(http, relogin, "GetAgentLevelRank?version=0"))["desc"]!;
+        Assert.Equal(1, (int)ranks["agmyrank"]!["rank"]!);
+        Assert.Equal(new[] { relogin.Binding.AccountId, peer }, ranks["agrank"]!.AsArray().Select(x => (long)x!["uid"]!));
+        Assert.Equal((int)after["aro"]!["aglv"]!, (int)ranks["agrank"]![0]!["aglv"]!);
+    }
 
     [Fact]
     public async Task JarvisTutorialCompletionPreservesExistingProgressAndSurvivesRelogin()

@@ -43,6 +43,24 @@ public sealed class AccountAdministration(
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<AgentRankEntry[]> ReadAgentRanksAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var rows = await db.Accounts.AsNoTracking().Select(x => new
+        {
+            x.Id,
+            Agent = x.Progress.Where(p => p.Name == "aro").Select(p => p.ValueJson).SingleOrDefault(),
+            Profile = x.Progress.Where(p => p.Name == "accountInfo").Select(p => p.ValueJson).SingleOrDefault(),
+        }).ToListAsync(cancellationToken);
+        return AgentRanking.Order(rows.Where(x => x.Agent is not null).Select(x =>
+        {
+            var agent = JsonNode.Parse(x.Agent!)!;
+            var profile = x.Profile is null ? null : JsonNode.Parse(x.Profile);
+            return new AgentRankSource(x.Id, (int)agent["aglv"]!, (int)agent["aggr"]!,
+                (long?)profile?["repHeroId"] ?? 0);
+        }));
+    }
+
     public async Task<long> CreateAsync(string label, CancellationToken cancellationToken = default)
     {
         label = NormalizeLabel(label);

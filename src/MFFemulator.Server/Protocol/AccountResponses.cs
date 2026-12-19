@@ -93,8 +93,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
             {
                 desc[EmblemService.StateField] = emblems.Project(account, now);
                 desc["nextMidnight"] = EmblemService.NextReset(now);
-                if (EmblemService.PendingSelectionCount(account) is > 0 and var count) desc["unreadMailCount"] = count;
             }
+            desc["unreadMailCount"] = MailboxService.Count(account, now);
         }
         desc["accountInfo"] = profile;
 

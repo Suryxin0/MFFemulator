@@ -1,0 +1,61 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Inventory;
+
+namespace MFFemulator.Server.Protocol;
+
+internal sealed class MailboxResponses(EmblemContent content)
+{
+    public JsonObject List(Account account, long now) => Envelope(now, new()
+    {
+        ["mailList"] = MailboxService.List(account, now), ["ugi"] = CurrencyChanges.Project(account),
+        ["probVersion"] = content.ProbabilityRevision,
+    });
+
+    public JsonObject Single(Account account, MailClaim claim, long now) => Claim(account, claim, now, batch: false);
+    public JsonObject Batch(Account account, MailClaim claim, long now) => Claim(account, claim, now, batch: true);
+
+    private JsonObject Claim(Account account, MailClaim claim, long now, bool batch)
+    {
+        var ugi = CurrencyChanges.Project(account);
+        var profile = JsonNode.Parse(account.Progress.Single(x => x.Name == "accountInfo").ValueJson)!;
+        var desc = new JsonObject
+        {
+            ["ugi"] = ugi, ["probVersion"] = content.ProbabilityRevision, ["unreadMailCount"] = claim.PendingCount,
+            ["coin"] = ugi["gcoin"]?.DeepClone(), ["energy"] = ugi["ge"]?.DeepClone(),
+            ["maxEnergy"] = ugi["gmaxE"]?.DeepClone(), ["energyChargeTime"] = ugi["geCTime"]?.DeepClone(),
+            ["chaoticStone"] = profile["chaoticStone"]?.DeepClone(),
+            ["itemInPost"] = new JsonArray(), ["goodsInPost"] = new JsonArray(),
+            ["attachList"] = new JsonArray(claim.Rewards.Select(x => (JsonNode?)new JsonObject
+            {
+                ["type"] = x.Type, ["value"] = x.Value, ["qty"] = x.Quantity, ["hl"] = x.Highlight,
+                ["jp"] = x.Jackpot, ["ahgi"] = 0, ["cx"] = 0, ["id"] = 0, ["orderID"] = 0,
+            }).ToArray()),
+        };
+        if (batch) desc["mailNoList"] = new JsonArray(claim.Numbers.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+        else desc["no"] = claim.Numbers.Single();
+        if (claim.SentReward is { } sent)
+            desc["sendMailItem"] = new JsonObject { ["type"] = sent.Type, ["value"] = sent.Value, ["qty"] = sent.Quantity };
+        if (claim.UpdatedItems.Count != 0)
+            desc["updateItemList"] = new JsonArray(claim.UpdatedItems.Select(x => (JsonNode?)InventoryChanges.ProjectItem(x)).ToArray());
+        return Envelope(now, desc);
+    }
+
+    private static JsonObject Envelope(long now, JsonObject desc) => new() { ["err"] = 0, ["now"] = now, ["desc"] = desc };
+
+    public static ReceiveMail? ReadSingle(IReadOnlyDictionary<string, string> fields)
+    {
+        if (!long.TryParse(fields.GetValueOrDefault("mailNo"), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ||
+            number <= 0 || !int.TryParse(fields.GetValueOrDefault("chosenType"), NumberStyles.None,
+                CultureInfo.InvariantCulture, out var kind)) return null;
+        var choice = fields.GetValueOrDefault("pickItemID");
+        if (choice is null or "-1") return new(number, null, kind);
+        return int.TryParse(choice, NumberStyles.None, CultureInfo.InvariantCulture, out var item) && item > 0
+            ? new(number, item, kind) : null;
+    }
+
+    public static ReceiveNormalMail? ReadBatch(IReadOnlyDictionary<string, string> fields) =>
+        fields.GetValueOrDefault("category") == "2" && fields.GetValueOrDefault("includeEnergy") is "0" or "1"
+            ? new(fields["includeEnergy"] == "1") : null;
+}

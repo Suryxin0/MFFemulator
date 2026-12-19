@@ -12,10 +12,8 @@ public abstract record EmblemAction;
 public sealed record GrowEmblem(int Id, int TargetLevel, long MapSerial, long CommonSerial) : EmblemAction;
 public sealed record ClaimEmblemCollection(int Collection, int GradeTotal) : EmblemAction;
 public sealed record ClaimEmblemSupport : EmblemAction;
-public sealed record ChooseEmblemReward(long MailNo, int ItemId) : EmblemAction;
-
 public sealed partial class EmblemService(IHeroGrowthAccountStore accounts, EmblemContent data, ItemIndexContent inventory,
-    EmblemRewardInventory awards)
+    RewardInventory awards)
 {
     public const string StateField = "userEmblemInfo";
     private const string Emblems = "emblemList";
@@ -57,11 +55,10 @@ public sealed partial class EmblemService(IHeroGrowthAccountStore accounts, Embl
                 GrowEmblem x => Grow(account, state, x),
                 ClaimEmblemCollection x => ClaimCollection(account, state, x, now),
                 ClaimEmblemSupport => ClaimSupport(account, state, now),
-                ChooseEmblemReward x => ChooseReward(account, x),
                 _ => null,
             };
             if (desc is null) return null;
-            if (action is not ChooseEmblemReward) AccountProgressFragments.Save(account, StateField, state);
+            AccountProgressFragments.Save(account, StateField, state);
             desc["ugi"] = CurrencyChanges.Project(account);
             desc["probVersion"] = data.ProbabilityRevision;
             var reply = new JsonObject { ["err"] = 0, ["now"] = now, ["desc"] = desc };

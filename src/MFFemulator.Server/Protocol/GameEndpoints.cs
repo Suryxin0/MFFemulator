@@ -49,7 +49,8 @@ public static class GameEndpoints
         Iso8PopularRankResponses iso8PopularRank, ItemUseDispatcher itemUse, HeroAwakeningService awakening,
         UniformService uniforms, UruService uruService, ArtifactService artifacts, SpecialEquipmentService specialEquipment,
         ComicCardService cards, SwordService swords, JarvisService jarvis, EmblemService emblems,
-        SharedInventoryDispatcher sharedInventory, CancellationToken cancellationToken)
+        SharedInventoryDispatcher sharedInventory, MailboxService mailbox, MailboxResponses mailResponses, AgentService agent,
+        CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
         string? operation = null;
@@ -80,10 +81,21 @@ public static class GameEndpoints
                 case "GetMailList" when session is not null:
                     var mailAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (mailAccount is null) return Results.StatusCode(401);
-                    return Results.Bytes(codec.WriteResponse(emblems.MailList(mailAccount, now).ToJsonString(),
+                    return Results.Bytes(codec.WriteResponse(mailResponses.List(mailAccount, now).ToJsonString(),
                         session.PacketKey, false), "application/octet-stream");
-                case "LevelUpEmblem" or "GetEmblemCollectionReward" or "GetEmblemSupportSlotReward"
-                    or "AcquireMailItem" when session is not null:
+                case "AcquireMailItem" or "AcquireMailItems" when session is not null:
+                    knownHandler = true;
+                    var mailParameters = decoded.GetParameters();
+                    var mailFingerprint = MutationFingerprint.For(mailParameters);
+                    JsonObject? mailReply = null;
+                    if (decoded.Operation == "AcquireMailItem" && MailboxResponses.ReadSingle(mailParameters) is { } receive)
+                        mailReply = await mailbox.ReceiveAsync(session.Binding, mailFingerprint, receive, mailResponses.Single, cancellationToken);
+                    if (decoded.Operation == "AcquireMailItems" && MailboxResponses.ReadBatch(mailParameters) is { } receiveAll)
+                        mailReply = await mailbox.ReceiveAllAsync(session.Binding, mailFingerprint, receiveAll, mailResponses.Batch, cancellationToken);
+                    if (mailReply is not null)
+                        return Results.Bytes(codec.WriteResponse(mailReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "LevelUpEmblem" or "GetEmblemCollectionReward" or "GetEmblemSupportSlotReward" when session is not null:
                     knownHandler = true;
                     var emblemParameters = decoded.GetParameters();
                     var emblemAction = EmblemRequests.Parse(decoded.Operation, emblemParameters);
@@ -91,6 +103,18 @@ public static class GameEndpoints
                         decoded.Operation, MutationFingerprint.For(emblemParameters), emblemAction, cancellationToken);
                     if (emblemResult is not null)
                         return Results.Bytes(codec.WriteResponse(emblemResult.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "GetAgentLevelRank" when session is not null:
+                    var agentRanks = await accounts.ReadAgentRanksAsync(cancellationToken);
+                    var ranksReply = AgentRequests.ProjectRanks(agentRanks, session.Binding.AccountId, now);
+                    return Results.Bytes(codec.WriteResponse(ranksReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                case "SelectAgentSkill" or "ResetAgentSkill" or "UpgradeAgentEnchantEXP" when session is not null:
+                    knownHandler = true;
+                    var agentParameters = decoded.GetParameters();
+                    if (AgentRequests.Parse(decoded.Operation, agentParameters) is { } agentAction &&
+                        await agent.ExecuteAsync(session.Binding, decoded.Operation, MutationFingerprint.For(agentParameters),
+                            agentAction, AgentRequests.Project, cancellationToken) is { } agentReply)
+                        return Results.Bytes(codec.WriteResponse(agentReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
                     break;
                 case "FinishTutorial" when session is not null &&
                     JarvisRequests.TryReadTutorial(decoded.GetParameters(), out var tutorial):

@@ -27,7 +27,7 @@ public static class DevelopmentScenarios
 
     public static async Task<DevelopmentManifest> CreateAsync(string directory, string contentDirectory, bool heroClosure = false,
         bool uniforms = false, bool uru = false, bool artifact = false, bool specialEquipment = false, bool comicCards = false,
-        bool accountProgression = false)
+        bool accountProgression = false, bool mailboxAgent = false)
     {
         directory = Path.GetFullPath(directory);
         if (Directory.Exists(directory) && (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
@@ -53,7 +53,7 @@ public static class DevelopmentScenarios
         }
         using var accounts = new AccountAdministration(factory, template, TimeProvider.System, Path.Combine(directory, "backups"));
         var scenarios = new List<DevelopmentScenario>();
-        if (!uniforms && !uru && !artifact && !specialEquipment && !comicCards && !accountProgression)
+        if (!uniforms && !uru && !artifact && !specialEquipment && !comicCards && !accountProgression && !mailboxAgent)
         foreach (var (name, tier, level, pg, rank) in new[]
         { ("first-potential", 2, 60, 0, 20), ("second-potential", 3, 70, 6, 25), ("third-potential", 4, 80, 12, 30) })
         {
@@ -175,7 +175,12 @@ public static class DevelopmentScenarios
             var jarvis = JarvisContent.Load(Path.Combine(contentDirectory, "jarvis-content.json.gz"), index);
             scenarios.Add(await AccountProgressionFixture.CreateAsync(accounts, swords, emblems, jarvis, index));
         }
-        var hasModuleFixture = heroClosure || uniforms || uru || artifact || specialEquipment || comicCards || accountProgression;
+        if (mailboxAgent)
+        {
+            await accounts.CreateAsync("[DEV ONLY] agent-rank-peer");
+            scenarios.Add(await MailboxAgentFixture.CreateAsync(accounts, contentDirectory, index));
+        }
+        var hasModuleFixture = heroClosure || uniforms || uru || artifact || specialEquipment || comicCards || accountProgression || mailboxAgent;
         await accounts.SelectAsync((hasModuleFixture ? scenarios[^1] : scenarios[0]).AccountId);
         // Do not carry preparation sessions into an interactive client run.
         await using (var db = factory.CreateDbContext())

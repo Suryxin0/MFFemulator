@@ -96,8 +96,17 @@ builder.Services.AddSingleton<JarvisService>();
 builder.Services.AddSingleton(services => EmblemContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "emblem-content.json.gz"),
     services.GetRequiredService<ItemIndexContent>()));
-builder.Services.AddSingleton<EmblemRewardInventory>();
+builder.Services.AddSingleton<RewardInventory>();
 builder.Services.AddSingleton<EmblemService>();
+builder.Services.AddSingleton(services => MailboxContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "mailbox-content.json.gz"),
+    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton<MailboxService>();
+builder.Services.AddSingleton<MailboxResponses>();
+builder.Services.AddSingleton(services => AgentContent.Load(
+    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "agent-content.json.gz"),
+    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton<AgentService>();
 builder.Services.AddSingleton(services => UruComposeContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uru-compose-weights.json"),
     services.GetRequiredService<UruContent>()));

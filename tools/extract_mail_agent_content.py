@@ -1,0 +1,63 @@
+"""Build current mailbox selector and Agent tables from the target text bundle."""
+import argparse
+import gzip
+import hashlib
+import json
+from pathlib import Path
+
+from extract_artifact_content import keyed, multimap, unique
+from extract_sword_content import read_tables
+
+
+def extract(bundle, mailbox_weights):
+    tables = read_tables(bundle, {
+        "ITEM", "RANDOM_PICK", "GAME_CONFIG", "AGENT_LV_ENCHANT", "AGENT_LV_ENCHANT_EXP", "AGENT_LV_ABILITY",
+    })
+    items = keyed(tables["ITEM"])
+    selectors = {r["useValue"] for r in items.values() if r["itemType"] == 307}
+    local_random = {int(pool): {int(qty): weight for qty, weight in weights.items()}
+                    for pool, weights in mailbox_weights.items()}
+    pools = multimap(tables["RANDOM_PICK"], selectors | local_random.keys())
+    # Preserve mixed and domain-specific candidates so a caller can determine
+    # whether the complete pool is supported by its reward providers.
+    choices = {pool: [dict(type=row["Type"], value=row["value"], quantity=row["qty"],
+                          highlight=row["highlightCount"], jackpot=row["jackpot"]) for row in rows]
+               for pool, rows in pools.items() if pool in selectors}
+    if 2160 not in choices or any(r["type"] != 100 or r["value"] not in items for r in choices[2160]):
+        raise ValueError("The same-version captured mailbox selector no longer maps to items.")
+    random = {}
+    for pool, weights in local_random.items():
+        candidates = unique(pools[pool], lambda r: r["qty"], "mail random gold quantity")
+        if candidates.keys() != weights.keys() or any(r["Type"] != 3 or r["value"] != 0 for r in candidates.values()):
+            raise ValueError("Local random-mail weights do not match current gold candidates.")
+        if min(weights.values()) < 0 or sum(weights.values()) != 1_000_000:
+            raise ValueError("Local random-mail weights do not form a full distribution.")
+        random[pool] = [dict(weight=weights[qty], reward=dict(type=3, value=0, quantity=qty)) for qty in sorted(weights)]
+    config = tables["GAME_CONFIG"]
+    enchant = unique(tables["AGENT_LV_ENCHANT"]["list"], lambda r: (r["itemType"], r["itemGrade"]), "Agent material")
+    levels = unique(tables["AGENT_LV_ENCHANT_EXP"]["list"], lambda r: r["enchantLv"], "Agent enchant level")
+    abilities = keyed(tables["AGENT_LV_ABILITY"])
+    tokens = [i for i, r in items.items() if r["itemType"] == 121]
+    if len(tokens) != 1 or levels.keys() != set(range(len(levels))) or not enchant or not abilities:
+        raise ValueError("Incomplete Agent tables.")
+    metadata = dict(schemaVersion=1, bundleSha256=hashlib.sha256(bundle.read_bytes()).hexdigest())
+    return (dict(metadata, selectors=choices, localRandom=random),
+            dict(metadata, tokenItemId=tokens[0], resetGold=config["AGENT_RESET_COST"],
+                 enchantMaterials=list(enchant.values()), enchantThresholds=[int(levels[i]["maxExp"]) for i in range(len(levels))],
+                 abilities=abilities))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--mailbox-weights", type=Path, required=True)
+    args = parser.parse_args()
+    mail, agent = extract(args.bundle, json.loads(args.mailbox_weights.read_text(encoding="utf-8")))
+    for name, content in (("mailbox-content.json.gz", mail), ("agent-content.json.gz", agent)):
+        payload = (json.dumps(content, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+        (args.output / name).write_bytes(gzip.compress(payload, mtime=0))
+
+
+if __name__ == "__main__":
+    main()
