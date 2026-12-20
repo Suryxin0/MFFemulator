@@ -5,6 +5,19 @@ namespace MFFemulator.Tests;
 
 public sealed class InventoryChangesTests
 {
+    [Fact]
+    public void RetiringAndAllocatingSerialPreserveUnknownWatermarkMetadata()
+    {
+        var account = new Account { Id = 1, Label = "test", TemplateId = "test" };
+        var state = new AccountProgress { AccountId = 1, Name = "inventorySerial",
+            ValueJson = """{"last":10,"future":[null,1]}""" };
+        account.Progress.Add(state);
+        var item = Assert.Single(InventoryChanges.Add(account, 115, 601, 100, 1));
+        InventoryChanges.Consume(account, item, 1);
+        Assert.Equal(12, Assert.Single(InventoryChanges.Add(account, 115, 601, 100, 1)).InstanceId);
+        Assert.Equal("""{"last":12,"future":[null,1]}""", state.ValueJson);
+    }
+
     [Theory]
     [InlineData(100, 0L, 2500)]
     [InlineData(100, 998L, 2)]

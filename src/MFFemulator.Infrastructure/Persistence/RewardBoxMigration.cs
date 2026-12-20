@@ -9,7 +9,7 @@ public static class RewardBoxMigration
 {
     public static async Task<string?> MoveLegacyBoxesAsync(GameDbContext db, MailboxService mailbox,
         IReadOnlyDictionary<int, BoxRecoveryDelivery> sources, long now, string backupDirectory,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, UpgradeSession? upgrade = null)
     {
         var connection = (SqliteConnection)db.Database.GetDbConnection();
         if (!File.Exists(connection.DataSource)) return null;
@@ -35,14 +35,7 @@ public static class RewardBoxMigration
                 recovered = checked(recovered + mailbox.RecoverLegacyRandomBoxes(account, sources, now));
             if (recovered == 0) return null;
 
-            Directory.CreateDirectory(backupDirectory);
-            var path = Path.Combine(backupDirectory, $"before-reward-boxes-{Guid.NewGuid():N}.db");
-            await using (var backup = new SqliteConnection(new SqliteConnectionStringBuilder
-                { DataSource = path, Pooling = false }.ToString()))
-            {
-                await backup.OpenAsync(cancellationToken);
-                connection.BackupDatabase(backup);
-            }
+            var path = await (upgrade ?? new UpgradeSession(db, backupDirectory)).BeforeWriteAsync(cancellationToken);
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

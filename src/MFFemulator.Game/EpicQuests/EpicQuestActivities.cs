@@ -20,10 +20,14 @@ public sealed class EpicQuestActivities(WarContent content)
             account.EpicQuestActivities[activity] = checked(account.EpicQuestActivities.GetValueOrDefault(activity) + amount);
     }
 
-    public void Apply(Account account)
+    public bool Apply(Account account)
     {
+        Record(account, EpicQuestActivity.GoldSpent, account.GoldSpent);
+        account.GoldSpent = 0;
+        var changed = false;
         foreach (var (activity, count) in account.EpicQuestActivities)
-            EpicQuestService.RecordProgress(account, content, count, quest => quest.Condition == (int)activity);
+            changed |= EpicQuestService.RecordProgress(account, content, count, quest => quest.Condition == (int)activity);
         account.EpicQuestActivities.Clear();
+        return changed;
     }
 }

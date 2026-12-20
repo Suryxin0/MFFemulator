@@ -108,9 +108,6 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
             if (stage.Step > highest + 1 || heroes.Count == 0 ||
                 heroes.Except(account.Characters.Select(row => (int)JsonNode.Parse(row.DetailsJson)!["gid"]!)).Any()) return null;
             CurrencyChanges.Spend(account, "ge", stage.EnergyCost);
-            var ugi = AccountProgressFragments.Read(account, "ugi")!.AsObject();
-            ugi["geCTime"] = now;
-            AccountProgressFragments.Save(account, "ugi", ugi);
             epic.RecordEnergySpend(account, stage.EnergyCost);
             int gameKey;
             do { gameKey = RandomNumberGenerator.GetInt32(1, int.MaxValue); }

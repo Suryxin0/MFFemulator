@@ -16,7 +16,7 @@ public sealed class AccountAdministration(
     AccountTemplate template,
     TimeProvider clock,
     string backupDirectory,
-    EpicQuestActivities? epicActivities = null) : IAccountAdministration, IGameAccountStore, IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IDisposable
+    EpicQuestActivities? epicActivities = null, BurningRecovery? burning = null) : IAccountAdministration, IGameAccountStore, IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IDisposable
 {
     // Known compatibility fields for partial pre-import saves. Adding another
     // fragment to the new-account template must not extend old-account defaults.
@@ -32,6 +32,12 @@ public sealed class AccountAdministration(
 
     // Administration writes, session creation and pre-reset backups share this process-local gate.
     private readonly SemaphoreSlim mutationGate = new(1, 1);
+
+    private void SettleResources(Account account, long now)
+    {
+        EnergyRecovery.Settle(account, now);
+        burning?.Settle(account, now);
+    }
 
     public async Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken cancellationToken = default)
     {
@@ -177,13 +183,17 @@ public sealed class AccountAdministration(
             await using var db = await contexts.CreateDbContextAsync(cancellationToken);
             var state = await db.ServerStates.SingleAsync(cancellationToken);
             var accountId = state.SelectedAccountId ?? throw new InvalidOperationException("请先创建并选择账号。");
-            var account = await FindAsync(db, accountId, cancellationToken);
+            var account = await db.Accounts.Include(x => x.Balances)
+                .Include(x => x.Progress.Where(p => p.Name == "energyRecovery" || p.Name == BurningRecovery.State))
+                .AsSplitQuery().SingleAsync(x => x.Id == accountId, cancellationToken);
+            var now = clock.GetUtcNow().ToUnixTimeSeconds();
+            SettleResources(account, now);
             var session = new StoredSession
             {
                 Token = RandomHex(11),
                 AccountId = account.Id,
                 Generation = account.Generation,
-                CreatedAt = clock.GetUtcNow().ToUnixTimeSeconds(),
+                CreatedAt = now,
                 PacketKey = RandomHex(8),
                 ClientId = RandomHex(16),
                 ApkToken = RandomHex(8),
@@ -236,6 +246,7 @@ public sealed class AccountAdministration(
             .SingleOrDefaultAsync(x => x.Id == binding.AccountId && x.Generation == binding.Generation, cancellationToken);
         if (account is null) return null;
 
+        SettleResources(account, clock.GetUtcNow().ToUnixTimeSeconds());
         // Read projection only; these are not historical player facts.
         account.Progress.AddRange(MissingProgressDefaults(account, LegacyDisplayFields));
         // A legacy save may have only proven clear records. Keep the existing
@@ -299,6 +310,12 @@ public sealed class AccountAdministration(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var account = await db.Accounts.AsNoTracking().AsSplitQuery().Include(x => x.Balances)
             .Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == accountId, cancellationToken);
+        if (account is not null)
+        {
+            account.Progress = await db.Progress.AsNoTracking()
+                .Where(p => p.AccountId == accountId && (p.Name == "energyRecovery" || p.Name == BurningRecovery.State)).ToListAsync(cancellationToken);
+            SettleResources(account, clock.GetUtcNow().ToUnixTimeSeconds());
+        }
         await transaction.CommitAsync(cancellationToken);
         return account is null ? null : new GameMasterAccountState(account.Id, account.Label, account.Generation,
             account.Balances.ToDictionary(x => x.Resource, x => x.Amount, StringComparer.Ordinal),
@@ -319,7 +336,9 @@ public sealed class AccountAdministration(
                 .SingleOrDefaultAsync(x => x.Id == accountId, cancellationToken)
                 ?? throw new KeyNotFoundException("账号不存在。");
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
+            SettleResources(account, now);
             var result = mutation(account, now);
+            SettleResources(account, now);
             account.UpdatedAt = now;
             AddEvent(db, accountId, operation, result.AuditDetails);
             await db.SaveChangesAsync(cancellationToken);
@@ -362,6 +381,7 @@ public sealed class AccountAdministration(
             }).ToArray();
             account.Progress.AddRange(defaults.Select(x => x.Fragment));
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
+            SettleResources(account, now);
             var result = await operation(account, db, now, cancellationToken);
             if (result is null) return null;
             epicActivities?.Apply(account);

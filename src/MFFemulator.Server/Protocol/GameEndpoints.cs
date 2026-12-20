@@ -51,7 +51,7 @@ public static class GameEndpoints
         UniformService uniforms, UruService uruService, ArtifactService artifacts, SpecialEquipmentService specialEquipment,
         ComicCardService cards, SwordService swords, JarvisService jarvis, EmblemService emblems,
         SharedInventoryDispatcher sharedInventory, MailboxService mailbox, MailboxResponses mailResponses, AgentService agent,
-        SquadService squads, CraftingService crafting, CraftingRequests craftingRequests, AccountGuideService guides, ShopResponses shop,
+        SquadService squads, CraftingRequests craftingRequests, DispatchHandler dispatch, AccountGuideService guides, ShopResponses shop,
         WarResponses war, TeamRosterService roster, PowerSavingThemeService themes, DynamicStoryService dynamicStory,
         CancellationToken cancellationToken)
     {
@@ -79,21 +79,17 @@ public static class GameEndpoints
                 case "ExchangeInfo" when session is not null:
                     var craftingAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (craftingAccount is null) return Results.StatusCode(401);
-                    var machineReply = craftingRequests.Info(craftingAccount, crafting.Read(craftingAccount, now), now);
+                    var machineReply = craftingRequests.Info(craftingAccount, now);
                     return Results.Bytes(codec.WriteResponse(machineReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
-                case "UpgradeShieldMachine" or "ExchangeItem" when session is not null:
+                case "UpgradeShieldMachine" or "ExchangeItem" or "DementionStoreInfo" or "EnterDimensionShop"
+                    or "BuyShieldGoods" or "ChangeShieldGoodsList" or "DispatchHeroes" or "DispatchRewardGet" when session is not null:
                     knownHandler = true;
-                    var craftingParameters = decoded.GetParameters();
-                    if (decoded.Operation == "UpgradeShieldMachine" && craftingParameters.GetValueOrDefault("machineID") == "4")
-                    {
-                        if (await war.HandleAsync(session.Binding, decoded.Operation, craftingParameters, cancellationToken) is { } upgrade)
-                            return Results.Bytes(codec.WriteResponse(upgrade.ToJsonString(), session.PacketKey, false), "application/octet-stream");
-                        break;
-                    }
-                    if (CraftingRequests.Parse(decoded.Operation, craftingParameters) is { } craftingAction &&
-                        await crafting.ExecuteAsync(session.Binding, decoded.Operation, MutationFingerprint.For(craftingParameters),
-                            craftingAction, craftingRequests.Project, cancellationToken) is { } craftingReply)
-                        return Results.Bytes(codec.WriteResponse(craftingReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    var machineFields = decoded.GetParameters();
+                    var machineResult = DispatchHandler.Handles(decoded.Operation, machineFields)
+                        ? await dispatch.HandleAsync(session.Binding, decoded.Operation, machineFields, cancellationToken)
+                        : await craftingRequests.HandleAsync(session.Binding, decoded.Operation, machineFields, cancellationToken);
+                    if (machineResult is not null)
+                        return Results.Bytes(codec.WriteResponse(machineResult.ToJsonString(), session.PacketKey, false), "application/octet-stream");
                     break;
                 case "GetSquadCollectionAchieveReward" or "ChangeSquadCollectionOption" or "LevelUpSquadCollectionOption"
                     or "UpgradeSquadCollection" when session is not null:
@@ -260,9 +256,8 @@ public static class GameEndpoints
                     return Results.Bytes(codec.WriteResponse(dynamicReply.ToJsonString(),
                         session.PacketKey, false), "application/octet-stream");
                 case "EnhancedHeroScoreList" when session is not null:
-                    var dispatchAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
-                    if (dispatchAccount is null) return Results.StatusCode(401);
-                    var scoreList = war.DispatchScores(dispatchAccount, now);
+                    var scoreList = await dispatch.ScoresAsync(session.Binding, now, cancellationToken);
+                    if (scoreList is null) return Results.StatusCode(401);
                     return Results.Bytes(codec.WriteResponse(scoreList.ToJsonString(), session.PacketKey, false),
                         "application/octet-stream");
                 case "GetStoryHiddenList" or "GetStoryHiddenInfo" when session is not null:
@@ -278,8 +273,7 @@ public static class GameEndpoints
                 case "StartStages" or "FinishStages" or "GetFarmingMissionReward" or "ChangeFarmingRewardHero" or
                     "CombineStoryReward" or "ComposeStoryShard" or
                     "OpenStoryHidden" or "StartStoryHidden" or "FinishStoryHidden" or "GetStoryHiddenDailyReward" or
-                    "DementionStoreInfo" or "EnterDimensionShop" or "BuyShieldGoods" or "ChangeShieldGoodsList" or
-                    "StartDynamicStoryEpisode" or "FinishDynamicStoryEpisode" or "DispatchHeroes" or "DispatchRewardGet" or
+                    "StartDynamicStoryEpisode" or "FinishDynamicStoryEpisode" or
                     "StartEpicQuest" or "ResearchEpicQuest" or "ClaimEpicQuestRewards" or
                     "GetEpicQuestCollectionReward" or "GetEpicQuestAdditionalReward" or
                     "GetEpicQuestAdditionalRewardAll" when session is not null:

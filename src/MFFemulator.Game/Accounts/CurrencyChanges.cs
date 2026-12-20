@@ -11,6 +11,8 @@ public static class CurrencyChanges
         var balance = account.Balances.Single(x => x.Resource == resource);
         var updated = checked(balance.Amount + delta);
         balance.Amount = updated;
+        if (resource is "ge" or "gmaxE") EnergyRecovery.BalanceChanged(account);
+        if (resource == "gbp" && account.BurningClock is { } clock) clock.Rules.Settle(account, clock.Now);
         return updated;
     }
 
@@ -18,7 +20,8 @@ public static class CurrencyChanges
     {
         ArgumentOutOfRangeException.ThrowIfNegative(cost);
         var balance = Add(account, resource, checked(-cost));
-        if (resource == "gcoin") Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.GoldSpent, cost);
+        if (resource == "gcoin")
+            account.GoldSpent = checked(account.GoldSpent + cost);
         return balance;
     }
 
@@ -40,6 +43,8 @@ public static class CurrencyChanges
         value.Remove(ShopPoints.Resource);
         foreach (var balance in account.Balances.Where(x => x.Resource != ShopPoints.Resource))
             value[balance.Resource] = balance.Amount;
+        EnergyRecovery.Project(account, value);
+        BurningRecovery.Project(account, value);
         return value;
     }
 

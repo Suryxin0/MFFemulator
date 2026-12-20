@@ -83,6 +83,98 @@ public sealed class StoryStorageTests : IAsyncLifetime
         return state;
     }
 
+    [Fact]
+    public async Task SchemaOnlyUpgradeBacksUpOriginalTablesAndDoesNotCopyAgain()
+    {
+        await using var db = contexts.CreateDbContext();
+        await db.Progress.Where(x => x.Name == "story").ExecuteDeleteAsync();
+        var original = await Snapshot();
+        var upgrade = new UpgradeSession(db, Backups);
+        await upgrade.ApplySchemaAsync();
+        Assert.NotNull(upgrade.BackupPath);
+        Assert.Equal(original, await Snapshot(Factory(upgrade.BackupPath)));
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        await new UpgradeSession(db, Backups).ApplySchemaAsync();
+        Assert.Single(Directory.GetFiles(Backups, "*.db"));
+    }
+
+    [Fact]
+    public async Task FailedBackupPreventsSchemaWritesAndWriterLeaseIsExclusive()
+    {
+        using var lease = UpgradeSession.AcquireWriter(directory);
+        Assert.Throws<IOException>(() => { using var second = UpgradeSession.AcquireWriter(directory); });
+        var before = await Snapshot();
+        await using var db = contexts.CreateDbContext();
+        var upgrade = new UpgradeSession(db, DatabasePath);
+        await Assert.ThrowsAnyAsync<IOException>(() => upgrade.ApplySchemaAsync());
+        Assert.Null(upgrade.BackupPath);
+        Assert.Equal(before, await Snapshot());
+    }
+
+    [Fact]
+    public async Task LateFailureRestoresWholePreUpgradeDatabaseThenReplaysExactlyOnce()
+    {
+        await using (var seed = contexts.CreateDbContext())
+        {
+            foreach (var (key, value) in new[] {
+                ("mailboxMessages", "[]"), ("termServiceList", """[{"abilityID":11104,"ext":null}]"""),
+                ("heroGrowthReceipts", """{"old":{"operation":"tier","extra":42}}""") })
+                seed.Progress.Add(new AccountProgress { AccountId = session.AccountId, Name = key, ValueJson = value });
+            foreach (var serial in new[] { 99000, 99001, 99002 })
+                seed.Items.Add(new AccountItem { AccountId = session.AccountId, InstanceId = serial,
+                    ItemId = serial == 99000 ? 13010 : 10199001, ItemType = serial == 99000 ? 300 : 101,
+                    Quantity = 1, DetailsJson = "{}" });
+            await seed.SaveChangesAsync();
+            await seed.Database.ExecuteSqlRawAsync("""
+                CREATE TRIGGER stop_story BEFORE UPDATE OF ValueJson ON Progress
+                WHEN NEW.Name='story' BEGIN SELECT RAISE(ABORT,'injected story write failure'); END;
+                """);
+        }
+        var original = await Snapshot();
+        await using (var failed = new Server(directory))
+            await Assert.ThrowsAsync<DbUpdateException>(() => Task.Run(() => { using var client = failed.CreateClient(); }));
+        var path = Assert.Single(Directory.GetFiles(Backups, "*.db"));
+        Assert.Equal(original, await Snapshot(Factory(path)));
+        await using (var partial = contexts.CreateDbContext())
+        {
+            Assert.Empty(await partial.Database.GetPendingMigrationsAsync());
+            Assert.Equal(2, (await partial.Items.SingleAsync(x => x.InstanceId == 99001)).Quantity);
+            Assert.False(await partial.Items.AnyAsync(x => x.InstanceId == 99000));
+        }
+        SqliteConnection.ClearAllPools();
+        using (var source = new SqliteConnection($"Data Source={path};Mode=ReadOnly;Pooling=False"))
+        using (var target = new SqliteConnection($"Data Source={DatabasePath};Pooling=False"))
+        {
+            source.Open();
+            target.Open();
+            source.BackupDatabase(target);
+        }
+        Assert.Equal(original, await Snapshot());
+        await using (var restored = contexts.CreateDbContext())
+        {
+            Assert.Equal(OldSchema, (await restored.Database.GetAppliedMigrationsAsync()).Last());
+            await restored.Database.ExecuteSqlRawAsync("DROP TRIGGER stop_story");
+        }
+        string? after = null;
+        for (var i = 0; i < 2; i++)
+        {
+            await using var server = new Server(directory);
+            using var client = server.CreateClient();
+            Assert.True((await client.GetAsync("/health")).IsSuccessStatusCode);
+            await using var db = contexts.CreateDbContext();
+            Assert.Equal(3, await db.StoryRuns.CountAsync());
+            Assert.Equal(4, await db.StoryStarts.CountAsync());
+            Assert.Equal(2, (await db.Items.SingleAsync(x => x.InstanceId == 99001)).Quantity);
+            Assert.Contains("42", (await db.HeroGrowthReceipts.SingleAsync()).ValueJson);
+            Assert.Single(JsonNode.Parse((await db.Progress.SingleAsync(x => x.Name == "mailboxMessages")).ValueJson)!.AsArray());
+            var snapshot = await Snapshot();
+            if (after is not null) Assert.Equal(after, snapshot);
+            after = snapshot;
+        }
+        Assert.Equal(2, Directory.GetFiles(Backups, "*.db").Length);
+        Assert.Equal(original, await Snapshot(Factory(path)));
+    }
+
     private async Task<StoryRunMigrationResult> Upgrade()
     {
         await using var db = contexts.CreateDbContext();

@@ -11,7 +11,7 @@ public sealed record DispatchAssignment(int Slot, int HeroGroup);
 public sealed record DispatchExperience(long Experience, int Level, int Earned, int BonusRate, WarMissionRewards Awards);
 public sealed record DispatchRewardClaim(JsonObject Chapter, WarMissionRewards Awards);
 
-public sealed class DispatchService(IHeroGrowthAccountStore accounts, WarContent content, HigherGrowthContent higher,
+public sealed class DispatchService(IAccountReceiptStore accounts, WarContent content, HigherGrowthContent higher,
     RewardInventory inventory, MailboxService mailbox, Func<int, int>? random = null)
 {
     private const string Chapters = "dispatchChapterList";

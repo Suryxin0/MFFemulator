@@ -10,7 +10,7 @@ public sealed record OpenItemPackage(long Serial, int ItemType, int Quantity);
 public sealed record ItemPackageResult(AccountItem Consumed, IReadOnlyList<AccountItem> Changed,
     IReadOnlyList<ShopReward> Rewards);
 
-public sealed class ItemPackageService(IHeroGrowthAccountStore accounts, RewardInventory inventory, Func<int, int>? random = null)
+public sealed class ItemPackageService(IAccountReceiptStore accounts, RewardInventory inventory, Func<int, int>? random = null)
 {
     private readonly Func<int, int> draw = random ?? RandomNumberGenerator.GetInt32;
 

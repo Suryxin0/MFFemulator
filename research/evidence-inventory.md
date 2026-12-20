@@ -1,5 +1,16 @@
 # 资料与验证索引
 
+## Phase38 本地核查与实机验收，2026-12-20
+
+- 用户确认修复版四项实机通过，日志和隔离档回执核对结果见 [复测记录](../docs/phase38-retest.md)。本轮不从人工起点推定自然获得。
+
+- 首轮 MuMu 反馈证据位于 .local/phase38/phase38-mumu.log 与隔离库。客户端 WWWUtil.ParseDefault 读取 ugi.gbp、gbplrt 与 eqInfo。TimerManager.UpdateChargeTimer 以 TimerData.ElapseInterval推进。DispatchContentsSystem.GetDispatchHeroList 生成槽号和组号列表，PacketTransfer.DispatchHeroes 对列表做 Base64 编码。只留字段和结论。
+- 同版 GAME_CONFIG、BURNING_POINT、STAGE 与 Burning.GetDiscountEnergyRate、StageData.requireTicketCount、FarmingStageClearTicketUsePopup 相符。普通助燃点 40%，超过 100 时 50%，有效对应权益走另一组配置。低于一局消耗时按原价，不扣零头。详见 [Phase38](../docs/phase38-review.md)。
+
+- 12.4.1 text 的 GAME_CONFIG.ENERGY_COOLTIME=300。131 份完整同版字段样本均超上限，9 次变化均更新至当前时间加 300 秒。离线恢复与旧档起算是已批准的本地规则。剧情 3★神器补给 13515 的 13 候选来自 warCandidates，公示缺失，采用用户批准的本地等概率。
+- 旧项目 server/app/hero_ticket_protocol.py、hero_ticket_transaction.py、progress.md 对照同版物品说明和选择逻辑。12.4.1 SelectEvoluteAwakeHeroPopup.Show、MyData.GetHeroesWithAwaken 和 MyInventory.GetAvailableAwakeningItems 的筛选委托均确认星级筛选在客户端。旧服额外拒绝不移植。类型 308 至 311 共 20 条，详见 [阶段记录](../docs/phase38-review.md)。同版 UseItemConsumable、UseItemOk 与 9911 能量补给和 9921 助燃点补给的面值、资源映射相符。
+- 私有依据维持在本地原位置。临时分析在 .local/phase38/ticket-ui.txt、.local/phase36-consumable-native.txt。隔离演练与默认索引在 .local/phase38。开发用初始快照仅只读汇总，不包含账号明细。
+
 更新于 2026-12-16，目标客户端 12.4.1。以下本地路径用于追溯资料，服务运行使用项目内的内容文件。
 
 历史审查与M2交接均为对应时点记录。当前已由用户确认普通第一章、队伍、首通唯一性、基础普通技能及重登/服务重启持久化验收通过，M3最小可玩切片完成，见[成长验收结果](../docs/m3-growth-acceptance.md)。本轮审查跟进新增CI、模型回归和排名响应hgi修复；本机公开文件独立验证为.NET36、Python12+5、双PS宿主各5项、EF模型检查及Release构建通过。托管CI和排名修复后实机效果分别记录；不能沿用M2收尾文字假定当前设备/服务已停止。
@@ -394,3 +405,4 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 主题第 13 组 5300001 追加豪华奖 14009 关联 `ITEM_SAVINGTHEME` 的 `PowerSavingTheme9`。同版背包页签支持类型 800。使用请求回传主题 ID 与道具余量，已拥有主题列表由 Login2 和列表事务读取逗号分隔的字符串。阶段回归验证领取、使用、反复切换、重放和重启。 [复测修订](../docs/phase37-war.md#mumu-实机反馈修订)
 - 用户在原版 12.4.1 MuMu 中复测确认派遣升级箱、妖精皇后省电背景和普通／终极剧情补给无问题，Phase37 按已验收范围收尾。 [阶段验收与后续事项](../docs/phase37-war.md)
 - 用户确认传奇已通关篇章可直接补领额外奖。同版 `SceneDynamic.BuyGoodsOk` 与 `MyMailInfo.ParseReward` 都读取 `dynamicPlusRewardList`，邮箱还应用 `dynamicStoryInfo`、`newTermService` 和 `attachEmblemList`。本地走既有礼包取货流程，已激活旧档打开传奇时补发遗漏的奖励邮件。 [Phase37 战争五项](../docs/phase37-war.md#本轮补齐)
+- 传奇旧档补领获用户 MuMu 实机确认。日志记录打开传奇和邮箱批领，隔离账号的 53 个待补篇章全部已结算，原通关次数逐项一致。新购买的水晶包和本地积分包均有 HTTP 回归。 [Phase37 战争五项](../docs/phase37-war.md#mumu-实机反馈修订)

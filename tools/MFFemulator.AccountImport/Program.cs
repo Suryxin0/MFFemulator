@@ -1,3 +1,4 @@
+using MFFemulator.Game.Inventory;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
@@ -11,8 +12,19 @@ if (args.Length != 3)
 }
 
 var template = StarterTemplateLoader.Load(Path.GetFullPath(args[0]));
+// Only compare against a shipped directory. Preserve unknown legacy items and report their definition IDs.
+var contentRoot = Path.Combine(AppContext.BaseDirectory, "content");
+var indexPath = Directory.Exists(contentRoot) ? Directory.EnumerateDirectories(contentRoot)
+    .Where(folder => Path.GetFileName(folder) == template.TargetClientVersion)
+    .Select(folder => Path.Combine(folder, "item-index.json.gz")).FirstOrDefault(File.Exists) : null;
+var catalog = indexPath is null ? null : ItemIndexContent.Load(indexPath);
+var unknownDefinitions = catalog?.UnknownDefinitions(template.Items.Select(item => (item.ItemId, item.ItemType)));
 var dataDirectory = Path.GetFullPath(args[1]);
 Directory.CreateDirectory(dataDirectory);
+using var developmentLease = File.Exists(Path.Combine(dataDirectory, "development-scenarios.json"))
+    ? new FileStream(Path.Combine(dataDirectory, ".development-tool.lock"), FileMode.OpenOrCreate,
+        FileAccess.Read, FileShare.Read) : null;
+using var writerLease = UpgradeSession.AcquireWriter(dataDirectory);
 var options = new DbContextOptionsBuilder<GameDbContext>().UseSqlite(
     new SqliteConnectionStringBuilder
     {
@@ -21,12 +33,18 @@ var options = new DbContextOptionsBuilder<GameDbContext>().UseSqlite(
 var contexts = new ImportContexts(options);
 await using (var db = contexts.CreateDbContext())
 {
-    await db.Database.MigrateAsync();
-    await StoryRunMigration.MigrateLegacyAsync(db, Path.Combine(dataDirectory, "backups"));
-    if (!await db.ServerStates.AnyAsync())
+    var backups = Path.Combine(dataDirectory, "backups");
+    var upgrade = new UpgradeSession(db, backups);
+    try
     {
-        db.ServerStates.Add(new ServerState());
-        await db.SaveChangesAsync();
+        await upgrade.ApplySchemaAsync();
+        upgrade.Stage = "story-runs";
+        await StoryRunMigration.MigrateLegacyAsync(db, backups, upgrade: upgrade);
+        await upgrade.EnsureSelectionAsync();
+    }
+    finally
+    {
+        Console.Error.WriteLine($"Upgrade stage {upgrade.Stage}, pre-upgrade backup {upgrade.BackupPath ?? "none"}");
     }
 }
 
@@ -36,7 +54,8 @@ var id = await accounts.CreateAsync(args[2]);
 Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
 {
     accountId = id, templateId = template.Id, dataDirectory,
-    characters = template.Characters.Count, items = template.Items.Count
+    characters = template.Characters.Count, items = template.Items.Count,
+    catalogVersion = catalog?.ClientVersion, unknownDefinitions
 }));
 return 0;
 

@@ -6,6 +6,8 @@ namespace MFFemulator.Game.Characters;
 public sealed class Iso8Content
 {
     private readonly JsonObject data;
+    public string? SourceVersion => (string?)data["source"]?["client_version"];
+    public string? BundleSha256 => (string?)data["source"]?["bundle_sha256"];
     private Iso8Content(JsonObject data)
     {
         if ((string?)data["source"]?["client_version"] != "12.4.1")

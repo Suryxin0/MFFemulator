@@ -1,5 +1,12 @@
 # 状态归属与渐进演进
 
+## Phase38 增量
+
+- ge、gmaxE、gbp 等仍由余额表持有。energyRecovery.next 为体力恢复期限，时间来自账号事务的 TimeProvider。满时不累积，展示字段 ugi.geCTime 及 energyChargeTime 随投影计算。旧 geCTime 不用作补发凭证。
+- 助燃点自然恢复由 burningRecovery.last 记录当前间隔起点，按版本配置结算。gbplrt 从当前起点投影，旧值不追溯。战斗开战或扫荡时，体力、助燃点、票券与回执同一事务。次元目标刷新先应用本次活动再生成变更回包，末尾不会再次累计。
+- 物品编号是版本定义，ISN 是账号内实例。inventorySerial.last 只递增并保留扩展字段。旧普通剧情箱转换、普通堆合并不改历史回执。商品中的 paidContents、shopChoices 已快照，已抽礼物保存结果，未抽随机邮件只持有池号。配置不写玩家库。
+- IAccountReceiptStore 原样复用同一账号写事务和回执表。金币事件只在本次事务内累计，主题进度在成功保存前处理。GM 管理操作核对账号和表单代次并写审计记录。迁移与故障回退见 [Phase38](phase38-review.md)。
+
 更新于2026-12-16，服务于已确认的本机私服目标，不改变原版玩法规则。
 
 Phase13更新：普通召唤/芯片/升阶/精通新增HeroGrowthReceipts独立存储，和账号资源/角色/ARO同事务提交，按账号代次与请求身份查单条，不清历史。队伍与技能回执保持既有存储。背包已出现剧情与成长两个实际调用方，InventoryChanges共用增减/耗尽和实例水位inventorySerial；它不负责随机属性和玩法回执。ARO保存为明确进度片段，新模板与新导入使用各自源数据，兼容响应不覆盖已存值。下文仅剧情发放/技能扣金币的描述保留为Phase12历史时点。

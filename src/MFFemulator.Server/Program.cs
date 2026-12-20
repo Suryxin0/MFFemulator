@@ -9,6 +9,7 @@ using MFFemulator.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MFFemulator.Server.Protocol;
+using MFFemulator.Server.Catalog;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -28,9 +29,13 @@ Directory.CreateDirectory(dataDirectory);
 using var developmentLease = File.Exists(Path.Combine(dataDirectory, "development-scenarios.json"))
     ? new FileStream(Path.Combine(dataDirectory, ".development-tool.lock"), FileMode.OpenOrCreate,
         FileAccess.Read, FileShare.Read) : null;
-var contentDirectory = Path.Combine(AppContext.BaseDirectory, "content", "12.4.1");
+using var writerLease = UpgradeSession.AcquireWriter(dataDirectory);
+const string clientVersion = "12.4.1";
+var contentDirectory = Path.Combine(AppContext.BaseDirectory, "content", clientVersion);
 var templatePath = Path.Combine(contentDirectory, "starter-template.json");
 var template = StarterTemplateLoader.Load(templatePath);
+if (template.TargetClientVersion != clientVersion)
+    throw new InvalidDataException($"{templatePath}: targetClientVersion expected {clientVersion}.");
 builder.Services.AddSingleton(template);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContextFactory<GameDbContext>(options => options.UseSqlite(
@@ -41,14 +46,23 @@ builder.Services.AddDbContextFactory<GameDbContext>(options => options.UseSqlite
 builder.Services.AddSingleton(service => new AccountAdministration(
     service.GetRequiredService<IDbContextFactory<GameDbContext>>(),
     template, service.GetRequiredService<TimeProvider>(), Path.Combine(dataDirectory, "backups"),
-    service.GetRequiredService<EpicQuestActivities>()));
+    service.GetRequiredService<EpicQuestActivities>(), service.GetRequiredService<WarContent>().Burning.Recovery));
 builder.Services.AddSingleton<IAccountAdministration>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IGameAccountStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IStoryAccountStore>(service => service.GetRequiredService<AccountAdministration>());
+builder.Services.AddSingleton<IAccountReceiptStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IHeroGrowthAccountStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IGameMasterStore>(service => service.GetRequiredService<AccountAdministration>());
-builder.Services.AddSingleton(ItemIndexContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "item-index.json.gz")));
+var itemIndex = ItemIndexContent.Load(Path.Combine(contentDirectory, "item-index.json.gz"));
+if (itemIndex.ClientVersion != clientVersion)
+    throw new InvalidDataException($"item-index.json.gz: client_version expected {clientVersion}.");
+builder.Services.AddSingleton(itemIndex);
+builder.Services.AddSingleton(services =>
+{
+    var items = services.GetRequiredService<ItemIndexContent>();
+    var defaults = services.GetRequiredService<WarContent>().LocalItemDraws(items);
+    return LocalRewardPool.Load(dataDirectory, items, defaults[LocalRewardPool.Id]);
+});
 builder.Services.AddSingleton(services =>
 {
     var items = services.GetRequiredService<ItemIndexContent>();
@@ -58,22 +72,39 @@ builder.Services.AddSingleton(services =>
     foreach (var (pool, rewards) in war.StoryBoxDraws.Concat(war.LocalItemDraws(items)))
         if (!draws.TryAdd(pool, rewards))
             throw new InvalidDataException($"Story-box pool {pool} collides with an existing item package.");
+    draws[LocalRewardPool.Id] = services.GetRequiredService<LocalRewardPool>().Effective;
     var heroChoices = packages.ShopHeroChoices.Concat(war.EpicStarterChoices).ToDictionary();
     var boxDelivery = war.StoryBoxDraws.Keys.ToDictionary(pool => pool, _ => new BoxRecoveryDelivery(1, DeliverContents: true));
     foreach (var upgrade in war.DispatchLevels.Values.Select(level => level.Reward).Where(reward => reward.Type == 300)
         .Select(reward => reward.Value).Distinct())
         boxDelivery.Add(upgrade, new BoxRecoveryDelivery(DispatchService.UpgradeMailSource));
+    var crafting = services.GetRequiredService<CraftingContent>();
+    foreach (var pool in services.GetRequiredService<StoryContent>().Stages
+        .SelectMany(stage => stage.FirstRewards.Concat(stage.ClearRewards))
+        .Where(row => row.Type == 300).Select(row => row.Value).Distinct())
+    {
+        if (!draws.ContainsKey(pool) && crafting.Pools.TryGetValue(pool, out var candidates))
+        {
+            if (candidates.Count == 0 || candidates.Any(x => x.Quantity < 1 || x.Weight < 0) ||
+                candidates.Sum(x => x.Weight) != 1_000_000 || crafting.ProbabilityRevision != packages.ProbabilityRevision)
+                throw new InvalidDataException($"Incompatible story reward pool {pool} in crafting-content.json.");
+            draws.Add(pool, candidates.Select(x => new ShopReward(100, x.ItemId, x.Quantity, Weight: x.Weight)).ToArray());
+        }
+        boxDelivery.Add(pool, new BoxRecoveryDelivery(11));
+    }
     if (boxDelivery.Keys.Any(pool => !draws.ContainsKey(pool)))
-        throw new InvalidDataException("A non-inventory reward has no random pool.");
+        throw new InvalidDataException($"Missing mailbox random pool(s): {string.Join(",", boxDelivery.Keys.Except(draws.Keys))}.");
     return packages with { Draws = draws, ShopHeroChoices = heroChoices, NonInventoryDraws = boxDelivery };
 });
 builder.Services.AddSingleton<GameMasterService>();
+builder.Services.AddSingleton<GameMasterDelivery>();
+builder.Services.AddSingleton(ItemAudit.Build);
 builder.Services.AddSingleton(StoryContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "story-content.json")));
+    Path.Combine(contentDirectory, "story-content.json")));
 builder.Services.AddSingleton<StoryService>();
 builder.Services.AddSingleton<StoryPiecesService>();
 builder.Services.AddSingleton(TeamContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "team-response.json")));
+    Path.Combine(contentDirectory, "team-response.json")));
 builder.Services.AddSingleton<TeamService>();
 builder.Services.AddSingleton(services =>
 {
@@ -83,80 +114,80 @@ builder.Services.AddSingleton(services =>
 });
 builder.Services.AddSingleton<TeamRosterService>();
 builder.Services.AddSingleton(SkillContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "skill-content.json")));
+    Path.Combine(contentDirectory, "skill-content.json")));
 builder.Services.AddSingleton<SkillService>();
 builder.Services.AddSingleton(HeroGrowthContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-growth-content.json")));
+    Path.Combine(contentDirectory, "hero-growth-content.json")));
 builder.Services.AddSingleton<HeroGrowthService>();
 builder.Services.AddSingleton(EquipmentContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "equipment-content.json")));
+    Path.Combine(contentDirectory, "equipment-content.json")));
 builder.Services.AddSingleton<EquipmentService>();
 builder.Services.AddSingleton(services => UruContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uru-content.json"),
+    Path.Combine(contentDirectory, "uru-content.json"),
     services.GetRequiredService<EquipmentContent>(), services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<UruService>();
 builder.Services.AddSingleton(services => ArtifactContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "artifact-content.json"),
+    Path.Combine(contentDirectory, "artifact-content.json"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton(services => ArtifactPrimaryWeights.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "artifact-primary-weights.json"),
+    Path.Combine(contentDirectory, "artifact-primary-weights.json"),
     services.GetRequiredService<ArtifactContent>()));
 builder.Services.AddSingleton<ArtifactService>();
 builder.Services.AddSingleton(services => SpecialEquipmentContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "special-equipment-content.json"),
+    Path.Combine(contentDirectory, "special-equipment-content.json"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<SpecialEquipmentService>();
 builder.Services.AddSingleton(services => ComicCardContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "comic-card-content.json.gz"),
+    Path.Combine(contentDirectory, "comic-card-content.json.gz"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton(services => ComicCardProbabilities.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "official-probability-catalog.json.gz"),
+    Path.Combine(contentDirectory, "official-probability-catalog.json.gz"),
     services.GetRequiredService<ComicCardContent>()));
 builder.Services.AddSingleton<ComicCardService>();
 builder.Services.AddSingleton(services => SwordContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "sword-content.json"),
+    Path.Combine(contentDirectory, "sword-content.json"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<SwordService>();
 builder.Services.AddSingleton(services => JarvisContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "jarvis-content.json.gz"),
+    Path.Combine(contentDirectory, "jarvis-content.json.gz"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<JarvisService>();
 builder.Services.AddSingleton(services => EmblemContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "emblem-content.json.gz"),
+    Path.Combine(contentDirectory, "emblem-content.json.gz"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<RewardInventory>();
 builder.Services.AddSingleton<EmblemService>();
 builder.Services.AddSingleton(services => MailboxContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "mailbox-content.json.gz"),
+    Path.Combine(contentDirectory, "mailbox-content.json.gz"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<MailboxService>();
 builder.Services.AddSingleton<MailboxResponses>();
 builder.Services.AddSingleton(services => AgentContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "agent-content.json.gz"),
+    Path.Combine(contentDirectory, "agent-content.json.gz"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<AgentService>();
 builder.Services.AddSingleton(services => UruComposeContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uru-compose-weights.json"),
+    Path.Combine(contentDirectory, "uru-compose-weights.json"),
     services.GetRequiredService<UruContent>()));
 builder.Services.AddSingleton<EquipmentResponses>();
 builder.Services.AddSingleton(HeroTypeContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-type-content.json")));
+    Path.Combine(contentDirectory, "hero-type-content.json")));
 builder.Services.AddSingleton<HeroTypeService>();
 builder.Services.AddSingleton<HeroTypeResponses>();
 builder.Services.AddSingleton(HigherGrowthContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "higher-growth-content.json")));
+    Path.Combine(contentDirectory, "higher-growth-content.json")));
 builder.Services.AddSingleton<HigherGrowthService>();
 builder.Services.AddSingleton(services => HeroClosureContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-closure-content.json"),
+    Path.Combine(contentDirectory, "hero-closure-content.json"),
     services.GetRequiredService<HigherGrowthContent>()));
 builder.Services.AddSingleton<HeroAwakeningService>();
 builder.Services.AddSingleton<PotentialTicketService>();
 builder.Services.AddSingleton<HeroPromotionTicketService>();
 builder.Services.AddSingleton(services => UniformContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uniform-content.json"),
+    Path.Combine(contentDirectory, "uniform-content.json"),
     services.GetRequiredService<HigherGrowthContent>()));
 builder.Services.AddSingleton(services => UniformShopContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "uniform-shop.json"),
+    Path.Combine(contentDirectory, "uniform-shop.json"),
     services.GetRequiredService<UniformContent>()));
 builder.Services.AddSingleton<UniformService>();
 builder.Services.AddSingleton(services => ShopCatalog.Load(
@@ -177,7 +208,7 @@ builder.Services.AddSingleton(services => ShopRedemptionContent.Load(
     services.GetRequiredService<ItemIndexContent>(), services.GetRequiredService<ItemPackageContent>(),
     services.GetRequiredService<RewardInventory>(), services.GetRequiredService<MailboxService>()));
 builder.Services.AddSingleton(services => SquadContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "squad-content.json"),
+    Path.Combine(contentDirectory, "squad-content.json"),
     services.GetRequiredService<HigherGrowthContent>(), services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<SquadService>();
 builder.Services.AddSingleton(services =>
@@ -188,7 +219,7 @@ builder.Services.AddSingleton(services =>
 });
 builder.Services.AddSingleton<AccountGuideService>();
 builder.Services.AddSingleton(services => CraftingContent.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "crafting-content.json"),
+    Path.Combine(contentDirectory, "crafting-content.json"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<CraftingService>();
 builder.Services.AddSingleton<CraftingHeroRewards>();
@@ -198,14 +229,14 @@ builder.Services.AddSingleton<ItemUseDispatcher>();
 builder.Services.AddSingleton<SharedInventoryDispatcher>();
 builder.Services.AddSingleton<HigherGrowthResponses>();
 builder.Services.AddSingleton(Iso8Content.Load(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "iso8-content.json")));
+    Path.Combine(contentDirectory, "iso8-content.json")));
 builder.Services.AddSingleton<Iso8Service>();
 builder.Services.AddSingleton(new HeroGrowthResponses(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "hero-growth-shapes.json")));
+    Path.Combine(contentDirectory, "hero-growth-shapes.json")));
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton<MffPacketCodec>();
 builder.Services.AddSingleton(new StartupResponses(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "startup-responses.json")));
+    Path.Combine(contentDirectory, "startup-responses.json")));
 builder.Services.AddSingleton(services => new PowerSavingThemeService(services.GetRequiredService<IHeroGrowthAccountStore>(),
     services.GetRequiredService<ItemIndexContent>(),
     (int)services.GetRequiredService<StartupResponses>().Copy("Login2", 0)["desc"]!["currThemeID"]!));
@@ -217,7 +248,8 @@ builder.Services.AddSingleton(services =>
 builder.Services.AddSingleton(services => new WarMissionService(services.GetRequiredService<IHeroGrowthAccountStore>(),
     services.GetRequiredService<WarContent>(), services.GetRequiredService<RewardInventory>(),
     services.GetRequiredService<MailboxService>(),
-    services.GetRequiredService<StartupResponses>().Copy("Login", 0)["desc"]!["fInfo"]!.AsObject()));
+    services.GetRequiredService<StartupResponses>().Copy("Login", 0)["desc"]!["fInfo"]!.AsObject(),
+    services.GetRequiredService<EpicQuestActivities>()));
 builder.Services.AddSingleton(services => new DynamicStoryService(services.GetRequiredService<IHeroGrowthAccountStore>(),
     services.GetRequiredService<WarContent>(), services.GetRequiredService<WarMissionService>(),
     services.GetRequiredService<EmblemService>(),
@@ -229,49 +261,92 @@ builder.Services.AddSingleton<DispatchService>();
 builder.Services.AddSingleton<DispatchStoreService>();
 builder.Services.AddSingleton<EpicQuestService>();
 builder.Services.AddSingleton<EpicQuestActivities>();
+builder.Services.AddSingleton<DispatchHandler>();
 builder.Services.AddSingleton<WarResponses>();
 builder.Services.AddSingleton(services => new Iso8PopularRankResponses(
-    Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "iso8-popular-rank.json"),
+    Path.Combine(contentDirectory, "iso8-popular-rank.json"),
     services.GetRequiredService<StartupResponses>()));
 builder.Services.AddSingleton<AccountResponses>();
 
 var app = builder.Build();
+// Baseline tables must describe the same extraction. Historical response shapes are checked separately.
+void CheckSource(string file, string? version, string? hash)
+{
+    if (version != clientVersion) throw new InvalidDataException($"{file}: sourceVersion expected {clientVersion}.");
+    if (!string.Equals(hash, itemIndex.Source.BundleSha256, StringComparison.OrdinalIgnoreCase))
+        throw new InvalidDataException($"{file}: bundleSha256 differs from item-index.json.gz.");
+}
+var campaign = app.Services.GetRequiredService<StoryContent>();
+CheckSource("story-content.json", campaign.SourceVersion, campaign.BundleSha256);
+var skills = app.Services.GetRequiredService<SkillContent>();
+CheckSource("skill-content.json", skills.SourceVersion, skills.BundleSha256);
+var growth = app.Services.GetRequiredService<HeroGrowthContent>();
+CheckSource("hero-growth-content.json", growth.SourceVersion, growth.BundleSha256);
+var equipment = app.Services.GetRequiredService<EquipmentContent>();
+CheckSource("equipment-content.json", equipment.SourceVersion, equipment.BundleSha256);
+var types = app.Services.GetRequiredService<HeroTypeContent>();
+CheckSource("hero-type-content.json", types.SourceVersion, types.BundleSha256);
+var higher = app.Services.GetRequiredService<HigherGrowthContent>();
+CheckSource("higher-growth-content.json", higher.SourceVersion, higher.BundleSha256);
+var iso = app.Services.GetRequiredService<Iso8Content>();
+CheckSource("iso8-content.json", iso.SourceVersion, iso.BundleSha256);
 // Resolve the new content before opening or migrating an account database.
 _ = app.Services.GetRequiredService<ShopResponses>();
+_ = app.Services.GetRequiredService<ItemUseDispatcher>();
 _ = app.Services.GetRequiredService<WarResponses>();
 app.Services.GetRequiredService<DynamicStoryService>().ValidateRewards();
 _ = app.Services.GetRequiredService<TutorialContent>();
 _ = app.Services.GetRequiredService<TeamRosterRules>();
-// Release only after the host has drained and stopped serving requests.
-// The outer using still disposes the lease if startup fails.
+_ = app.Services.GetRequiredService<CraftingContent>();
+_ = app.Services.GetRequiredService<SquadContent>();
+_ = app.Services.GetRequiredService<AgentContent>();
+_ = app.Services.GetRequiredService<SwordContent>();
+_ = app.Services.GetRequiredService<JarvisContent>();
+_ = app.Services.GetRequiredService<HeroClosureContent>();
+_ = app.Services.GetRequiredService<UruComposeContent>();
+_ = app.Services.GetRequiredService<Iso8PopularRankResponses>();
+var localPool = app.Services.GetRequiredService<LocalRewardPool>();
+app.Logger.LogInformation("Reward pool {Pool} local override {Override}, {Count} candidates",
+    LocalRewardPool.Id, localPool.Overridden, localPool.Effective.Length);
+var mailbox = app.Services.GetRequiredService<MailboxService>();
+foreach (var (pool, delivery) in app.Services.GetRequiredService<ItemPackageContent>().NonInventoryDraws)
+    if (!delivery.DeliverContents) mailbox.ValidateRandomPool(pool);
+var items = app.Services.GetRequiredService<ItemIndexContent>();
+
+app.Lifetime.ApplicationStopped.Register(writerLease.Dispose);
 if (developmentLease is not null)
     app.Lifetime.ApplicationStopped.Register(developmentLease.Dispose);
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<GameDbContext>>().CreateDbContextAsync();
-    await using (db)
+    var services = scope.ServiceProvider;
+    await using var db = await services.GetRequiredService<IDbContextFactory<GameDbContext>>().CreateDbContextAsync();
+    var backups = Path.Combine(dataDirectory, "backups");
+    var upgrade = new UpgradeSession(db, backups);
+    try
     {
-        var mailBackup = await RewardBoxMigration.MoveLegacyBoxesAsync(db,
-            scope.ServiceProvider.GetRequiredService<MailboxService>(),
-            scope.ServiceProvider.GetRequiredService<ItemPackageContent>().NonInventoryDraws,
-            scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow().ToUnixTimeSeconds(),
-            Path.Combine(dataDirectory, "backups"));
-        if (mailBackup is not null)
-            app.Logger.LogInformation("Recovered legacy non-inventory reward boxes; backup retained");
-        var stacksBackup = await UnlimitedStackMigration.MergeLegacyAsync(db,
-            scope.ServiceProvider.GetRequiredService<ItemIndexContent>(), Path.Combine(dataDirectory, "backups"));
-        if (stacksBackup is not null)
-            app.Logger.LogInformation("Consolidated legacy unlimited stacks; backup retained");
-        await db.Database.MigrateAsync();
-        var storyMigration = await StoryRunMigration.MigrateLegacyAsync(db, Path.Combine(dataDirectory, "backups"));
-        if (storyMigration.Accounts > 0)
-            app.Logger.LogInformation("Migrated story storage for {Accounts} accounts, {Runs} runs and {Starts} start receipts; backup retained",
-                storyMigration.Accounts, storyMigration.Runs, storyMigration.Starts);
-        if (!await db.ServerStates.AnyAsync())
-        {
-            db.ServerStates.Add(new ServerState());
-            await db.SaveChangesAsync();
-        }
+        upgrade.Stage = "reward-boxes";
+        var boxes = await RewardBoxMigration.MoveLegacyBoxesAsync(db, services.GetRequiredService<MailboxService>(),
+            services.GetRequiredService<ItemPackageContent>().NonInventoryDraws,
+            services.GetRequiredService<TimeProvider>().GetUtcNow().ToUnixTimeSeconds(), backups, upgrade: upgrade);
+        upgrade.Stage = "unlimited-stacks";
+        var stacks = await UnlimitedStackMigration.MergeLegacyAsync(db, items, backups, upgrade: upgrade);
+        await upgrade.ApplySchemaAsync();
+        upgrade.Stage = "story-runs";
+        var stories = await StoryRunMigration.MigrateLegacyAsync(db, backups, upgrade: upgrade);
+        await upgrade.EnsureSelectionAsync();
+        app.Logger.LogInformation(
+            "Data {Data}, client {Client} build 280093, content {Content} schema {Revision} bundle {Bundle}, server {Server}, EF {Schema}, boxes {Boxes}, stacks {Stacks}, story accounts {Stories}, backup {Backup}",
+            dataDirectory, clientVersion, contentDirectory, items.SchemaVersion, items.Source.BundleSha256,
+            typeof(Program).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+                .Cast<System.Reflection.AssemblyInformationalVersionAttribute>().Single().InformationalVersion,
+            (await db.Database.GetAppliedMigrationsAsync()).LastOrDefault(), boxes is not null, stacks is not null,
+            stories.Accounts, upgrade.BackupPath ?? "none");
+    }
+    catch
+    {
+        app.Logger.LogError("Database startup failed during {Stage}, pre-upgrade backup: {Backup}",
+            upgrade.Stage, upgrade.BackupPath ?? "none");
+        throw;
     }
 }
 
@@ -293,7 +368,7 @@ app.MapGameEndpoints();
 app.MapGet("/BundleEach/{file}", (HttpContext context, string file) => ServeBundleEach(context, file, bundleEachManifest));
 app.MapGet("/mheroesgb/DIST/Android/{clientHash}/BundleEach/{file}",
     (HttpContext context, string clientHash, string file) => ServeBundleEach(context, file, bundleEachManifest, clientHash));
-app.MapGet("/health", () => Results.Ok(new { status = "running", clientVersion = "12.4.1" }));
+app.MapGet("/health", () => Results.Ok(new { status = "running", clientVersion }));
 app.Run();
 
 static IReadOnlyDictionary<string, string> LoadBundleEachManifest(string? directory, string? manifestPath)

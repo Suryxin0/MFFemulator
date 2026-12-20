@@ -11,6 +11,26 @@ public sealed class HeroGrowthResponses(string path)
         ["desc"] = new JsonObject { ["heroExpBonusRate"] = 0, ["heroCostumeExpBonusRate"] = 0,
             ["nslc"] = shapes["summon"]!["nslc"]!.DeepClone() } };
 
+    public static JsonObject Ticket(HeroGrowthResult result)
+    {
+        var ticket = result.Items.Single();
+        var desc = new JsonObject
+        {
+            ["isn"] = ticket.InstanceId, ["qty"] = ticket.Quantity, ["id"] = result.Hero["id"]!.DeepClone(),
+            ["aro"] = result.Aro.DeepClone()
+        };
+        if (result.Operation == "mastery-ticket") desc["aLv"] = result.Hero["aLv"]!.DeepClone();
+        else
+        {
+            desc["grade"] = result.Hero["grade"]!.DeepClone();
+            desc["mLv"] = result.Hero["mLv"]!.DeepClone();
+            desc["skill"] = string.Join(',', result.Hero["skill"]!.AsArray().Select(x => (int)x!));
+            desc["updateItems"] = new JsonArray(new JsonObject { ["isn"] = ticket.InstanceId, ["qty"] = ticket.Quantity });
+            if (result.RepresentativeHero is { } representative) desc["repHeroId"] = representative;
+        }
+        return new JsonObject { ["err"] = 0, ["now"] = result.Now, ["desc"] = desc };
+    }
+
     public JsonObject Project(HeroGrowthResult result)
     {
         var name = result.Operation switch { "rank" => "EvolveHeroMulti", "mastery" => "AwakenHeroMulti", _ => result.Operation };

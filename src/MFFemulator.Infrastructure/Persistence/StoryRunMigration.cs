@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace MFFemulator.Infrastructure.Persistence;
@@ -13,7 +12,7 @@ public sealed record StoryRunMigrationResult(int Accounts, int Runs, int Starts,
 public static class StoryRunMigration
 {
     public static async Task<StoryRunMigrationResult> MigrateLegacyAsync(GameDbContext db,
-        string backupDirectory, CancellationToken cancellationToken = default)
+        string backupDirectory, CancellationToken cancellationToken = default, UpgradeSession? upgrade = null)
     {
         var stories = await db.Progress.Where(x => x.Name == "story").ToListAsync(cancellationToken);
         var legacy = stories.Select(x => (Fragment: x, State: JsonNode.Parse(x.ValueJson)!.AsObject()))
@@ -22,18 +21,7 @@ public static class StoryRunMigration
 
         // Use the same SQLite online-backup mechanism as account reset. Keep it
         // outside the write transaction, and never continue if backup fails.
-        Directory.CreateDirectory(backupDirectory);
-        var backupPath = Path.Combine(backupDirectory, $"before-story-runs-{DateTimeOffset.UtcNow:yyyyMMddTHHmmss}-{Guid.NewGuid():N}.db");
-        await db.Database.OpenConnectionAsync(cancellationToken);
-        await using (var backup = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = backupPath, Pooling = false
-        }.ToString()))
-        {
-            await backup.OpenAsync(cancellationToken);
-            ((SqliteConnection)db.Database.GetDbConnection()).BackupDatabase(backup);
-        }
-
+        var backupPath = await (upgrade ?? new UpgradeSession(db, backupDirectory)).BeforeWriteAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var repairs = new List<(Account Account, JsonObject Progress, AccountProgress? Provisional)>();
         var runCount = 0;

@@ -15,8 +15,53 @@ public sealed record HeroGrowthResult(string Operation, long Now, JsonObject Her
 // Migrated from the old summon, rank/mastery and EXP-chip planners. The
 // account store owns the transaction; wire fields are projected by Server.
 public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrowthContent content,
-    HeroClosureContent? closure = null, SquadService? squads = null)
+    HeroClosureContent? closure = null, SquadService? squads = null, ItemIndexContent? index = null)
 {
+    private readonly Dictionary<int, ItemDefinition> tickets = index?.Items
+        .Where(x => IsGrowthTicket(x.ItemType)).ToDictionary(x => x.ItemId) ?? [];
+
+    public static bool IsGrowthTicket(int type) => type is 308 or 309 or 310 or 311;
+
+    public Task<HeroGrowthResult?> UseTicketAsync(AccountSession session, int itemType, long serial, int group,
+        string fingerprint, CancellationToken cancellationToken) =>
+        accounts.ExecuteGrowthAsync<HeroGrowthResult>(session, async (account, receipts, now, token) =>
+        {
+            var key = "hero-growth:ticket:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));
+            if (await receipts.FindAsync(key, token) is { } saved)
+                return JsonSerializer.Deserialize<HeroGrowthResult>(saved.ValueJson, JsonSerializerOptions.Web);
+            var item = account.Items.SingleOrDefault(x => x.InstanceId == serial && x.ItemType == itemType);
+            if (item is not { Quantity: > 0 } || !tickets.TryGetValue(item.ItemId, out var ticket) ||
+                ticket.ItemType != itemType) return null;
+            // The client excludes native tier 2/3 heroes. Ranks contains only ordinary tier 1 forms.
+            var hero = account.Characters.SingleOrDefault(x => (int)JsonNode.Parse(x.DetailsJson)!["gid"]! == group);
+            if (hero is null || !content.Ranks.TryGetValue(hero.CharacterId, out var current) ||
+                current.HeroGroupId != group) return null;
+            var target = ticket.UseValue;
+            HeroGrowthResult result;
+            if (itemType is 308 or 310)
+            {
+                if (target <= current.Grade || itemType == 308 && target != current.Grade + 1) return null;
+                var steps = RankSteps(content.Ranks, current, target);
+                if (steps.Length != target - current.Grade) return null;
+                var consumed = InventoryChanges.Consume(account, item, 1);
+                result = ApplyRank(account, hero, current, steps[^1], [consumed], 0, now, "rank-ticket");
+            }
+            else
+            {
+                // Both client pickers already filter by hero grade. Do not import the old server cap.
+                var value = Snapshot(hero);
+                var level = (int)value["aLv"]!;
+                if (target <= level || itemType == 309 && target != level + 1) return null;
+                var consumed = InventoryChanges.Consume(account, item, 1);
+                value["aLv"] = target;
+                hero.DetailsJson = Details(value);
+                result = Result(account, "mastery-ticket", hero, [consumed], now);
+            }
+            receipts.Add(new HeroGrowthReceipt { RequestKey = key,
+                ValueJson = JsonSerializer.Serialize(result, JsonSerializerOptions.Web) });
+            return result;
+        }, cancellationToken);
+
     public Task<HeroGrowthResult?> HandleAsync(AccountSession session, string operation,
         IReadOnlyDictionary<string, string> parameters, CancellationToken cancellationToken = default) =>
         accounts.ExecuteGrowthAsync<HeroGrowthResult>(session, async (account, receipts, now, token) =>
@@ -99,8 +144,7 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         if (!ranks.TryGetValue(hero.CharacterId, out var current)
             || !p.TryGetValue("targetGrade", out var gradeText) || !int.TryParse(gradeText, out var grade)
             || !p.TryGetValue("materialISNList", out var encoded) || grade <= current.Grade) return null;
-        var steps = ranks.Values.Where(x => x.HeroGroupId == current.HeroGroupId && x.Tier == current.Tier
-            && x.UniformId == current.UniformId && x.Grade > current.Grade && x.Grade <= grade).OrderBy(x => x.Grade).ToArray();
+        var steps = RankSteps(ranks, current, grade);
         if (steps.Length != grade - current.Grade) return null;
         var target = steps[^1];
         if (!GrowthMaterials.TryDecode(encoded, out var wire) || !GrowthMaterials.TrySerials(wire, out var serials))
@@ -112,6 +156,16 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         var selected = GrowthMaterials.SelectMaterials(account, serials, rules);
         if (selected is null) return null;
         var changes = selected.Select(x => InventoryChanges.Consume(account, x.Item, x.Amount)).ToArray();
+        return ApplyRank(account, hero, current, target, changes, steps.Sum(x => x.CoinCost), now, "rank");
+    }
+
+    private static HeroRankRule[] RankSteps(IReadOnlyDictionary<long, HeroRankRule> ranks, HeroRankRule current, int grade) =>
+        ranks.Values.Where(x => x.HeroGroupId == current.HeroGroupId && x.Tier == current.Tier
+            && x.UniformId == current.UniformId && x.Grade > current.Grade && x.Grade <= grade).OrderBy(x => x.Grade).ToArray();
+
+    private HeroGrowthResult ApplyRank(Account account, AccountCharacter hero, HeroRankRule current, HeroRankRule target,
+        IReadOnlyList<InventoryAmount> changes, long cost, long now, string operation)
+    {
         var value = Snapshot(hero);
         var learned = value["skill"]!.AsArray().ToDictionary(x => (int)x! / 100, x => (int)x!);
         value["id"] = target.HeroId;
@@ -120,10 +174,10 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         value["skill"] = new JsonArray(target.SkillIds.Select(x => (JsonNode)JsonValue.Create(learned.GetValueOrDefault(x / 100, x))!).ToArray());
         var replacement = Character(account.Id, value);
         var representative = HeroIdentityChanges.Replace(account, hero, replacement);
-        CurrencyChanges.Spend(account, "gcoin", steps.Sum(x => x.CoinCost));
+        if (cost != 0) CurrencyChanges.Spend(account, "gcoin", cost);
         HeroAgentGrowth.Add(account, content,
             content.AgentGrowth[$"{target.Tier}:{target.Grade}"] - content.AgentGrowth[$"{current.Tier}:{current.Grade}"]);
-        return Result(account, "rank", replacement, changes, now) with { RepresentativeHero = representative };
+        return Result(account, operation, replacement, changes, now) with { RepresentativeHero = representative };
     }
 
     private HeroGrowthResult? Mastery(Account account, AccountCharacter hero, IReadOnlyDictionary<string, string> p, long now)

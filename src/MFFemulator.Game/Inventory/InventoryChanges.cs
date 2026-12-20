@@ -37,12 +37,12 @@ public static class InventoryChanges
             changed.Add(item);
             if (quantity == 0) return changed;
         }
+        var serial = SerialState(account);
+        var last = serial.Last;
         while (quantity > 0)
         {
             var amount = unlimited ? quantity : Math.Min(quantity, maxStack);
-            var serial = SerialState(account);
-            var instance = checked(serial.Last + 1);
-            serial.Fragment.ValueJson = new JsonObject { ["last"] = instance }.ToJsonString();
+            var instance = checked(++last);
             var item = new AccountItem { AccountId = account.Id, InstanceId = instance,
                 ItemId = itemId, ItemType = itemType, Quantity = amount,
                 DetailsJson = "{\"enPt\":0,\"opt\":\"\",\"lockYN\":0,\"wear\":0,\"enLv\":0}" };
@@ -50,6 +50,8 @@ public static class InventoryChanges
             changed.Add(item);
             quantity -= amount;
         }
+        serial.State["last"] = last;
+        serial.Fragment.ValueJson = serial.State.ToJsonString();
         return changed;
     }
 
@@ -75,7 +77,7 @@ public static class InventoryChanges
         return new InventoryAmount(item.InstanceId, item.Quantity, lockYN);
     }
 
-    private static (AccountProgress Fragment, long Last) SerialState(Account account)
+    private static (AccountProgress Fragment, JsonObject State, long Last) SerialState(Account account)
     {
         var fragment = account.Progress.SingleOrDefault(x => x.Name == "inventorySerial");
         var last = account.Items.Count == 0 ? 0 : account.Items.Max(x => x.InstanceId);
@@ -84,8 +86,13 @@ public static class InventoryChanges
             fragment = new AccountProgress { AccountId = account.Id, Name = "inventorySerial", ValueJson = "{}" };
             account.Progress.Add(fragment);
         }
-        else last = Math.Max(last, (long?)JsonNode.Parse(fragment.ValueJson)!["last"] ?? 0);
-        fragment.ValueJson = new JsonObject { ["last"] = last }.ToJsonString();
-        return (fragment, last);
+        var state = JsonNode.Parse(fragment.ValueJson)!.AsObject();
+        last = Math.Max(last, (long?)state["last"] ?? 0);
+        if ((long?)state["last"] != last)
+        {
+            state["last"] = last;
+            fragment.ValueJson = state.ToJsonString();
+        }
+        return (fragment, state, last);
     }
 }

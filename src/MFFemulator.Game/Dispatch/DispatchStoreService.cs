@@ -9,7 +9,7 @@ namespace MFFemulator.Game.Story;
 public sealed record DispatchStoreChange(JsonObject Store, IReadOnlyList<AccountItem> Granted,
     IReadOnlyList<InventoryAmount> Consumed, DispatchStoreGoods? Purchase = null, bool? UsedToken = null);
 
-public sealed class DispatchStoreService(IHeroGrowthAccountStore accounts, WarContent content, RewardInventory inventory,
+public sealed class DispatchStoreService(IAccountReceiptStore accounts, WarContent content, RewardInventory inventory,
     Func<int, int>? random = null)
 {
     private const string Field = "dispatchStore";

@@ -21,8 +21,13 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
     public bool CanAdd(int itemId) => definitions.TryGetValue(itemId, out var item) &&
         (CanAddOrdinary(item) || ContainerRewards(itemId) is not null);
 
+    // Reward generation is independent of the administrator's list of editable stacks.
+    internal static bool IsPlainReward(ItemDefinition item) => item.MaxStack > 1 &&
+        item.ItemType is 9 or 10 or 12 or >= 100 and <= 103 or >= 107 and <= 139 or 301 or 302 or 303
+            or >= 308 and <= 311 or >= 314 and <= 323 or >= 325 and <= 353 or >= 360 and <= 363 or 601;
+
     private static bool CanAddOrdinary(ItemDefinition item) =>
-        item.AdminStackGrantSupported || item.ItemType is 122 or 602 or PowerSavingThemeService.ItemType or SpecialEquipmentService.InventoryType
+        IsPlainReward(item) || item.ItemType is 122 or 602 or PowerSavingThemeService.ItemType or SpecialEquipmentService.InventoryType
             or ArtifactService.ItemType or ComicCardService.ItemType || Iso8Service.IsIso8(item.ItemType);
 
     public bool CanGrantFixed(int type, int value) =>
@@ -33,6 +38,8 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
 
     internal IReadOnlyList<ShopReward>? ContainerRewards(int itemId)
     {
+        if (definitions.TryGetValue(itemId, out var charge) && charge.ItemType is 350 or 351 && charge.UseValue > 0)
+            return [new ShopReward(charge.ItemType == 350 ? 2 : 28, 0, charge.UseValue)];
         if (packages is null || packages.NonInventoryDraws.ContainsKey(itemId) ||
             !definitions.TryGetValue(itemId, out var item) || !ItemPackageContent.IsContainer(item.ItemType))
             return null;
@@ -105,7 +112,7 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
             var type when Iso8Service.IsIso8(type) => (0, iso8.GenerateRewardOptions(item.ItemId)),
             122 or 602 or PowerSavingThemeService.ItemType => (0, ""),
             var type when ItemPackageContent.IsContainer(type) && ContainerRewards(itemId) is not null => (0, ""),
-            _ when item.AdminStackGrantSupported => (0, ""),
+            _ when IsPlainReward(item) => (0, ""),
             _ => throw new InvalidDataException("No generator for this reward item."),
         };
         var added = InventoryChanges.Add(account, item.ItemId, item.ItemType, item.MaxStack, quantity);

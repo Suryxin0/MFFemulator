@@ -16,6 +16,52 @@ namespace MFFemulator.Tests;
 public sealed class GameMasterWebTests
 {
     [Fact]
+    public async Task DomainGrantsGenerateOptionsAndAuditOnlySuccessfulTargetGeneration()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-gm-web", Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var server = new TestServer(directory);
+            using var client = server.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+            var admin = server.Services.GetRequiredService<IAccountAdministration>();
+            var id = await admin.CreateAsync("Target");
+            var other = await admin.CreateAsync("Other");
+            var service = server.Services.GetRequiredService<GameMasterService>();
+            var generation = (await service.ReadAccountAsync(id))!.Generation;
+            Assert.All(service.Index.Search("type:8", null), row => Assert.Equal(8, row.ItemType));
+            var page = await client.GetStringAsync($"/Items?accountId={id}&query=503008201");
+            Assert.Contains("503008201", page);
+            var token = Token(page);
+            foreach (var (item, version) in new[] { (503008201, generation + 1), (503008201, generation), (2248, generation) })
+                await PostAsync(client, token, "Grant", new()
+                {
+                    ["accountId"] = id.ToString(), ["generation"] = version.ToString(), ["itemId"] = item.ToString()
+                });
+            var state = (await service.ReadAccountAsync(id))!;
+            var artifact = Assert.Single(state.Items, r => r.ItemId == 503008201);
+            Assert.False(string.IsNullOrEmpty((string?)JsonNode.Parse(artifact.DetailsJson)!["opt"]));
+            Assert.DoesNotContain(state.Items, r => r.ItemId == 2248);
+            Assert.DoesNotContain((await service.ReadAccountAsync(other))!.Items, r => r.ItemId == 503008201);
+            await using var db = await server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>()
+                .CreateDbContextAsync();
+            var events = await db.AdministrationEvents.Where(e => e.Operation == "gm.domain.grant")
+                .OrderBy(e => e.Id).ToListAsync();
+            Assert.Equal(2, events.Count);
+            Assert.All(events, e => Assert.Equal(id, e.AccountId));
+            Assert.Equal(artifact.InstanceId, (long)JsonNode.Parse(events[0].Details)!["reference"]!);
+            var mail = await db.Progress.SingleAsync(r => r.Name == "mailboxMessages" && r.AccountId == id);
+            var attachment = Assert.Single(JsonNode.Parse(mail.ValueJson)!.AsArray())!;
+            Assert.Equal(2248, (int)attachment["aID"]!);
+            Assert.Equal((long)attachment["no"]!, (long)JsonNode.Parse(events[1].Details)!["reference"]!);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public async Task ItemSearchInventoryAndBalanceManagementAreAccountScopedAndAudited()
     {
         var directory = Path.Combine(Path.GetTempPath(), "mff-gm-web", Guid.NewGuid().ToString("N"));
@@ -48,6 +94,15 @@ public sealed class GameMasterWebTests
             var service = server.Services.GetRequiredService<GameMasterService>();
             var catalogEntry = service.Index.Items.Single(x => x.ItemId == 1000022);
             Assert.Equal(3, service.Index.SchemaVersion);
+            Assert.Equal(new[] { -1, 1000022 }, service.Index.UnknownDefinitions(
+                [(1000022, catalogEntry.ItemType), (-1, 100), (1000022, 0), (-1, 100)]));
+            var report = server.Services.GetRequiredService<MFFemulator.Server.Catalog.ItemAudit>();
+            Assert.Empty(report.Issues);
+            Assert.Equal(service.Index.Items.Count, report.Rows.Count);
+            Assert.Equal(GrantRoute.Supply, report.Rows[13515].Grant);
+            Assert.Equal(GrantRoute.Selector, report.Rows[2248].Grant);
+            Assert.Equal(GrantRoute.Instance, report.Rows[503008201].Grant);
+            Assert.Null(report.Rows[13515].Device);
             Assert.Equal("12.4.1", service.Index.ClientVersion);
             Assert.Equal(131, service.Index.TypeRows.Count);
             Assert.Contains(catalogEntry, service.Index.Search(catalogEntry.NameZh, catalogEntry.Category));

@@ -11,7 +11,7 @@ public sealed record WarMissionRewards(IReadOnlyList<WarReward> Rewards, IReadOn
 public sealed record DimensionRewardClaim(WarMissionRewards Rewards, bool EpicProgressChanged, bool Mailed);
 
 public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarContent content,
-    RewardInventory inventory, MailboxService mailbox, JsonObject initialDimension)
+    RewardInventory inventory, MailboxService mailbox, JsonObject initialDimension, EpicQuestActivities activities)
 {
     private const string DimensionState = "fInfo";
     private const string DimensionWindow = "dimensionContributionWindow";
@@ -112,7 +112,7 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
         : CanGrant(reward);
 
     public Task<JsonObject?> ChangeDimensionHeroesAsync(AccountSession session, string? fingerprint,
-        Func<Account, long, JsonObject> respond, CancellationToken cancellationToken) =>
+        Func<Account, long, bool, JsonObject> respond, CancellationToken cancellationToken) =>
         accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
         {
             var key = fingerprint is null ? null : "dimension:heroes:" + fingerprint;
@@ -142,7 +142,9 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
             state["changeHeroCnt"] = checked(count + 1);
             SaveDimension(account, state, now);
             AccountProgressFragments.Save(account, DimensionRerollWindow, JsonValue.Create(ShopService.ResetDay(now))!);
-            var response = respond(account, now);
+            // The common client response reader consumes eqInfo before the popup callback.
+            // Apply once before taking the replay snapshot, in the same transaction.
+            var response = respond(account, now, activities.Apply(account));
             if (key is not null) receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = response.ToJsonString() });
             return response;
         }, cancellationToken);

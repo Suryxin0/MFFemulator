@@ -2,12 +2,7 @@ using MFFemulator.Game.Accounts;
 
 namespace MFFemulator.Game.Characters;
 
-public interface IHeroGrowthAccountStore
-{
-    Task<T?> ExecuteGrowthAsync<T>(AccountSession session,
-        Func<Account, IHeroGrowthReceiptStore, long, CancellationToken, Task<T?>> operation,
-        CancellationToken cancellationToken = default) where T : class;
-}
+public interface IHeroGrowthAccountStore : IAccountReceiptStore { }
 
 public interface IHeroGrowthReceiptStore
 {

@@ -9,7 +9,7 @@ namespace MFFemulator.Infrastructure.Persistence;
 public static class UnlimitedStackMigration
 {
     public static async Task<string?> MergeLegacyAsync(GameDbContext db, ItemIndexContent index,
-        string backupDirectory, CancellationToken cancellationToken = default)
+        string backupDirectory, CancellationToken cancellationToken = default, UpgradeSession? upgrade = null)
     {
         var connection = (SqliteConnection)db.Database.GetDbConnection();
         if (!File.Exists(connection.DataSource)) return null;
@@ -39,15 +39,7 @@ public static class UnlimitedStackMigration
             }
             if (duplicates.Count == 0) return null;
 
-            Directory.CreateDirectory(backupDirectory);
-            var path = Path.Combine(backupDirectory, $"before-unlimited-stacks-{Guid.NewGuid():N}.db");
-            await using (var backup = new SqliteConnection(new SqliteConnectionStringBuilder
-                { DataSource = path, Pooling = false }.ToString()))
-            {
-                await backup.OpenAsync(cancellationToken);
-                connection.BackupDatabase(backup);
-            }
-
+            var path = await (upgrade ?? new UpgradeSession(db, backupDirectory)).BeforeWriteAsync(cancellationToken);
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             foreach (var account in duplicates.GroupBy(rows => rows[0].AccountId))
             {

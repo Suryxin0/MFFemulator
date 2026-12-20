@@ -1,4 +1,6 @@
 @page
+@using MFFemulator.Game.Inventory
+@using MFFemulator.Infrastructure.Content
 @model ItemsModel
 @{
     ViewData["Title"] = "物品与资源";
@@ -7,7 +9,7 @@
 }
 <section class="page-heading">
     <div><p class="eyebrow">开发测试工具</p><h1>物品与资源</h1></div>
-    <p class="help">目录静态值来自12.4.1客户端；账号修改复用现有背包和账号事务。</p>
+    <p class="help">目录来源为 @Model.Index.ClientVersion。发放前请确认目标账号。</p>
 </section>
 @if (Model.Notice is not null) { <p class="notice" role="status">@Model.Notice</p> }
 <section class="create-panel">
@@ -19,8 +21,8 @@
                 <option value="@account.Id" selected="@(account.Id == Model.SelectedAccountId)">@account.Label · #@account.Id</option>
             }
         </select>
-        <label for="query">名称或 ID</label>
-        <input id="query" name="query" value="@Model.Query" placeholder="例如：泰坦组件包 / 1010001" />
+        <label for="query">名称、ID 或类型</label>
+        <input id="query" name="query" value="@Model.Query" placeholder="例如 13515 或 type:300" />
         <label for="category">类别</label>
         <select id="category" name="category">
             <option value="">全部类别</option>
@@ -34,14 +36,18 @@
 </section>
 @if (Model.State is null)
 {
-    <p class="empty">当前没有可管理的账号。先到账号页创建测试账号。</p>
+    <p class="empty">可浏览目录。创建账号后可发放物品。</p>
 }
 else
 {
     <section class="create-panel">
         <div class="section-title"><h2>@Model.State.Label · 账号 #@Model.State.AccountId</h2><span class="metadata">代次 @Model.State.Generation</span></div>
+        @if (Model.UnknownDefinitions.Length > 0)
+        {
+            <p class="notice">以下库存的定义缺失或类型不符，已保留原值。@string.Join("、", Model.UnknownDefinitions)</p>
+        }
         <form method="post" asp-page-handler="AdjustBalance" class="toolbar">
-            <input type="hidden" name="accountId" value="@Model.State.AccountId" />
+            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="generation" value="@Model.State.Generation" />
             <input type="hidden" name="query" value="@Model.Query" />
             <input type="hidden" name="category" value="@Model.Category" />
             <label for="resource">货币</label>
@@ -72,7 +78,7 @@ else
                     @if (definition?.AdminStackGrantSupported == true)
                     {
                         <form method="post" asp-page-handler="AdjustItem" class="compact-form">
-                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="itemId" value="@stack.ItemId" />
+                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="generation" value="@Model.State.Generation" /><input type="hidden" name="itemId" value="@stack.ItemId" />
                             <input type="hidden" name="query" value="@Model.Query" /><input type="hidden" name="category" value="@Model.Category" />
                             <input name="delta" type="number" step="1" required placeholder="±数量" /><button type="submit" class="secondary">应用</button>
                         </form>
@@ -83,23 +89,57 @@ else
             </tbody></table></div>
         }
     </section>
+}
+<section class="create-panel">
+    <details>
+        <summary>剧情三星神器补给 · @LocalRewardPool.Id · @(Model.Pool.Overridden ? "本地覆盖" : "默认规则")</summary>
+        <p class="help">按百万分比显示。更改存档目录中的 local-rewards.json 后重启。移走文件并重启可恢复默认。</p>
+        <table><thead><tr><th>候选物品</th><th>默认权重</th><th>当前权重</th></tr></thead><tbody>
+        @foreach (var baseline in Model.Pool.Baseline)
+        {
+            var candidate = Model.Index.Items.Single(x => x.ItemId == baseline.Value);
+            <tr><td>@candidate.ItemId · @candidate.NameZh</td><td>@baseline.Weight</td>
+            <td>@(Model.Pool.Effective.SingleOrDefault(x => x.Value == baseline.Value)?.Weight ?? 0)</td></tr>
+        }
+        </tbody></table>
+    </details>
+</section>
     <section class="create-panel">
-        <div class="section-title"><h2>12.4.1物品目录</h2><span class="metadata">显示 @Model.Results.Count 条（最多100条）</span></div>
+        <div class="section-title"><h2>@(Model.Index.ClientVersion)物品目录</h2><span class="metadata">显示 @Model.Results.Count 条（最多100条）</span></div>
+        <p class="help">共 @Model.Audit.Rows.Count 个定义。入口来自当前加载的配置，具体开放条件随账号和活动而变。<a asp-page-handler="Audit" download="item-audit.json">导出全量索引</a></p>
         @if (Model.Results.Count == 0) { <p class="empty">没有匹配的物品。</p> }
         else
         {
             <div class="table-scroll"><table><thead><tr><th>ID / 名称</th><th>类别 / 类型</th><th>库存</th><th>管理方式</th><th>数量调整</th></tr></thead><tbody>
             @foreach (var item in Model.Results)
             {
+                var usage = Model.Audit.Rows[item.ItemId];
                 <tr><td><strong>@item.ItemId · @(string.IsNullOrEmpty(item.NameZh) ? "（无中文名称）" : item.NameZh)</strong><small>@item.DescriptionZh</small></td>
                     <td>@item.Category<small>@item.TypeName (@item.ItemType)</small></td>
-                    <td>@quantities.GetValueOrDefault(item.ItemId)</td><td>@item.AdminGrantMode</td><td>
-                    @if (item.AdminStackGrantSupported)
+                    <td>@quantities.GetValueOrDefault(item.ItemId)</td><td>
+                    <details><summary>@usage.Status</summary>
+                    <small>来源　@(usage.Sources.Length > 0 ? string.Join("、", usage.Sources) : "未核实")</small>
+                    <small>用途　@(usage.Uses.Length > 0 ? string.Join("、", usage.Uses) : "未核实")</small>
+                    <small>玩法发放实证　@(usage.Earned ?? "待逐条登记") · 使用实证　@(usage.Used ?? "待逐条登记")</small>
+                    <small>@item.StackSemantics</small>
+                    <small>关联值 @item.UseValue · 自动证据 @(usage.Automated ?? "待逐条登记") · 实机 @(usage.Device ?? "待逐条登记")</small>
+                    </details></td><td>
+                    @if (Model.State is null) { <span>未选择账号</span> }
+                    else if (usage.Grant == GrantRoute.Stack)
                     {
                         <form method="post" asp-page-handler="AdjustItem" class="compact-form">
-                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="itemId" value="@item.ItemId" />
+                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="generation" value="@Model.State.Generation" /><input type="hidden" name="itemId" value="@item.ItemId" />
                             <input type="hidden" name="query" value="@Model.Query" /><input type="hidden" name="category" value="@Model.Category" />
                             <input name="delta" type="number" step="1" required placeholder="±数量" /><button type="submit" class="secondary">应用</button>
+                        </form>
+                    }
+                    else if (usage.Grant != GrantRoute.None)
+                    {
+                        <form method="post" asp-page-handler="Grant" class="compact-form">
+                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="generation" value="@Model.State.Generation" />
+                            <input type="hidden" name="itemId" value="@item.ItemId" />
+                            <input type="hidden" name="query" value="@Model.Query" /><input type="hidden" name="category" value="@Model.Category" />
+                            <button class="secondary" type="submit">@(usage.Grant switch { GrantRoute.Supply => "发补给", GrantRoute.Selector => "发自选", _ => "发到背包" }) ×1 · #@Model.State.AccountId</button>
                         </form>
                     }
                     else { <span class="help">暂不可直接发放</span> }
@@ -108,4 +148,3 @@ else
             </tbody></table></div>
         }
     </section>
-}

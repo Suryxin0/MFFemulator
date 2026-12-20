@@ -48,7 +48,7 @@ internal sealed class MailboxResponses(EmblemContent content)
         if ((claim.Emblems ?? claim.LegendExtras?.Emblems) is { } emblems)
             desc["attachEmblemList"] = WarResponses.EmblemAttachments(emblems);
         if (claim.LegendExtras is { Granted.Rewards.Count: > 0 } legend)
-            desc["dynamicPlusRewardList"] = WarResponses.RewardRows(legend.Granted.Rewards);
+            desc["dynamicPlusRewardList"] = WarFields.RewardRows(legend.Granted.Rewards);
         if (claim.Hero is { } hero) desc["newHeroList"] = new JsonArray(hero.DeepClone());
         if (claim.Agent is { } agent) desc["aro"] = agent.DeepClone();
         if (claim.SquadProgress is { } squads) desc["updateSquadList"] = squads.DeepClone();

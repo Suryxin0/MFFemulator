@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static MFFemulator.Server.Protocol.WarFields;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Inventory;
@@ -8,7 +9,7 @@ using MFFemulator.Game.Story;
 namespace MFFemulator.Server.Protocol;
 
 internal sealed class WarResponses(WarBattleService battles, WarMissionService missions, DynamicStoryService dynamicStory,
-    DispatchService dispatch, EpicQuestService epic, DispatchStoreService dispatchStore, StoryPiecesService storyPieces,
+    EpicQuestService epic, StoryPiecesService storyPieces,
     HiddenStoryService hiddenStory)
 {
     public JsonObject FarmingInfo(Account account, long now)
@@ -26,9 +27,6 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
 
     public JsonObject DynamicInfo(Account account, long now) =>
         Reply(now, new() { ["dynamicStoryInfo"] = dynamicStory.Info(account), ["unreadMailCount"] = MailboxService.Count(account, now) });
-
-    public JsonObject DispatchScores(Account account, long now) =>
-        Reply(now, new() { ["scoreList"] = dispatch.Scores(account) });
 
     public JsonObject? HiddenStoryInfo(Account account, string? id, long now)
     {
@@ -103,32 +101,6 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
             return storyPieces.ComposeAsync(session, theme, difficulty, serial, kind, count, exchange, fingerprint,
                 StoryComposeReply, cancellationToken);
         }
-        if (operation is "DementionStoreInfo" or "EnterDimensionShop" or "BuyShieldGoods" or "ChangeShieldGoodsList"
-            or "UpgradeShieldMachine")
-        {
-            var command = "info";
-            var goods = 0;
-            long version = 0;
-            var flag = false;
-            if (operation == "BuyShieldGoods")
-            {
-                if (!Number(fields, "goodsID", out goods) || !long.TryParse(fields.GetValueOrDefault("storeVersion"),
-                        NumberStyles.None, CultureInfo.InvariantCulture, out version)) return Task.FromResult<JsonObject?>(null);
-                command = "buy";
-                flag = IsSet(fields.GetValueOrDefault("specialItem"));
-            }
-            else if (operation == "ChangeShieldGoodsList")
-            {
-                command = "refresh";
-                flag = IsSet(fields.GetValueOrDefault("useToken"));
-            }
-            else if (operation == "UpgradeShieldMachine")
-            {
-                command = "upgrade";
-            }
-            return dispatchStore.ExecuteAsync(session, command, goods, version, flag, command == "info" ? null : fingerprint,
-                DispatchStoreReply, cancellationToken);
-        }
         if (operation is "GetEpicQuestAdditionalReward" or "GetEpicQuestAdditionalRewardAll")
         {
             if (!Number(fields, "eqgi", out var group)) return Task.FromResult<JsonObject?>(null);
@@ -140,17 +112,6 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
             }
             return epic.ClaimDeluxeAsync(session, group, quest, fingerprint, DeluxeReward, cancellationToken);
         }
-        if (operation == "DispatchHeroes")
-        {
-            if (!Number(fields, "chapter", out var chapter) || !fields.TryGetValue("dispatchList", out var list) ||
-                Assignments(list) is not { } assignments) return Task.FromResult<JsonObject?>(null);
-            return dispatch.AssignAsync(session, chapter, assignments, fingerprint,
-                (row, now) => Reply(now, new() { ["dispatchChapter"] = row }), cancellationToken);
-        }
-        if (operation == "DispatchRewardGet")
-            return Number(fields, "chapter", out var rewardChapter)
-                ? dispatch.ClaimAsync(session, rewardChapter, fingerprint, DispatchClaim, cancellationToken)
-                : Task.FromResult<JsonObject?>(null);
         if (operation is "StartEpicQuest" or "ResearchEpicQuest" or "ClaimEpicQuestRewards")
         {
             if (!Number(fields, "eqgi", out var group)) return Task.FromResult<JsonObject?>(null);
@@ -172,7 +133,12 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
                 ? epic.ClaimCollectionAsync(session, collection, fingerprint, EpicCollectionReward, cancellationToken)
                 : Task.FromResult<JsonObject?>(null);
         if (operation == "ChangeFarmingRewardHero")
-            return missions.ChangeDimensionHeroesAsync(session, fingerprint, FarmingInfo, cancellationToken);
+            return missions.ChangeDimensionHeroesAsync(session, fingerprint, (account, now, changed) =>
+            {
+                var reply = FarmingInfo(account, now);
+                if (changed) reply["desc"]!["eqInfo"] = epic.Info(account);
+                return reply;
+            }, cancellationToken);
         if (operation is "StartDynamicStoryEpisode" or "FinishDynamicStoryEpisode")
         {
             if (!Number(fields, "episodeID", out var episode)) return Task.FromResult<JsonObject?>(null);
@@ -207,19 +173,6 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         Number(fields, "totalRemainHP", out var health);
         return battles.FinishAsync(session, new(stage, key, IsSet(finished), rank, elapsed, survived, health),
             Finish, cancellationToken);
-    }
-
-    private static IReadOnlyList<DispatchAssignment>? Assignments(string text)
-    {
-        var result = new List<DispatchAssignment>();
-        foreach (var pair in text.Split(',', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var values = pair.Split(':');
-            if (values.Length != 2 || !int.TryParse(values[0], NumberStyles.None, CultureInfo.InvariantCulture, out var slot) ||
-                !int.TryParse(values[1], NumberStyles.None, CultureInfo.InvariantCulture, out var gid)) return null;
-            result.Add(new(slot, gid));
-        }
-        return result;
     }
 
     private JsonObject EpicReply(Account account, EpicQuestChange result, long now) => EpicReply(account, result, now, []);
@@ -317,17 +270,7 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         if (result.Episode is { } episode) WriteEpisode(account, desc, episode, now);
         if (result.LegendLoot is { } loot) WriteLegendLoot(desc, loot);
         if (result.LegendLoot?.Emblems is { } newEmblems) desc["userEmblemInfo"] = newEmblems.State;
-        if (result.DispatchObjectives is { Count: > 0 } objectives) desc["updatedAchievementList"] = objectives;
-        if (result.DispatchExperience is { } experience)
-        {
-            desc["dispatchLevel"] = experience.Level;
-            desc["dispatchExp"] = experience.Experience;
-            desc["addDispatchExp"] = experience.Earned;
-            desc["addDispatchExpBonusRate"] = experience.BonusRate;
-            desc["dispatchLevelReward"] = experience.Awards.Rewards.Count == 0
-                ? new JsonObject() : DispatchItems(experience.Awards, mailed: true);
-            if (experience.Awards.Rewards.Count > 0) desc["unreadMailCount"] = MailboxService.Count(account, now);
-        }
+        DispatchHandler.ProjectBattle(desc, result, account, now);
         if (result.DimensionTarget is { } hero)
             desc["rewardhero"] = new JsonArray(BattleReward(hero));
         if (result.HiddenReward is { } hidden)
@@ -520,20 +463,6 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         };
     }
 
-    internal static JsonArray RewardRows(IEnumerable<WarReward> rewards) =>
-        new(rewards.Select(reward => (JsonNode)new JsonObject
-        {
-            ["type"] = reward.Type, ["value"] = reward.Value, ["qty"] = reward.Quantity,
-            ["id"] = 0, ["hl"] = 0, ["orderID"] = 0,
-        }).ToArray());
-
-    private static JsonObject DispatchClaim(Account account, DispatchRewardClaim result, long now) =>
-        Reply(now, new()
-        {
-            ["dispatchChapter"] = result.Chapter, ["reward"] = DispatchItems(result.Awards),
-            ["ugi"] = CurrencyChanges.Project(account),
-        });
-
     private static JsonObject StoryCombineReply(Account account, StoryCombine result, long now)
     {
         var desc = ProjectRewards(account, result.Award);
@@ -608,42 +537,4 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         return Reply(now, desc);
     }
 
-    private static JsonObject DispatchItems(WarMissionRewards awards, bool mailed = false) => new()
-    {
-        ["isSendMail"] = mailed ? 1 : 0, ["attachedItemList"] = RewardRows(awards.Rewards),
-        ["updateItemList"] = new JsonArray(awards.Items.Select(item => (JsonNode)InventoryChanges.ProjectItem(item)).ToArray()),
-    };
-
-    private static bool Number(IReadOnlyDictionary<string, string> fields, string name, out int value) =>
-        int.TryParse(fields.GetValueOrDefault(name), NumberStyles.None, CultureInfo.InvariantCulture, out value);
-
-    private static bool IsSet(string? value) => value is "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
-
-    private static JsonObject DispatchStoreReply(Account account, DispatchStoreChange change, long now)
-    {
-        var desc = change.Store;
-        desc["ugi"] = CurrencyChanges.Project(account);
-        if (change.Purchase is { } purchase)
-            desc["attachList"] = RewardRows([new WarReward(100, purchase.Item, purchase.Quantity)]);
-        var updates = change.Granted.Select(InventoryChanges.ProjectItem).ToDictionary(row => (long)row["isn"]!);
-        foreach (var consumed in change.Consumed)
-        {
-            if (updates.ContainsKey(consumed.InstanceId)) continue;
-            var item = account.Items.SingleOrDefault(row => row.InstanceId == consumed.InstanceId);
-            updates[consumed.InstanceId] = item is not null ? InventoryChanges.ProjectItem(item) :
-                new JsonObject { ["isn"] = consumed.InstanceId, ["qty"] = 0 };
-        }
-        if (updates.Count > 0) desc["updateItemList"] = new JsonArray(updates.Values.Cast<JsonNode>().ToArray());
-        if (change.UsedToken is { } flag)
-        {
-            desc["isUseToken"] = flag ? 1 : 0;
-            if (change.Consumed.FirstOrDefault() is { } token)
-            {
-                desc["tokenISN"] = token.InstanceId;
-                desc["tokenQTY"] = token.Quantity;
-            }
-        }
-        return Reply(now, desc);
-    }
-    private static JsonObject Reply(long now, JsonObject desc) => new() { ["err"] = 0, ["now"] = now, ["desc"] = desc };
 }

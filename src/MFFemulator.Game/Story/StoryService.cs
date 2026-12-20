@@ -13,6 +13,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
     MailboxService? mailbox = null, UniformService? uniforms = null, SquadService? squads = null,
     EpicQuestService? epic = null, StoryPiecesService? pieces = null)
 {
+    private MailboxService Mailbox => mailbox ?? throw new InvalidDataException("Story reward requires MailboxService.");
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
     private readonly Dictionary<int, StoryStage> stages = content.Stages.ToDictionary(stage => stage.StageId);
 
@@ -64,11 +65,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
         int gameKey;
         do { gameKey = RandomNumberGenerator.GetInt32(1, int.MaxValue); }
         while (await runs.FindAsync(gameKey.ToString(), cancellationToken) is not null);
-        account.Balances.Single(x => x.Resource == "ge").Amount -= stage.EnergyCost;
-        var metadata = account.Progress.Single(x => x.Name == "ugi");
-        var ugi = JsonNode.Parse(metadata.ValueJson)!.AsObject();
-        ugi["geCTime"] = now;
-        metadata.ValueJson = ugi.ToJsonString();
+        CurrencyChanges.Spend(account, "ge", stage.EnergyCost);
         var response = Envelope(account, state, now);
         var desc = response["desc"]!.AsObject();
         desc.Remove("themeInfo");
@@ -125,9 +122,14 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
                     case 3:
                         CurrencyChanges.Add(account, "gcoin", quantity);
                         break;
+                    case 300:
+                        for (var count = 0; count < quantity; count++)
+                            Mailbox.QueueRandom(account, 11, now, int.MaxValue, reward.Value);
+                        mailed = true;
+                        break;
                     case 307:
                         for (var count = 0; count < quantity; count++)
-                            mailbox!.QueueItemSelector(account, 11, now, int.MaxValue, reward.Value);
+                            Mailbox.QueueItemSelector(account, 11, now, int.MaxValue, reward.Value);
                         mailed = true;
                         break;
                     case 700:

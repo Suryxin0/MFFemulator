@@ -6,6 +6,9 @@ namespace MFFemulator.Game.Story;
 public sealed record StoryContent(JsonObject Info, IReadOnlyList<StoryStage> Stages, JsonObject? FinishInfo = null,
     IReadOnlyDictionary<int, int>? ThemeUnlockStages = null)
 {
+    public string? SourceVersion { get; init; }
+    public string? BundleSha256 { get; init; }
+
     public static StoryContent Load(string path) =>
         JsonSerializer.Deserialize<StoryContent>(File.ReadAllText(path), JsonSerializerOptions.Web)
         ?? throw new InvalidDataException("Story content is empty.");

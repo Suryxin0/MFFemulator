@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../content/**/item-index.json.gz" Link="content/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/MFFemulator.Infrastructure/MFFemulator.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

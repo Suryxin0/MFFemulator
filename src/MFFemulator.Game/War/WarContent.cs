@@ -9,7 +9,7 @@ namespace MFFemulator.Game.Story;
 
 public sealed record WarStage(int Id, int Type, int Chapter, int EnergyCost, int ClearTickets, int FirstPrerequisite,
     int SecondPrerequisite, int EpicQuestGroup, int DailyFragmentLimit, int Step = 0, int ReviveCost = 0,
-    int DailyPlayLimit = 0)
+    int DailyPlayLimit = 0, int BurningPoints = 0)
 {
     public bool IsEpicQuest => EpicQuestGroup > 0 || Type == 28;
 }
@@ -95,6 +95,7 @@ public sealed record WarContent(
     public required IReadOnlyDictionary<int, Dictionary<int, CraftingHeroChoice>> EpicStarterChoices { get; init; }
     public required ILookup<int, WarReward> EpisodeExtraRewards { get; init; }
     public required IReadOnlyDictionary<int, int> EpisodeExtraAbilities { get; init; }
+    public required BurningRules Burning { get; init; }
     public required int DimensionGoldRefreshes { get; init; }
     public required int DimensionCashPrice { get; init; }
     public required int DimensionCashIncrease { get; init; }
@@ -115,7 +116,9 @@ public sealed record WarContent(
             for (var index = 0; index < families.Length; index++)
                 upgrade.AddRange(Divide(families[index].OrderBy(row => row.Value).ToArray(), Share(weight, families.Length, index)));
         }
-        return new Dictionary<int, ShopReward[]> { [1068] = card, [13010] = upgrade.ToArray() };
+        // Approved local distribution for the first-clear artifact chest.
+        var storyArtifacts = Divide(Candidates[13515].Distinct().OrderBy(row => row.Value).ToArray(), 1_000_000);
+        return new Dictionary<int, ShopReward[]> { [1068] = card, [13010] = upgrade.ToArray(), [13515] = storyArtifacts };
 
         static int Share(int total, int count, int index) => total / count + (index < total % count ? 1 : 0);
         static ShopReward[] Divide(WarReward[] rows, int weight)
@@ -143,7 +146,7 @@ public sealed record WarContent(
             Number(row, "chapter"), Number(row, "requireTicketCount_"), Number(row, "clearTicketConsumption"), Number(row, "requireClearStageId"),
             Number(row, "requireClearStageId2"), Number(row, "epicQuestGroupId"),
             Number(row, "dailyRewardHeroMapLimit"), Number(row, "step"), Number(row, "reviveCost"),
-            Number(row, "dailyPlayCount_"))).ToDictionary(row => row.Id);
+            Number(row, "dailyPlayCount_"), Number(row, "burningPointConsumption"))).ToDictionary(row => row.Id);
         var dimension = Rows("FARMING_STAGE").Select(row => new DimensionStage(Number(row, "id"), Number(row, "groupId"),
             Number(row, "difficulty"), Number(row, "stageId"), Number(row, "rewardGroupId"),
             Number(row, "rewardHero"))).ToDictionary(row => row.Stage);
@@ -245,6 +248,7 @@ public sealed record WarContent(
             slots, objectives, dispatchHeroes, dispatchGrowth, dispatchLevels, epicChapters, epicQuests, research, epicHeroes,
             collectionParts, collectionRewards, collectionSources, icons, storyBoxDraws)
         {
+            Burning = new BurningRules(content["BURNING_CONFIG"]!.AsObject(), Rows("BURNING_POINT")),
             StoreGoods = Rows("storeGoods").ToLookup(row => (Number(row, "groupId"), Number(row, "type") == 1), row =>
                 new DispatchStoreGoods(Number(row, "goodsId"), Number(row, "groupId"), Number(row, "type") == 1,
                     Number(row, "itemId"), Number(row, "itemQty"), Number(row, "priceType"), Number(row, "priceValue"),

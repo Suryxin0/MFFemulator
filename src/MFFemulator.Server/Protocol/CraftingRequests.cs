@@ -6,8 +6,15 @@ using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Server.Protocol;
 
-internal sealed class CraftingRequests(CraftingContent content)
+internal sealed class CraftingRequests(CraftingContent content, CraftingService crafting)
 {
+    public JsonObject Info(Account account, long now) => Info(account, crafting.Read(account, now), now);
+
+    public Task<JsonObject?> HandleAsync(AccountSession session, string operation, IReadOnlyDictionary<string, string> fields,
+        CancellationToken token) => Parse(operation, fields) is { } action
+        ? crafting.ExecuteAsync(session, operation, MutationFingerprint.For(fields), action, Project, token)
+        : Task.FromResult<JsonObject?>(null);
+
     public static CraftingAction? Parse(string operation, IReadOnlyDictionary<string, string> fields)
     {
         bool Number(string field, out int value) =>

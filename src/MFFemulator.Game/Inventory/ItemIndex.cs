@@ -19,21 +19,34 @@ public sealed record ItemIndexContent(
         using Stream source = path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)
             ? new GZipStream(file, CompressionMode.Decompress)
             : file;
-        return JsonSerializer.Deserialize<ItemIndexContent>(source, JsonSerializerOptions.Web)
+        var index = JsonSerializer.Deserialize<ItemIndexContent>(source, JsonSerializerOptions.Web)
             ?? throw new InvalidDataException("Item index is empty.");
+        if (index.Items.Count == 0) throw new InvalidDataException($"{path}: items is empty.");
+        var duplicate = index.Items.GroupBy(x => x.ItemId).FirstOrDefault(g => g.Count() > 1);
+        if (duplicate is not null)
+            throw new InvalidDataException($"{path}: duplicate item_id {duplicate.Key}, item_type {string.Join(",", duplicate.Select(x => x.ItemType))}.");
+        return index;
+    }
+
+    public int[] UnknownDefinitions(IEnumerable<(int ItemId, int ItemType)> inventory)
+    {
+        var types = Items.ToDictionary(i => i.ItemId, i => i.ItemType);
+        return inventory.Where(row => !types.TryGetValue(row.ItemId, out var type) || row.ItemType != type)
+            .Select(row => row.ItemId).Distinct().Order().ToArray();
     }
 
     public IReadOnlyList<ItemDefinition> Search(string? query, string? category, int take = 100)
     {
         var normalized = query?.Trim();
+        var byType = normalized?.StartsWith("type:", StringComparison.OrdinalIgnoreCase) == true;
         return Items.Where(item => string.IsNullOrEmpty(category)
                 || string.Equals(item.Category, category, StringComparison.OrdinalIgnoreCase))
-            .Where(item => string.IsNullOrEmpty(normalized)
+            .Where(item => byType ? item.ItemType.ToString() == normalized![5..].Trim() : string.IsNullOrEmpty(normalized)
                 || item.ItemId.ToString().Contains(normalized, StringComparison.OrdinalIgnoreCase)
                 || item.NameZh.Contains(normalized, StringComparison.OrdinalIgnoreCase)
                 || item.TypeName.Contains(normalized, StringComparison.OrdinalIgnoreCase)
                 || item.TypeAliases.Contains(normalized, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(x => x.ItemId).Take(Math.Clamp(take, 1, 500)).ToArray();
+            .OrderByDescending(x => x.ItemId.ToString() == normalized).ThenBy(x => x.ItemId).Take(Math.Clamp(take, 1, 500)).ToArray();
     }
 }
 

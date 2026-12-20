@@ -46,7 +46,7 @@ public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroType
             return new(true, long.TryParse(p.GetValueOrDefault("isn"), out var themeSerial)
                 ? await themes.ActivateAsync(session, themeSerial, MutationFingerprint.For(p),
                     PowerSavingThemeResponses.Change, cancellationToken) : null);
-        if (ItemPackageContent.IsContainer(type))
+        if (type is 350 or 351 || ItemPackageContent.IsContainer(type))
         {
             if (!long.TryParse(p.GetValueOrDefault("isn"), out var packageSerial) ||
                 !int.TryParse(p.GetValueOrDefault("cnt"), out var packageCount) ||
@@ -65,6 +65,15 @@ public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroType
         {
             var result = await growth.HandleAsync(session, Operation, p, cancellationToken);
             return new(true, result is null ? null : growthResponses.Project(result));
+        }
+
+        if (HeroGrowthService.IsGrowthTicket(type))
+        {
+            if (!int.TryParse(p.GetValueOrDefault("heroGroupID"), out var ticketGroup) ||
+                !long.TryParse(p.GetValueOrDefault("isn"), out var ticketSerial)) return new(true, null);
+            var result = await growth.UseTicketAsync(session, type, ticketSerial, ticketGroup,
+                MutationFingerprint.For(p), cancellationToken);
+            return new(true, result is null ? null : HeroGrowthResponses.Ticket(result));
         }
 
         if (HeroPromotionTicketService.Handles(type))

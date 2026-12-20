@@ -7,6 +7,9 @@ using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
 using MFFemulator.Server.Protocol;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -55,6 +58,68 @@ public sealed class StoryTests : IAsyncLifetime
         ["skillIDs"] = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes($"{before}-{after}")),
         ["cKey"] = Guid.NewGuid().ToString("N"), ["uID"] = "99999999"
     };
+
+    private sealed class ManualClock(long seconds) : TimeProvider
+    {
+        public long Seconds { get; set; } = seconds;
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.FromUnixTimeSeconds(Seconds);
+    }
+
+    [Fact]
+    public async Task OrdinaryStoryKeepsManualStartAtExactAndStaleBalance()
+    {
+        await accounts.ExecuteAsync(session, (a, _) =>
+        {
+            CurrencyChanges.Add(a, "ge", 4 - Balance(a, "ge"));
+            return new JsonObject();
+        });
+        var first = await Call("StartStory", Start("exact"));
+        Assert.Equal(0, (long)first["desc"]!["ugi"]!["ge"]!);
+        Assert.True(JsonNode.DeepEquals(first, await Call("StartStory", Start("exact"))));
+        await accounts.ExecuteAsync(session, (a, _) => { CurrencyChanges.Add(a, "ge", 3); return new JsonObject(); });
+        var second = await Call("StartStory", Start("short"));
+        Assert.Equal(-1, (long)second["desc"]!["ugi"]!["ge"]!);
+        Assert.Equal(-1, Balance(await Stored(), "ge"));
+    }
+
+    [Fact]
+    public async Task EnergyDeadlineSurvivesSpendingOfflineRetryRestartAndFullOverflow()
+    {
+        var clock = new ManualClock(1_798_000_000);
+        var template = StarterTemplateLoader.Load(ContentPath("starter-template.json"));
+        await using (var db = contexts.CreateDbContext())
+            await db.Balances.Where(x => x.AccountId == id && x.Resource == "ge").ExecuteUpdateAsync(x => x.SetProperty(b => b.Amount, 15));
+        accounts.Dispose();
+        accounts = new(contexts, template, clock, Path.Combine(directory, "backups"));
+        session = await accounts.OpenSelectedSessionAsync();
+        stories = Service(accounts);
+        var due = clock.Seconds + 300;
+        Assert.Equal(15, Balance(await Stored(), "ge"));
+        clock.Seconds += 299;
+        var first = await Call("StartStory", Start("clock"));
+        Assert.Equal(11, (long)first["desc"]!["ugi"]!["ge"]!);
+        Assert.Equal(due, (long)first["desc"]!["ugi"]!["geCTime"]!);
+        clock.Seconds++;
+        Assert.Equal(12, Balance(await Stored(), "ge"));
+        Assert.True(JsonNode.DeepEquals(first, await Call("StartStory", Start("clock"))));
+        accounts.Dispose();
+        clock.Seconds += 605;
+        accounts = new(contexts, template, clock, Path.Combine(directory, "backups"));
+        session = await accounts.OpenSelectedSessionAsync();
+        stories = Service(accounts);
+        Assert.Equal(14, Balance(await Stored(), "ge"));
+        Assert.Equal(due + 900, (long)CurrencyChanges.Project(await Stored())["geCTime"]!);
+        clock.Seconds += 86400;
+        Assert.Equal(40, Balance(await Stored(), "ge"));
+        await accounts.ExecuteAsync(session, (a, _) => { CurrencyChanges.Add(a, "ge", 2); return new JsonObject(); });
+        clock.Seconds += 3600;
+        Assert.Equal(42, Balance(await Stored(), "ge"));
+        var spend = await Call("StartStory", Start("after-overflow"));
+        Assert.Equal(38, (long)spend["desc"]!["ugi"]!["ge"]!);
+        Assert.Equal(clock.Seconds + 300, (long)spend["desc"]!["ugi"]!["geCTime"]!);
+        clock.Seconds += 300;
+        Assert.Equal(39, Balance(await Stored(), "ge"));
+    }
 
     [Fact]
     public async Task StoryRewardBeyond999KeepsTheSelectedStackAndReplaysWithoutExtraGrant()
@@ -408,7 +473,10 @@ public sealed class StoryTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
         // Low draw exercises each configured reward, including the 5% gear row.
-        stories = new StoryService(accounts, StoryContent.Load(ContentPath("story-content.json")), (min, _) => min);
+        await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseSetting("MFF:DataDirectory", directory));
+        stories = new StoryService(accounts, StoryContent.Load(ContentPath("story-content.json")), (min, _) => min,
+            mailbox: app.Services.GetRequiredService<MailboxService>());
         var started = await Call("StartStory", Start("all-drops"));
         await Call("FinishStory", Finish(started));
         var saved = await Stored();
@@ -417,7 +485,9 @@ public sealed class StoryTests : IAsyncLifetime
         Assert.Equal(1298, stacks[0].Quantity);
         Assert.Equal(500, stacks[0].InstanceId);
         Assert.Equal(1298, stacks.Sum(x => x.Quantity));
-        Assert.Single(saved.Items, x => x.ItemId == 13100 && x.ItemType == 300 && x.Quantity == 1);
+        Assert.DoesNotContain(saved.Items, x => x.ItemId == 13100);
+        var mail = JsonNode.Parse(saved.Progress.Single(x => x.Name == "mailboxMessages").ValueJson)!.AsArray();
+        Assert.Single(mail, row => (int?)row?["aID"] == 13100 && (int?)row?["aType"] == 300);
         Assert.Equal(6, saved.Items.Single(x => x.ItemId == 1020001).Quantity);
         Assert.Equal(200, saved.Items.Single(x => x.ItemId == 2001).Quantity);
         Assert.Equal(saved.Items.Count, saved.Items.Select(x => x.InstanceId).Distinct().Count());
@@ -536,6 +606,7 @@ public sealed class StoryTests : IAsyncLifetime
     public Task DisposeAsync()
     {
         accounts.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Directory.Delete(directory, true);
         return Task.CompletedTask;
     }

@@ -8,6 +8,9 @@ namespace MFFemulator.Game.Characters;
 
 public sealed record SkillContent(JsonObject Response, IReadOnlyDictionary<string, SkillUpgrade> Transitions)
 {
+    public string? SourceVersion { get; init; }
+    public string? BundleSha256 { get; init; }
+
     public static SkillContent Load(string path) => JsonSerializer.Deserialize<SkillContent>(
         File.ReadAllText(path), JsonSerializerOptions.Web) ?? throw new InvalidDataException("Skill content is empty.");
 }

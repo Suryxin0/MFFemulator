@@ -1,5 +1,16 @@
 # 版本演进审查
 
+## 2026-12-20 本地运行清单
+
+| 维度 | Phase38 工作区 |
+|---|---|
+| 客户端 | Android 12.4.1，目标 build 280093。日志中的构建号指兼容目标 |
+| 静态内容 | 应用输出目录 content/12.4.1，item-index schema 3，text SHA-256 623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7。配置覆盖独立存放，历史响应模板独立标记 |
+| 服务端 | Phase38 以 4ac7dde 为开发基线，四项修复已实机确认。启动输出程序集标识、活动内容与数据目录 |
+| 数据库 | 既有五个 EF 迁移，末项 20261216143836_NormalizeLegacyGrowthReceipts。依次检查旧箱、无限堆、结构、剧情回执、服务状态，首次必要写入前共享在线备份 |
+
+Program 已统一主服务路径及健康页版本，GameMaster 使用索引版本。新增剧情、技能、英雄成长、装备、类型、潜力、ISO-8 的版本与同源摘要检查。ISO-8 历史固定版本断言仍在。DevTools 接受显式内容目录，导入工具按模板目标选择随附目录。tools/review_reward_override.py 用两份导出复核本地配置，不能由同名推断改号。配置及恢复演练见 [Phase38](phase38-review.md)。以下为早期基线。
+
 审查日期：2026-12-17。代码基线：`d8a34a4`（12.4.1）。本次检查运行、持久化、内容生成和回归入口，不尝试接入另一个客户端版本，也不改变实际玩法。
 
 **结论：已有不错的演进基础，但目前仍是单目标版本。** 没有发现需要停止当前养成开发的系统性障碍。升级前最值得优先处理的是**整次升级的迁移前备份**，以及**在启动时确认装载的是预期的一组内容和适配**；它们不妨碍使用当前内容继续开发制服等模块。
@@ -37,4 +48,4 @@
 
 定向 Release .NET 18/18（生产程序装载、旧库迁移及恢复、回执和模型一致性），离线 Python 39/39，EF 无待迁移的模型变化。它们验证当前基线，不证明第二个客户端版本可用。此次只修改开发守则、审查文档与路线，未修改运行源码、内容文件、迁移、存档和设备配置。
 
-核对入口：[启动与装载](../src/MFFemulator.Server/Program.cs)、[ISO‑8 服务](../src/MFFemulator.Game/Characters/Iso8DeckService.cs)、[高阶成长回包适配](../src/MFFemulator.Server/Protocol/HigherGrowthResponses.cs)、[内容检查工具](../tools/verify_growth_content.py)、[剧情迁移](../src/MFFemulator.Infrastructure/Persistence/StoryRunMigration.cs)、[旧库回归](../tests/MFFemulator.Tests/StoryStorageTests.cs)、[CI](../.github/workflows/ci.yml)。长期约束见[开发守则](../AGENTS.md)。
+核对入口：[启动与装载](../src/MFFemulator.Server/Program.cs)、[ISO‑8 服务](../src/MFFemulator.Game/Characters/Iso8/Iso8DeckService.cs)、[高阶成长回包适配](../src/MFFemulator.Server/Protocol/HigherGrowthResponses.cs)、[内容检查工具](../tools/verify_growth_content.py)、[剧情迁移](../src/MFFemulator.Infrastructure/Persistence/StoryRunMigration.cs)、[旧库回归](../tests/MFFemulator.Tests/StoryStorageTests.cs)、[CI](../.github/workflows/ci.yml)。长期约束见[开发守则](../AGENTS.md)。

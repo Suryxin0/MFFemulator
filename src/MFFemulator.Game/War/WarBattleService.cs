@@ -20,7 +20,7 @@ public sealed record WarBattleFinished(int Stage, bool Cleared, IReadOnlyList<Wa
     LegendBattleLoot? LegendLoot = null, IReadOnlyList<int>? EpicSearchGroups = null,
     InventoryAmount? HiddenTicket = null, int? TodayPlays = null);
 
-public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAccountStore receiptsStore,
+public sealed class WarBattleService(IStoryAccountStore accounts, IAccountReceiptStore receiptsStore,
     WarContent content, RewardInventory inventory, WarMissionService missions, DynamicStoryService dynamicStory,
     DispatchService dispatch, EpicQuestService epic, Func<int, int>? random = null)
 {
@@ -49,12 +49,13 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAcc
                 stage.SecondPrerequisite != 0 && !StoryClearProgress.HasCleared(clearInfo, stage.SecondPrerequisite))
                 return null;
             if (TodayPlays(account, stage, now) is { } used && used >= stage.DailyPlayLimit) return null;
-            var cost = request.SpendEnergy ? stage.EnergyCost : 0;
+            var price = request.SpendEnergy ? content.Burning.Cost(account, stage, 1, now) : default;
+            var cost = price.Energy;
             var hiddenPool = request.HiddenSerial > 0 ? HiddenPool(stage.Id) : null;
             var hiddenTicket = hiddenPool is null ? null : FindHiddenTicket(account, request.HiddenSerial);
             if (request.HiddenSerial > 0 && (hiddenTicket is null || hiddenTicket.Quantity < 1 || cost <= 0 ||
                     account.Balances.Single(balance => balance.Resource == "ge").Amount < cost)) return null;
-            SpendEnergy(account, cost, now);
+            price.Spend(account);
             var hiddenConsumed = hiddenTicket is null ? null : InventoryChanges.Consume(account, hiddenTicket, 1);
             int gameKey;
             do { gameKey = RandomNumberGenerator.GetInt32(1, int.MaxValue); }
@@ -184,10 +185,11 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAcc
                 if (hiddenTicket is null || hiddenTicket.Quantity < count) return null;
             }
             var required = (long)stage.ClearTickets * count;
-            var energy = (long)stage.EnergyCost * count;
+            var price = content.Burning.Cost(account, stage, count, now);
+            var energy = price.Energy;
             if (ticket is null || ticket.Quantity < required ||
                 account.Balances.Single(balance => balance.Resource == "ge").Amount < energy) return null;
-            SpendEnergy(account, energy, now);
+            price.Spend(account);
             var energyProgressChanged = epic.RecordEnergySpend(account, energy);
             var consumed = InventoryChanges.Consume(account, ticket, required);
             var hiddenConsumed = hiddenTicket is null ? null : InventoryChanges.Consume(account, hiddenTicket, count);
@@ -330,13 +332,4 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IHeroGrowthAcc
 
     private int ClearScore(int stage, int rank) =>
         content.Scores.GetValueOrDefault(checked(stage * 10 + Math.Clamp(rank, 1, 3)))?.Points ?? 0;
-
-    private static void SpendEnergy(Account account, long cost, long now)
-    {
-        if (cost <= 0) return;
-        CurrencyChanges.Spend(account, "ge", cost);
-        var metadata = AccountProgressFragments.Read(account, "ugi")!.AsObject();
-        metadata["geCTime"] = now;
-        AccountProgressFragments.Save(account, "ugi", metadata);
-    }
 }

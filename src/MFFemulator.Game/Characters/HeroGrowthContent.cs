@@ -15,6 +15,9 @@ public sealed record HeroGrowthContent(
     IReadOnlyList<AgentLevelRule> AgentLevels,
     JsonObject AgentTemplate)
 {
+    public string? SourceVersion { get; init; }
+    public string? BundleSha256 { get; init; }
+
     public static HeroGrowthContent Load(string path) => JsonSerializer.Deserialize<HeroGrowthContent>(
         File.ReadAllText(path), JsonSerializerOptions.Web) ?? throw new InvalidDataException("Hero growth content is empty.");
 }

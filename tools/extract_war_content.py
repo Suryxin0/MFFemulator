@@ -13,7 +13,7 @@ from extract_artifact_content import multimap
 from extract_shop_content import outcome
 
 TABLES = {
-    "STAGE", "STAGE_FIRST_CLEAR_REWARD", "STAGE_CLEAR_REWARD", "STAGE_INFO",
+    "BURNING_POINT", "STAGE", "STAGE_FIRST_CLEAR_REWARD", "STAGE_CLEAR_REWARD", "STAGE_INFO",
     "DISPATCH_ACHIEVEMENT", "DISPATCH_SLOT", "DISPATCH_TIME", "DISPATCH_TIME_MIN",
     "DISPATCH_GROWTH_SCORE", "DISPATCH_LEVEL", "DISPATCH_REWARD",
     "FARMING_STAGE", "FARMING_REWARD", "FARMING_MISSION", "FARMING_SCHEDULE", "FARMING_HERO_PICK_LIST",
@@ -100,6 +100,9 @@ def export(bundle: Path, output: Path, probabilities: Path) -> None:
                                   "RANDOM_PICK", "MACHINE_ITEMSTORE_LIST"}):
         artifact[name] = rows(name)
     artifact["STAGE"] = stages
+    artifact["BURNING_CONFIG"] = {field: tables["GAME_CONFIG"][field] for field in
+                                  ("BURNING_MAX_REGEN_POINT", "BURNING_REGEN_POINT", "BURNING_REGEN_TIME",
+                                   "BURNING_POINT_MAX", "BURNING_STAGE_TYPE")}
     artifact["ACHIEVEMENTS"] = [missions[mission] for mission in sorted(mission_ids)]
     artifact["STAGE_INFO"] = [row for row in rows("STAGE_INFO") if row["levelScriptId"] in ids]
     artifact["STAGE_FIRST_CLEAR_REWARD"] = [row for row in rows("STAGE_FIRST_CLEAR_REWARD") if row["stageId"] in ids]

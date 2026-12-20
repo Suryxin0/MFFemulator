@@ -246,9 +246,14 @@ public sealed partial class AccountProgressionWebTests
         Assert.Equal(0, (int)failed["history"]![0]!["resultType"]!);
         Assert.DoesNotContain(failed["exchangeInfo"]!["exchangeLimit"]!.AsArray(), x => (int)x!["gID"]! == fail.ExchangeId);
         var crystalRecipe = data.Recipes[1000001];
+        var byMaterial = await Exchange(crystalRecipe, "before-crystals");
+        Assert.Equal(1, (int)byMaterial["exchangeInfo"]!["exchangeLimit"]!.AsArray()
+            .Single(x => (int)x!["gID"]! == crystalRecipe.ExchangeId)!["count"]!);
         var paid = await Exchange(crystalRecipe, "crystals", cash: true);
-        Assert.Equal(Gold(failed), Gold(paid));
-        Assert.Equal(crystalRecipe.CostCash, Cash(failed) - Cash(paid));
+        Assert.Equal(Gold(byMaterial), Gold(paid));
+        Assert.Equal(crystalRecipe.CostCash, Cash(byMaterial) - Cash(paid));
+        Assert.Equal(2, (int)paid["exchangeInfo"]!["exchangeLimit"]!.AsArray()
+            .Single(x => (int)x!["gID"]! == crystalRecipe.ExchangeId)!["count"]!);
         Assert.DoesNotContain(paid["updateItemList"]!.AsArray(), x => crystalRecipe.Materials[1]
             .SelectMany(m => m.ItemIds).Contains((int)x!["id"]!));
         clock.Now = clock.Now.AddHours(2);

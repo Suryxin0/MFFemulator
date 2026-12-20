@@ -506,7 +506,18 @@ public sealed class GameProtocolWebTests
 
     private sealed class TestServer(string directory) : WebApplicationFactory<Program>
     {
-        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseSetting("MFF:DataDirectory", directory);
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseSetting("MFF:DataDirectory", directory);
+            // These assertions compare the whole wallet across requests, including the projected countdown.
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(new ProtocolClock()));
+        }
+    }
+
+    private sealed class ProtocolClock : TimeProvider
+    {
+        private readonly DateTimeOffset now = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private sealed class ProtocolLogProbe : ILoggerProvider, ILogger

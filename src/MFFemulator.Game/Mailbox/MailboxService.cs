@@ -114,19 +114,27 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
 
     internal bool SupportsItemSelector(int pool) =>
         content.Selectors.TryGetValue(pool, out var choices) &&
-        choices.All(x => x.Type == 100 && CanGrant(x)) && choices.Select(x => x.Value).Distinct().Count() == choices.Length;
+        choices.Length > 0 && choices.All(x => x.Type == 100 && CanGrant(x)) && choices.Select(x => x.Value).Distinct().Count() == choices.Length;
+
+    internal bool SupportsRandomPool(int pool) =>
+        RandomRewards(pool) is { Length: > 0 } rewards && rewards.All(x => CanGrant(x.Reward));
+
+    public void ValidateRandomPool(int pool)
+    {
+        if (!SupportsRandomPool(pool))
+            throw new InvalidDataException($"Unsupported random mail pool {pool}.");
+    }
 
     public long QueueRandom(Account account, int source, long sent, long expires, int pool)
     {
-        var rewards = RandomRewards(pool);
-        if (rewards.Length == 0 || rewards.Any(x => !CanGrant(x.Reward)))
-            throw new InvalidDataException("Mailbox producer supplied an unsupported random pool.");
+        ValidateRandomPool(pool);
         return Queue(account, source, sent, expires, new MailReward(300, pool, 1));
     }
 
     public int RecoverLegacyRandomBoxes(Account account, IReadOnlyDictionary<int, BoxRecoveryDelivery> sources, long now)
     {
         var rows = Read(account, Messages);
+        var pending = new MailBatch(account, rows);
         var legacyMail = rows.OfType<JsonObject>().Where(row =>
             (int?)row["aType"] == 100 && (int?)row["aID"] is int pool &&
             sources.TryGetValue(pool, out var delivery) && !delivery.DeliverContents &&
@@ -143,18 +151,23 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         var count = legacyMail.Length;
         if (count > 0)
         {
-            AccountProgressFragments.Save(account, Messages, rows);
             foreach (var (row, copies) in legacyMail)
             {
                 // Recover the other copies using the original delivery period.
+                var pool = (int)row["aID"]!;
+                ValidateRandomPool(pool);
                 for (var copy = 1; copy < copies; copy++)
-                    QueueRandom(account, (int)row["sType"]!, (long)row["st"]!, (long)row["kt"]!, (int)row["aID"]!);
+                    pending.Add((int)row["sType"]!, (long)row["st"]!, (long)row["kt"]!, new(300, pool, 1));
                 count = checked(count + copies - 1);
             }
         }
         var boxes = account.Items.Where(item => item.ItemType == 300 && sources.ContainsKey(item.ItemId) &&
             item.Quantity is > 0 and <= int.MaxValue && IsPlainBox(item)).ToArray();
-        if (boxes.Length == 0) return count;
+        if (boxes.Length == 0)
+        {
+            if (count > 0) pending.Save();
+            return count;
+        }
 
         // Preserve the highest retired serial as well as unrelated state.
         var watermark = AccountProgressFragments.Read(account, "inventorySerial")?.AsObject() ?? new JsonObject();
@@ -167,14 +180,22 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
             {
                 var pack = new ShopReward(300, box.ItemId, (int)box.Quantity);
                 foreach (var reward in inventory.Resolve(pack, 1, RandomNumberGenerator.GetInt32))
-                    QueueNormal(account, delivery.MailSource, now, int.MaxValue, new(reward.Type, reward.Value, reward.Quantity));
+                {
+                    var gift = new MailReward(reward.Type, reward.Value, reward.Quantity);
+                    if (!CanGrant(gift)) throw new InvalidDataException("Unsupported legacy box reward.");
+                    pending.Add(delivery.MailSource, now, int.MaxValue, gift);
+                }
             }
             else
+            {
+                ValidateRandomPool(box.ItemId);
                 for (var copy = 0; copy < box.Quantity; copy++)
-                    QueueRandom(account, delivery.MailSource, now, int.MaxValue, box.ItemId);
+                    pending.Add(delivery.MailSource, now, int.MaxValue, new(300, box.ItemId, 1));
+            }
             count = checked(count + (int)box.Quantity);
             account.Items.Remove(box);
         }
+        pending.Save();
         return count;
     }
 
@@ -186,16 +207,34 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
             _ => false,
         });
 
+    // Scoped to one producer within the account transaction. Never retain rows across another mail mutation.
+    private sealed class MailBatch(Account account, JsonArray rows)
+    {
+        private long? last;
+
+        public long Add(int source, long sent, long expires, MailReward reward, int? heroPool = null)
+        {
+            if (sent >= expires) throw new InvalidDataException("Mailbox producer supplied an invalid delivery period.");
+            var number = checked((last ?? (long?)AccountProgressFragments.Read(account, Sequence) ?? FirstNumber - 1) + 1);
+            var row = CreateRow(number, source, sent, expires, reward);
+            if (heroPool is { } pool) row["heroPool"] = pool;
+            rows.Add(row);
+            last = number;
+            return number;
+        }
+
+        public void Save()
+        {
+            AccountProgressFragments.Save(account, Messages, rows);
+            if (last is { } number) AccountProgressFragments.Save(account, Sequence, JsonValue.Create(number)!);
+        }
+    }
+
     private static long Queue(Account account, int source, long sent, long expires, MailReward reward, int? heroPool = null)
     {
-        if (sent >= expires) throw new InvalidDataException("Mailbox producer supplied an invalid delivery period.");
-        var number = checked(((long?)AccountProgressFragments.Read(account, Sequence) ?? FirstNumber - 1) + 1);
-        var rows = Read(account, Messages);
-        var row = CreateRow(number, source, sent, expires, reward);
-        if (heroPool is { } pool) row["heroPool"] = pool;
-        rows.Add(row);
-        AccountProgressFragments.Save(account, Messages, rows);
-        AccountProgressFragments.Save(account, Sequence, JsonValue.Create(number)!);
+        var batch = new MailBatch(account, Read(account, Messages));
+        var number = batch.Add(source, sent, expires, reward, heroPool);
+        batch.Save();
         return number;
     }
 
@@ -247,16 +286,24 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
 
                 var expires = (long)row["kt"]!;
                 var claim = Claim(account, Messages, rows, [row], [], now);
+                var delivery = new MailBatch(account, rows);
                 foreach (var reward in rewards)
                 {
                     if (reward.Type == 300)
                     {
-                        for (var copy = 0; copy < reward.Quantity; copy++) QueueRandom(account, 1, now, expires, reward.Value);
+                        ValidateRandomPool(reward.Value);
+                        for (var copy = 0; copy < reward.Quantity; copy++)
+                            delivery.Add(1, now, expires, new(300, reward.Value, 1));
                     }
                     else if (entitlement is not null && reward.Type == 200)
-                        Queue(account, 1, now, expires, reward, attachment.Value);
-                    else QueueNormal(account, 1, now, expires, reward);
+                        delivery.Add(1, now, expires, reward, attachment.Value);
+                    else
+                    {
+                        if (!CanGrant(reward)) throw new InvalidDataException("Unsupported product reward.");
+                        delivery.Add(1, now, expires, reward);
+                    }
                 }
+                delivery.Save();
                 var legendExtras = entitlement is { Kind: WarPaidKind.LegendExtra }
                     ? claimLegendExtras(account, entitlement.Group, now) : null;
                 return claim with

@@ -18,7 +18,7 @@ public sealed record CraftingOutcome(int Result, int Type, int Value, int Quanti
 public sealed record CraftingResult(CraftingMachine Machine, IReadOnlyList<AccountItem> Items,
     IReadOnlyList<CraftingOutcome>? History = null, bool SentSelector = false);
 
-public sealed class CraftingService(IHeroGrowthAccountStore accounts, CraftingContent content, ItemIndexContent items,
+public sealed class CraftingService(IAccountReceiptStore accounts, CraftingContent content, ItemIndexContent items,
     HeroGrowthContent growth, RewardInventory rewards, MailboxService mailbox, Func<int, int>? random = null)
 {
     private const string Field = "craftingMachine";

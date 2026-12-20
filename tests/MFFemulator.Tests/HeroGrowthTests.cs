@@ -9,6 +9,9 @@ using MFFemulator.Game.Teams;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -75,7 +78,10 @@ public sealed class HeroGrowthTests : IAsyncLifetime
     [Fact]
     public async Task ChapterRewardsFundTheWholeGrowthModuleAndSurviveReopening()
     {
-        var stories = new StoryService(accounts, StoryContent.Load(PathFor("story-content.json")), (min, _) => min, content);
+        await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseSetting("MFF:DataDirectory", Path.Combine(directory, "mail-rules")));
+        var stories = new StoryService(accounts, StoryContent.Load(PathFor("story-content.json")), (min, _) => min,
+            content, app.Services.GetRequiredService<MailboxService>());
         foreach (var stage in new[] { 490101, 490102, 490103, 490201 }) await Fight(stage, "MywxLDc=");
         var before = Assert.IsType<Account>(await Stored());
         var bio = before.Items.Single(x => x.ItemId == 1000013);
@@ -274,7 +280,10 @@ public sealed class HeroGrowthTests : IAsyncLifetime
     public async Task FailedStoryGivesNoExperienceAndLateFinishDoesNotRollbackChipGrowth()
     {
         await Seed(); await growth.HandleAsync(session, "UseItem", Summon());
-        var stories = new StoryService(accounts, StoryContent.Load(PathFor("story-content.json")), (min, _) => min, content);
+        await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseSetting("MFF:DataDirectory", Path.Combine(directory, "mail-rules")));
+        var stories = new StoryService(accounts, StoryContent.Load(PathFor("story-content.json")), (min, _) => min,
+            content, app.Services.GetRequiredService<MailboxService>());
         var started = Assert.IsType<JsonObject>(await stories.HandleAsync(session, "StartStory", P(("stageID", "490101"),
             ("heroes", B64("3,13,7")), ("cKey", "fail"))));
         var finish = P(("stageID", "490101"), ("gameKey", started["desc"]!["gameKey"]!.ToString()), ("finished", "0"));
@@ -430,7 +439,10 @@ public sealed class HeroGrowthTests : IAsyncLifetime
 
     public Task DisposeAsync()
     {
-        accounts.Dispose(); Directory.Delete(directory, true); return Task.CompletedTask;
+        accounts.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        Directory.Delete(directory, true);
+        return Task.CompletedTask;
     }
     private sealed class ContextFactory(DbContextOptions<GameDbContext> options) : IDbContextFactory<GameDbContext>
     { public GameDbContext CreateDbContext() => new(options); }

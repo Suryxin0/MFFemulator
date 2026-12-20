@@ -12,6 +12,9 @@ public sealed class Account
     public List<AccountCharacter> Characters { get; set; } = [];
     public List<AccountItem> Items { get; set; } = [];
     public List<AccountProgress> Progress { get; set; } = [];
+    internal long GoldSpent { get; set; }
+    internal long? EnergyClock { get; set; }
+    internal (BurningRecovery Rules, long Now)? BurningClock { get; set; }
     internal Dictionary<Story.EpicQuestActivity, long> EpicQuestActivities { get; } = [];
 }
 

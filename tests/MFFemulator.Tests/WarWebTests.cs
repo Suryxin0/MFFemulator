@@ -1,3 +1,4 @@
+using MFFemulator.Infrastructure.Content;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
@@ -14,8 +15,140 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace MFFemulator.Tests;
 
-public sealed class WarWebTests
+public sealed partial class WarWebTests
 {
+    [Theory]
+    [InlineData(9911, 350, "ge")]
+    [InlineData(9921, 351, "gbp")]
+    public async Task RechargeStacksConsumeOnceAndPreserveOverflow(int id, int type, string resource)
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            string token, key, request;
+            JsonObject result;
+            long expected, other;
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                (token, key) = await CreateAccountAsync(server, client);
+                await server.Services.GetRequiredService<IAccountAdministration>().CreateAsync("Other");
+                var gm = server.Services.GetRequiredService<GameMasterService>();
+                other = (await gm.ReadAccountAsync(2))!.Balances[resource];
+                await gm.AdjustItemAsync(1, id, 3);
+                var state = (await gm.ReadAccountAsync(1))!;
+                expected = state.Balances[resource] + 200;
+                var stack = Assert.Single(state.Items, x => x.ItemId == id);
+                request = $"UseItem?itemType={type}&isn={stack.InstanceId}&cnt=2&cKey=charge";
+                result = await Send(client, token, key, request);
+                Assert.Equal(200, (int)result["chargeQty"]!);
+                Assert.Equal(stack.Quantity - 2, (long)result["itemQty"]!);
+                Assert.Equal(expected, (long)result["ugi"]![resource]!);
+                Assert.True(JsonNode.DeepEquals(result, await Send(client, token, key, request)));
+                await gm.AdjustBalanceAsync(1, resource, 1);
+            }
+            await using var restart = new WarServer(directory);
+            using var second = restart.CreateClient();
+            Assert.True(JsonNode.DeepEquals(result, await Send(second, token, key, request)));
+            var service = restart.Services.GetRequiredService<GameMasterService>();
+            var saved = (await service.ReadAccountAsync(1))!;
+            Assert.Equal(expected + 1, saved.Balances[resource]);
+            Assert.Equal((long)result["itemQty"]!, Assert.Single(saved.Items, i => i.ItemId == id).Quantity);
+            Assert.Equal(other, (await service.ReadAccountAsync(2))!.Balances[resource]);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task LocalPoolBindsAtOpenWhileExistingGiftAndReceiptSurviveChanges()
+    {
+        var directory = TemporaryDirectory();
+        var path = Path.Combine(directory, LocalRewardPool.FileName);
+        const int a = 503008201, b = 503000101;
+        try
+        {
+            string token, key, open, unopened, claim;
+            JsonObject old;
+            ItemIndexContent index;
+            await using (var server = new WarServer(directory))
+            {
+                index = server.Services.GetRequiredService<ItemIndexContent>();
+                var baseline = server.Services.GetRequiredService<LocalRewardPool>().Baseline;
+                void Invalid(string field, string json)
+                {
+                    File.WriteAllText(path, json);
+                    var error = Assert.Throws<InvalidDataException>(() => LocalRewardPool.Load(directory, index, baseline));
+                    Assert.Contains(field, error.Message);
+                }
+                var valid = Config(a);
+                Invalid("clientVersion", valid.Replace(index.ClientVersion, "older"));
+                Invalid("bundleSha256", valid.Replace(index.Source.BundleSha256, "older"));
+                Invalid("poolId", valid.Replace("13515", "13516"));
+                Invalid("candidates", valid[..valid.IndexOf('[')] + "[]}");
+                Invalid("itemId", Config(9911));
+                Invalid("weight", valid.Replace("1000000", "-1"));
+                Invalid("weight", valid.Replace("1000000", "999999"));
+                Invalid("duplicate", valid[..^2] + "," + valid[(valid.IndexOf('[') + 1)..]);
+                Invalid("poolId", valid.Insert(1, "\"poolId\":13515,"));
+                Invalid("other", valid.Insert(1, "\"other\":0,"));
+            }
+            string Config(int id) => System.Text.Json.JsonSerializer.Serialize(new
+            {
+                clientVersion = index.ClientVersion, bundleSha256 = index.Source.BundleSha256, poolId = 13515,
+                candidates = new[] { new { itemId = id, weight = 1000000 } }
+            });
+            static string Acquire(JsonNode box) =>
+                $"AcquireMailItem?mailNo={box["no"]}&chosenType=0&pickItemID=-1&cKey=open-{box["no"]}";
+            File.WriteAllText(path, Config(a));
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                (token, key) = await CreateAccountAsync(server, client);
+                var gm = server.Services.GetRequiredService<GameMasterDelivery>();
+                var state = await server.Services.GetRequiredService<GameMasterService>().ReadAccountAsync(1);
+                for (var i = 0; i < 2; ++i)
+                    Assert.Equal(GrantRoute.Supply, await gm.GrantAsync(1, state!.Generation, 13515));
+                var mail = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
+                Assert.Equal(2, mail.Count);
+                open = Acquire(mail[0]!);
+                unopened = Acquire(mail[1]!);
+                old = await Send(client, token, key, open);
+                Assert.Equal(a, (int)old["sendMailItem"]!["value"]!);
+                var pending = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
+                claim = Acquire(Assert.Single(pending, r => (int?)r?["aID"] == a)!);
+            }
+            File.WriteAllText(path, Config(b));
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                Assert.True(JsonNode.DeepEquals(old, await Send(client, token, key, open)));
+                await Send(client, token, key, claim);
+                var changed = await Send(client, token, key, unopened);
+                Assert.Equal(b, (int)changed["sendMailItem"]!["value"]!);
+                Assert.True(JsonNode.DeepEquals(changed, await Send(client, token, key, unopened)));
+            }
+            File.Delete(path);
+            await using var restored = new WarServer(directory);
+            using var second = restored.CreateClient();
+            var pool = restored.Services.GetRequiredService<LocalRewardPool>();
+            Assert.False(pool.Overridden);
+            Assert.Equal(13, pool.Effective.Length);
+            var saved = await restored.Services.GetRequiredService<GameMasterService>().ReadAccountAsync(1);
+            Assert.Single(saved!.Items, row => row.ItemId == a);
+            var gift = Assert.Single((await Send(second, token, key, "GetMailList?"))["mailList"]!.AsArray())!;
+            Assert.Equal(b, (int)gift["aID"]!);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
     [Fact]
     public async Task TeamPositionsDeckUnlocksAndStrikerSurviveRestartAndReplay()
     {
@@ -129,7 +262,8 @@ public sealed class WarWebTests
                 Assert.Equal(4200002, (int)energyQuest["eqInfo"]!["eqList"]![1]!["eqi"]!);
                 const string spendRequest = "StartStages?stageID=450101&useEnergy=1&cKey=energy-quest-battle";
                 var spend = await Send(client, token, key, spendRequest);
-                Assert.Equal("6", (string?)spend["eqInfo"]!["eqList"]![1]!["eqv"]);
+                // The quest records the discounted energy actually paid (6 -> 4).
+                Assert.Equal("4", (string?)spend["eqInfo"]!["eqList"]![1]!["eqv"]);
                 Assert.True(JsonNode.DeepEquals(spend, await Send(client, token, key, spendRequest)));
                 var nextSweep = await Send(client, token, key, sweepRequest.Replace("ticketCount=4", "ticketCount=10")
                     .Replace("cKey=sweep", "cKey=next-sweep"));
@@ -410,6 +544,67 @@ public sealed class WarWebTests
     }
 
     [Fact]
+    public async Task StoryDrawsRecoverAsSuppliesThenGrantOneActualItemAcrossRestart()
+    {
+        var directory = TemporaryDirectory();
+        int[] pools = [1069, 1777, 13100, 13101, 13515];
+        try
+        {
+            string token, key;
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                (token, key) = await CreateAccountAsync(server, client);
+                var content = server.Services.GetRequiredService<ItemPackageContent>();
+                foreach (var pool in pools) Assert.Equal(1_000_000, content.Draws[pool].Sum(x => x.Weight));
+                Assert.Equal(13, content.Draws[13515].Length);
+                await server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "old-campaign",
+                    (a, _) =>
+                    {
+                        foreach (var pool in pools)
+                            a.Items.Add(new AccountItem { AccountId = a.Id, InstanceId = 90000 + pool, ItemType = 300,
+                                ItemId = pool, Quantity = 1, DetailsJson = "{}" });
+                        return new GameMasterMutation<bool>(true, "");
+                    });
+            }
+            var granted = new List<int>();
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                var rows = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
+                foreach (var id in pools)
+                {
+                    var box = Assert.Single(rows, r => (int?)r?["aID"] == id)!;
+                    Assert.Equal(300, (int)box["aType"]!);
+                    var open = $"AcquireMailItem?mailNo={box["no"]}&chosenType=0&pickItemID=-1&cKey=open-{id}";
+                    var result = await Send(client, token, key, open);
+                    Assert.True(JsonNode.DeepEquals(result, await Send(client, token, key, open)));
+                    var prize = (int)result["sendMailItem"]!["value"]!;
+                    granted.Add(prize);
+                    var gift = Assert.Single((await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray(),
+                        r => (int?)r?["sType"] == 35 && (int?)r?["aID"] == prize)!;
+                    var claim = $"AcquireMailItem?mailNo={gift["no"]}&chosenType=0&pickItemID=-1&cKey=gift-{id}";
+                    Assert.True(JsonNode.DeepEquals(await Send(client, token, key, claim), await Send(client, token, key, claim)));
+                }
+            }
+            await using var restarted = new WarServer(directory);
+            using var second = restarted.CreateClient();
+            Assert.Empty((await Send(second, token, key, "GetMailList?"))["mailList"]!.AsArray());
+            var state = await restarted.Services.GetRequiredService<IGameMasterStore>().ReadGameMasterStateAsync(1);
+            Assert.NotNull(state);
+            Assert.DoesNotContain(state.Items, x => pools.Contains(x.ItemId));
+            foreach (var group in granted.GroupBy(x => x))
+                Assert.Equal(group.Count(), state.Items.Where(x => x.ItemId == group.Key).Sum(x => x.Quantity));
+            Assert.Single(Directory.GetFiles(Path.Combine(directory, "backups"), "*.db"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public async Task RecoverLegacyRewardBoxesPreservesHistoryAndOnlyMovesUnconsumedCopies()
     {
         var directory = TemporaryDirectory();
@@ -517,7 +712,7 @@ public sealed class WarWebTests
                         ValueJson = """
                             {"isEnableEpicQuest":1,"eqList":[
                               {"eqgi":2,"eqi":4200014,"eqcv":1,"eqv":"0","eqv2":"0","isComplete":0},
-                              {"eqgi":0,"eqi":4000004,"eqcv":300000,"eqv":"0","eqv2":"0","isComplete":0}]}
+                              {"eqgi":0,"eqi":4000004,"eqcv":300000,"eqv":"285000","eqv2":"0","isComplete":0}]}
                             """ });
                     foreach (var item in account.Items.Where(row => row.ItemId is 1020003 or 10199002).ToArray())
                         account.Items.Remove(item);
@@ -536,10 +731,17 @@ public sealed class WarWebTests
             Assert.Equal(1, (int)Quest(result)["isComplete"]!);
             Assert.True(JsonNode.DeepEquals(result, await Send(client, token, key, request)));
             const string refresh = "ChangeFarmingRewardHero?cKey=epic-spend";
-            Assert.True(JsonNode.DeepEquals(await Send(client, token, key, refresh),
-                await Send(client, token, key, refresh)));
-            var achievements = await Send(client, token, key, "GetAchievementList?");
-            Assert.Equal("15000", (string?)achievements["eqInfo"]!["eqList"]![1]!["eqv"]);
+            var spent = await Send(client, token, key, refresh);
+            var immediately = spent["eqInfo"]!["eqList"]![1]!;
+            Assert.Equal("300000", (string?)immediately["eqv"]);
+            Assert.Equal(1, (int)immediately["isComplete"]!);
+            Assert.True(JsonNode.DeepEquals(spent, await Send(client, token, key, refresh)));
+            foreach (var view in new[] { "GetAchievementList?", "Login?" })
+            {
+                var current = (await Send(client, token, key, view))["eqInfo"]!["eqList"]![1]!;
+                Assert.Equal("300000", (string?)current["eqv"]);
+                Assert.Equal(1, (int)current["isComplete"]!);
+            }
         }
         finally
         {
@@ -1232,7 +1434,7 @@ public sealed class WarWebTests
     private static JsonNode FindClear(JsonObject login, int stage) => login["stagePlayInfo"]!["stageClearInfo"]!.AsArray()
         .Single(row => (int?)row?["id"] == stage)!;
 
-    private static async Task<(string Token, string Key)> CreateAccountAsync(WarServer server, HttpClient client)
+    private static async Task<(string Token, string Key)> CreateAccountAsync(WebApplicationFactory<Program> server, HttpClient client)
     {
         await server.Services.GetRequiredService<IAccountAdministration>().CreateAsync("War HTTP");
         using var prelogin = await client.PostAsync("/NM/PreLogin", new StringContent(""));
@@ -1264,11 +1466,12 @@ public sealed class WarWebTests
         return packet["desc"]!.AsObject();
     }
 
-    private sealed class WarServer(string directory, Func<int, int>? draw = null) : WebApplicationFactory<Program>
+    private sealed class WarServer(string directory, Func<int, int>? draw = null, TimeProvider? clock = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseSetting("MFF:DataDirectory", directory);
+            if (clock is not null) builder.ConfigureTestServices(services => services.AddSingleton(clock));
             if (draw is not null) builder.ConfigureTestServices(services => services.AddSingleton(draw));
         }
     }
