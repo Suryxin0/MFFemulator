@@ -7,6 +7,9 @@ using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Teams;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.WorldBoss;
+using MFFemulator.Game.CinematicBattle;
+using MFFemulator.Server.Protocol.WorldBoss;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
 
@@ -53,6 +56,10 @@ public static class GameEndpoints
         SharedInventoryDispatcher sharedInventory, MailboxService mailbox, MailboxResponses mailResponses, AgentService agent,
         SquadService squads, CraftingRequests craftingRequests, DispatchHandler dispatch, AccountGuideService guides, ShopResponses shop,
         WarResponses war, TeamRosterService roster, PowerSavingThemeService themes, DynamicStoryService dynamicStory,
+        RiftStoneRequests riftStones, WorldBossRequests worldBoss, WorldBossService worldBossService,
+        ShadowlandRequests shadowland, ZombieSurvivalRequests zombie, CinematicBattleRequests cinematic, CinematicBattleService cinematicBattle,
+        SpecialIconRequests specialIcons, StageCollectionRequests stageCollection, HeroAddonRequests heroAddon,
+        UniformCollectionRequests uniformCollections,
         CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
@@ -270,6 +277,47 @@ public static class GameEndpoints
                         return Results.Bytes(codec.WriteResponse(hiddenInfo.ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
                     break;
+                case "GetBossRaidInfo" or "EnterBossRaid" or "ChangeBossRaidDeck" or "StartWorldBossRaid" or
+                    "FinishWorldBossRaid" or "GetBossRaidPracticeResult" or "ContinueBossRaid" or "CompleteBossRaidAchievement" or
+                    "ChangeDailyBossRaid" or "ViewWorldBossRaidRank" or "GetWorldBossBonusReward" when session is not null:
+                    knownHandler = true;
+                    if (await worldBoss.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken) is { } boss)
+                        return Results.Bytes(codec.WriteResponse(boss.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "GetCollectionInfo" or "GetCollectionReward" or "ConvertCollection" when session is not null:
+                    knownHandler = true;
+                    if (await stageCollection.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken) is { } collection)
+                        return Results.Bytes(codec.WriteResponse(collection.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "GetShadowLandInfo" or "GetShadowLandStage" when session is not null:
+                    knownHandler = true;
+                    var shadowAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (shadowAccount is null) return Results.StatusCode(401);
+                    var shadowInfo = decoded.Operation == "GetShadowLandInfo" ? shadowland.Info(shadowAccount, now) :
+                        WarFields.Number(decoded.GetParameters(), "floor", out var shadowFloor)
+                            ? await shadowland.StageAsync(session.Binding, shadowAccount, shadowFloor, now, cancellationToken) : null;
+                    if (shadowInfo is not null)
+                        return Results.Bytes(codec.WriteResponse(shadowInfo.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "StartShadowLand" or "FinishShadowLand" or "StartShadowLandChallenge" or "FinishShadowLandChallenge" or
+                    "SkipShadowLand" or "ResetHeroShadowLand" or "StartShadowLandInfinite" or "FinishShadowLandInfinite" or
+                    "ChangeShadowLandInfiniteStage" when session is not null:
+                    knownHandler = true;
+                    if (await shadowland.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken) is { } shadow)
+                        return Results.Bytes(codec.WriteResponse(shadow.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "ZombieSurvivalInfo" or "ZombieSurvivalRankList" or "ZombieSurvivalRankUserInfo" or "StartZombieSurvival" or
+                    "FinishZombieSurvival" or "GetZombieSurvivalAchievementRewardAll" when session is not null:
+                    knownHandler = true;
+                    if (await zombie.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken) is { } survival)
+                        return Results.Bytes(codec.WriteResponse(survival.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
+                case "GetCinematicBattleInfo" or "EnterCinematicBattle" or "StartCinematicBattle" or "FinishCinematicBattle" or
+                    "ViewCinematicBattleRank" when session is not null:
+                    knownHandler = true;
+                    if (await cinematic.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken) is { } film)
+                        return Results.Bytes(codec.WriteResponse(film.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
                 case "StartStages" or "FinishStages" or "GetFarmingMissionReward" or "ChangeFarmingRewardHero" or
                     "CombineStoryReward" or "ComposeStoryShard" or
                     "OpenStoryHidden" or "StartStoryHidden" or "FinishStoryHidden" or "GetStoryHiddenDailyReward" or
@@ -292,6 +340,12 @@ public static class GameEndpoints
                 case "GetRotationGoodsList" when session is not null:
                     return Results.Bytes(codec.WriteResponse(ShopResponses.Rotation(now).ToJsonString(), session.PacketKey, false),
                         "application/octet-stream");
+                case "RegisterCostumeCollection" or "GetCostumeCollectionCompleteReward" when session is not null:
+                    knownHandler = true;
+                    if (await uniformCollections.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken) is { } collectionResult)
+                        return Results.Bytes(codec.WriteResponse(collectionResult.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "EquipCostume" or "UpgradeCostume" or "ChangeCostumeOption" when session is not null:
                 case "BuyGoods" when session is not null && uniforms.IsUniformGoods(decoded.GetParameters()):
                     knownHandler = true;
@@ -340,6 +394,12 @@ public static class GameEndpoints
                     if (iso is not null)
                         return Results.Bytes(codec.WriteResponse(iso.ToJsonString(), session.PacketKey, false), "application/octet-stream");
                     break;
+                case "T2UpgradeHeroMap" or "T2DisassembleHeroMap" or "AutoComposeRankupItem" when session is not null:
+                    knownHandler = true;
+                    var stoneChange = await riftStones.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
+                    if (stoneChange is not null)
+                        return Results.Bytes(codec.WriteResponse(stoneChange.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                    break;
                 case "OpenHeroPotential" or "UpgradeHeroPotential" or "PHUseHeroMap" or "T2UseHeroMap" or "UpgradeHeroTier" when session is not null:
                     knownHandler = true;
                     var advanced = await higher.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
@@ -352,6 +412,13 @@ public static class GameEndpoints
                     var awakened = await awakening.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken);
                     if (awakened is not null)
                         return Results.Bytes(codec.WriteResponse(higherResponses.Project(awakened).ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
+                case "OpenHeroAddon" or "EnchantHeroAddon" or "RankUpHeroAddon"
+                    or "SelectAddonStat" or "SelectAddonSkill" or "ResetAddonPoint" when session is not null:
+                    knownHandler = true;
+                    if (await heroAddon.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken) is { } upgradedAddon)
+                        return Results.Bytes(codec.WriteResponse(upgradedAddon.ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
                     break;
                 case "EnchantHeroAttribute":
@@ -368,6 +435,12 @@ public static class GameEndpoints
                     if (equipped is not null)
                         return Results.Bytes(codec.WriteResponse(equipmentResponses.Project(equipped).ToJsonString(), session.PacketKey, false),
                             "application/octet-stream");
+                    break;
+                case "SetRepIcon" or "UseItem" when session is not null &&
+                    (decoded.Operation == "SetRepIcon" || decoded.GetParameters().GetValueOrDefault("itemType") == "324"):
+                    knownHandler = true;
+                    if (await specialIcons.HandleAsync(session.Binding, decoded.Operation, decoded.GetParameters(), cancellationToken) is { } icon)
+                        return Results.Bytes(codec.WriteResponse(icon.ToJsonString(), session.PacketKey, false), "application/octet-stream");
                     break;
                 case "UseItem" when session is not null:
                     var useFields = decoded.GetParameters();
@@ -434,6 +507,20 @@ public static class GameEndpoints
                     var account = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (account is null) return Results.StatusCode(401);
                     var login = accountResponses.Project(decoded.Operation, account, now, decoded.GetParameters());
+                    var loginDesc = login["desc"]!.AsObject();
+                    if (decoded.Operation is "Login" or "SyncData")
+                        stageCollection.WriteInfo(loginDesc, account);
+                    if (decoded.Operation is "Login" or "GetAchievementList")
+                        WorldBossRequests.WriteMissions(loginDesc, worldBossService.MissionStates(account));
+                    if (loginDesc["stagePlayInfo"] is JsonObject playInfo)
+                    {
+                        shadowland.ProjectAccount(account, playInfo, now);
+                        playInfo["cinematicRewardList"] = cinematicBattle.ProjectRewards(account, now);
+                    }
+                    else if (decoded.Operation == "RenewData")
+                        shadowland.ProjectAccount(account, loginDesc, now);
+                    if (decoded.Operation == "GetAchievementList")
+                        await zombie.IncludeObjectivesAsync(session.Binding, loginDesc, cancellationToken);
                     return Results.Bytes(codec.WriteResponse(login.ToJsonString(), session.PacketKey,
                         decoded.Operation is "Login" or "Login2"),
                         "application/octet-stream");

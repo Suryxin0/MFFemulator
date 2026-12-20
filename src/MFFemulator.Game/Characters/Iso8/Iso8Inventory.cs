@@ -100,7 +100,7 @@ public sealed partial class Iso8Service
     private static bool CanRemove(AccountItem item, HashSet<long> worn) =>
         !worn.Contains(item.InstanceId) && (int?)ItemState(item)["wear"] != 1;
 
-    private static HashSet<long> ReferencedStones(Account account)
+    internal static HashSet<long> ReferencedStones(Account account)
     {
         var references = new HashSet<long>();
         foreach (var hero in account.Characters)

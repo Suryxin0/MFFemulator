@@ -1,6 +1,8 @@
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.CinematicBattle;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Rift;
 using MFFemulator.Game.Story;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Server.Protocol;
@@ -137,10 +139,21 @@ public sealed class ItemAudit
                 else foreach (var r in pool) Reward(100, r.ItemId, $"制作池 {id}");
             }
         }
+        var cinematicOffers = Get<CinematicBattleContent>().DeluxeOffers.Values.ToDictionary(offer => offer.GoodsId);
         foreach (var offer in Get<ShopCatalog>().Offers.Values)
         {
             if (offer.PriceType == 100) Use(offer.PriceItem, "商城支付");
-            if (offer.Candidates is { } candidates)
+            if (cinematicOffers.TryGetValue(offer.Id, out var deluxe))
+            {
+                if (deluxe.Primary.Type == 100) Source(deluxe.Primary.Value, "传奇战斗商城礼包定义");
+                foreach (var reward in deluxe.Contents) Reward(reward.Type, reward.Value, "传奇战斗极限礼包");
+            }
+            else if (offer.NativeHero is { } recruitment)
+            {
+                Use(offer.Reward.Value, "英雄商店直招包装");
+                Reward(recruitment.DuplicateReward.Type, recruitment.DuplicateReward.Value, "英雄商店重复招募");
+            }
+            else if (offer.Candidates is { } candidates)
             {
                 foreach (var candidate in candidates) Reward(candidate.Type, candidate.Value, $"商城候选 {offer.Reward.Value}");
             }
@@ -156,6 +169,12 @@ public sealed class ItemAudit
         Material(growth.Chips.Keys, "英雄升级");
         Material(Get<HeroTypeContent>().Tickets.Keys, "类型券");
         Material(Get<EquipmentContent>().Transitions.Values.SelectMany(x => x.Materials).Select(x => x.Id), "装备强化");
+        var addon = Get<HeroAddonContent>();
+        Material(addon.Groups.Values.SelectMany(x => x.Price.Materials).Select(x => x.Id), "精英装备解锁");
+        Material(addon.Levels.Values.Where(x => x.Outcomes.Length == 0)
+            .SelectMany(x => x.Price.Materials).Select(x => x.Id), "精英装备升级");
+        Material(addon.Levels.Values.Where(x => x.Outcomes.Length > 0)
+            .SelectMany(x => x.Price.Materials).Select(x => x.Id), "精英装备突破");
         var higher = Get<HigherGrowthContent>();
         Material(higher.Tiers.Values.SelectMany(x => x.Materials).Select(x => x.Id), "英雄升阶");
         Material(higher.Potentials.Values.SelectMany(x => x.Materials).Select(x => x.Id), "潜力");
@@ -172,7 +191,16 @@ public sealed class ItemAudit
         Material(emblems.Emblems.Keys, "徽章");
         var agent = Get<AgentContent>().EnchantMaterials.Select(x => (x.ItemType, x.ItemGrade)).ToHashSet();
         Material(Get<HeroTypeContent>().Rules.Values.Select(x => x.MaterialId), "类型强化");
-        Material(war.HiddenStory.OpeningPrices.Values.Where(x => x.Type == 100).Select(x => x.Value), "隐藏剧情开房");
+        Material(war.HiddenStory.OpeningPrices.Values.Where(x => x.Type == 100).Select(x => x.Value), "次元裂缝开房");
+        var rankMaterials = Get<RiftStoneContent>();
+        foreach (var rule in rankMaterials.Recipes.Values)
+        {
+            var label = rankMaterials.MaterialTypes[rule.Item] == RiftStoneService.ItemType ? "次元裂缝召唤石" : "英雄升阶材料";
+            Use(rule.Material, label + "合成");
+            Source(rule.Item, label + "合成");
+            Use(rule.Item, label + "分解");
+            Source(rule.DisassemblyItem, label + "分解");
+        }
         Material(emblems.Emblems.Values.Select(x => x.MapId), "徽章升级");
         Use(9821, "徽章升级");
         Use(Get<AgentContent>().TokenItemId, "特工强化");

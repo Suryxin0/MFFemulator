@@ -1,6 +1,7 @@
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.ZombieSurvival;
 using Microsoft.EntityFrameworkCore;
 
 namespace MFFemulator.Infrastructure.Persistence;
@@ -18,6 +19,7 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
     public DbSet<StoryRun> StoryRuns => Set<StoryRun>();
     public DbSet<StoryStartReceipt> StoryStarts => Set<StoryStartReceipt>();
     public DbSet<HeroGrowthReceipt> HeroGrowthReceipts => Set<HeroGrowthReceipt>();
+    public DbSet<ZombieStanding> ZombieStandings => Set<ZombieStanding>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -47,6 +49,9 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
         model.Entity<HeroGrowthReceipt>().HasKey(x => new { x.AccountId, x.Generation, x.RequestKey });
         model.Entity<HeroGrowthReceipt>().HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId)
             .OnDelete(DeleteBehavior.Cascade);
+        // A finished season keeps its entrants and scores if an account is reset later.
+        model.Entity<ZombieStanding>().HasKey(x => new { x.Season, x.AccountId, x.Generation });
+        model.Entity<ZombieStanding>().HasIndex(x => new { x.AccountId, x.Generation });
     }
 }
 

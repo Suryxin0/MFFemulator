@@ -3,12 +3,18 @@ using MFFemulator.Game.Characters;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Teams;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Rift;
+using MFFemulator.Game.WorldBoss;
+using MFFemulator.Game.Shadowland;
+using MFFemulator.Game.ZombieSurvival;
+using MFFemulator.Game.CinematicBattle;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MFFemulator.Server.Protocol;
+using MFFemulator.Server.Protocol.WorldBoss;
 using MFFemulator.Server.Catalog;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -53,6 +59,8 @@ builder.Services.AddSingleton<IStoryAccountStore>(service => service.GetRequired
 builder.Services.AddSingleton<IAccountReceiptStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IHeroGrowthAccountStore>(service => service.GetRequiredService<AccountAdministration>());
 builder.Services.AddSingleton<IGameMasterStore>(service => service.GetRequiredService<AccountAdministration>());
+builder.Services.AddSingleton<IZombieAccountStore>(service => service.GetRequiredService<AccountAdministration>());
+builder.Services.AddSingleton<ICinematicAccountStore>(service => service.GetRequiredService<AccountAdministration>());
 var itemIndex = ItemIndexContent.Load(Path.Combine(contentDirectory, "item-index.json.gz"));
 if (itemIndex.ClientVersion != clientVersion)
     throw new InvalidDataException($"item-index.json.gz: client_version expected {clientVersion}.");
@@ -119,6 +127,9 @@ builder.Services.AddSingleton<SkillService>();
 builder.Services.AddSingleton(HeroGrowthContent.Load(
     Path.Combine(contentDirectory, "hero-growth-content.json")));
 builder.Services.AddSingleton<HeroGrowthService>();
+builder.Services.AddSingleton(HeroAddonContent.Load(Path.Combine(contentDirectory, "hero-addon-content.json")));
+builder.Services.AddSingleton<HeroAddonService>();
+builder.Services.AddSingleton<HeroAddonRequests>();
 builder.Services.AddSingleton(EquipmentContent.Load(
     Path.Combine(contentDirectory, "equipment-content.json")));
 builder.Services.AddSingleton<EquipmentService>();
@@ -156,10 +167,22 @@ builder.Services.AddSingleton(services => EmblemContent.Load(
     Path.Combine(contentDirectory, "emblem-content.json.gz"),
     services.GetRequiredService<ItemIndexContent>()));
 builder.Services.AddSingleton<RewardInventory>();
+builder.Services.AddSingleton(StageCollectionContent.Load(Path.Combine(contentDirectory, "stage-collection-content.json.gz"), itemIndex));
+builder.Services.AddSingleton<StageCollectionService>();
+builder.Services.AddSingleton<StageCollectionRequests>();
 builder.Services.AddSingleton<EmblemService>();
-builder.Services.AddSingleton(services => MailboxContent.Load(
-    Path.Combine(contentDirectory, "mailbox-content.json.gz"),
-    services.GetRequiredService<ItemIndexContent>()));
+builder.Services.AddSingleton(services =>
+{
+    var mailboxContent = MailboxContent.Load(Path.Combine(contentDirectory, "mailbox-content.json.gz"), itemIndex);
+    var existing = services.GetRequiredService<ItemPackageContent>().Draws;
+    var bossDraws = services.GetRequiredService<WorldBossContent>().Draws;
+    var ordinaryDraws = services.GetRequiredService<ShadowlandContent>().Draws
+        .Concat(services.GetRequiredService<CinematicBattleContent>().Draws).Where(pair => !existing.ContainsKey(pair.Key));
+    foreach (var (pool, rows) in bossDraws.Concat(ordinaryDraws))
+        mailboxContent.LocalRandom.TryAdd(pool, rows.Select(row =>
+            new WeightedMailReward(row.Weight, new MailReward(row.Type, row.Value, row.Quantity, row.Highlight, row.Jackpot))).ToArray());
+    return mailboxContent;
+});
 builder.Services.AddSingleton<MailboxService>();
 builder.Services.AddSingleton<MailboxResponses>();
 builder.Services.AddSingleton(services => AgentContent.Load(
@@ -190,17 +213,24 @@ builder.Services.AddSingleton(services => UniformShopContent.Load(
     Path.Combine(contentDirectory, "uniform-shop.json"),
     services.GetRequiredService<UniformContent>()));
 builder.Services.AddSingleton<UniformService>();
+builder.Services.AddSingleton(services => UniformCollectionContent.Load(
+    Path.Combine(contentDirectory, "uniform-collection-content.json"), services.GetRequiredService<UniformContent>()));
+builder.Services.AddSingleton<UniformCollectionService>();
+builder.Services.AddSingleton<UniformCollectionRequests>();
+builder.Services.AddSingleton<NativeHeroShop>();
 builder.Services.AddSingleton(services => ShopCatalog.Load(
     Path.Combine(contentDirectory, "shop-content.json.gz"),
     Path.Combine(contentDirectory, "shop-emblem-weights.json"),
     services.GetRequiredService<UniformShopContent>(), services.GetRequiredService<ItemIndexContent>(),
     services.GetRequiredService<RewardInventory>(), services.GetRequiredService<EmblemContent>(),
-    services.GetRequiredService<ShopRedemptionContent>()));
+    services.GetRequiredService<ShopRedemptionContent>(), services.GetRequiredService<NativeHeroShop>(),
+    services.GetRequiredService<CinematicBattleContent>()));
 builder.Services.AddSingleton(services => new ShopService(services.GetRequiredService<IHeroGrowthAccountStore>(),
     services.GetRequiredService<ShopCatalog>().Offers, services.GetRequiredService<ItemIndexContent>(),
     services.GetRequiredService<RewardInventory>(), services.GetRequiredService<EmblemService>(),
     services.GetRequiredService<ShopRedemptionContent>().Offers, services.GetRequiredService<ShopRedemptionContent>().Progress,
-    services.GetRequiredService<MailboxService>()));
+    services.GetRequiredService<MailboxService>(), services.GetRequiredService<NativeHeroShop>(),
+    cinematic: services.GetRequiredService<CinematicBattleContent>(), uniforms: services.GetRequiredService<UniformService>()));
 builder.Services.AddSingleton<ShopResponses>();
 builder.Services.AddSingleton(services => ShopRedemptionContent.Load(
     Path.Combine(contentDirectory, "point-shop-content.json.gz"),
@@ -257,6 +287,27 @@ builder.Services.AddSingleton(services => new DynamicStoryService(services.GetRe
     services.GetRequiredService<ItemPackageContent>(), services.GetRequiredService<MailboxService>()));
 builder.Services.AddSingleton<WarBattleService>();
 builder.Services.AddSingleton<HiddenStoryService>();
+builder.Services.AddSingleton(RiftStoneContent.Load(Path.Combine(contentDirectory, "rift-stone-content.json.gz"), itemIndex));
+builder.Services.AddSingleton<RiftStoneService>();
+builder.Services.AddSingleton<RiftStoneRequests>();
+builder.Services.AddSingleton(WorldBossContent.Load(Path.Combine(contentDirectory, "world-boss-content.json.gz"), itemIndex));
+builder.Services.AddSingleton<WorldBossPotentialService>();
+builder.Services.AddSingleton<WorldBossRankStore>();
+builder.Services.AddSingleton<WorldBossService>();
+builder.Services.AddSingleton<WorldBossRequests>();
+builder.Services.AddSingleton(ShadowlandContent.Load(Path.Combine(contentDirectory, "shadowland-content.json.gz"), itemIndex));
+builder.Services.AddSingleton<ShadowlandService>();
+builder.Services.AddSingleton<ShadowlandRequests>();
+builder.Services.AddSingleton(ZombieRules.Load(Path.Combine(contentDirectory, "zombie-survival-content.json.gz"), itemIndex));
+builder.Services.AddSingleton<ZombieSurvivalService>();
+builder.Services.AddSingleton<ZombieSurvivalRequests>();
+builder.Services.AddSingleton(CinematicBattleContent.Load(Path.Combine(contentDirectory, "cinematic-content.json.gz"), itemIndex));
+builder.Services.AddSingleton<CinematicBattleService>();
+builder.Services.AddSingleton<CinematicBattleRequests>();
+builder.Services.AddSingleton<IReadOnlySet<int>>(services => services.GetRequiredService<CinematicBattleContent>().SpecialIcons
+    .Concat(services.GetRequiredService<WorldBossContent>().SpecialIcons).ToHashSet());
+builder.Services.AddSingleton<SpecialIconService>();
+builder.Services.AddSingleton<SpecialIconRequests>();
 builder.Services.AddSingleton<DispatchService>();
 builder.Services.AddSingleton<DispatchStoreService>();
 builder.Services.AddSingleton<EpicQuestService>();
@@ -282,6 +333,8 @@ var skills = app.Services.GetRequiredService<SkillContent>();
 CheckSource("skill-content.json", skills.SourceVersion, skills.BundleSha256);
 var growth = app.Services.GetRequiredService<HeroGrowthContent>();
 CheckSource("hero-growth-content.json", growth.SourceVersion, growth.BundleSha256);
+var addon = app.Services.GetRequiredService<HeroAddonContent>();
+CheckSource("hero-addon-content.json", addon.SourceVersion, addon.BundleSha256);
 var equipment = app.Services.GetRequiredService<EquipmentContent>();
 CheckSource("equipment-content.json", equipment.SourceVersion, equipment.BundleSha256);
 var types = app.Services.GetRequiredService<HeroTypeContent>();

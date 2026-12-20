@@ -5,7 +5,7 @@ using MFFemulator.Game.Characters;
 namespace MFFemulator.Game.Inventory;
 
 public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8, SpecialEquipmentService special,
-    ArtifactService artifacts, ComicCardService cards, ItemPackageContent? packages = null)
+    ArtifactService artifacts, ComicCardService cards, ItemPackageContent? packages = null, IReadOnlySet<int>? iconItems = null)
 {
     private readonly Dictionary<int, ItemDefinition> definitions = inventory.Items.ToDictionary(x => x.ItemId);
 
@@ -26,9 +26,10 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
         item.ItemType is 9 or 10 or 12 or >= 100 and <= 103 or >= 107 and <= 139 or 301 or 302 or 303
             or >= 308 and <= 311 or >= 314 and <= 323 or >= 325 and <= 353 or >= 360 and <= 363 or 601;
 
-    private static bool CanAddOrdinary(ItemDefinition item) =>
+    private bool CanAddOrdinary(ItemDefinition item) =>
         IsPlainReward(item) || item.ItemType is 122 or 602 or PowerSavingThemeService.ItemType or SpecialEquipmentService.InventoryType
-            or ArtifactService.ItemType or ComicCardService.ItemType || Iso8Service.IsIso8(item.ItemType);
+            or ArtifactService.ItemType or ComicCardService.ItemType || Iso8Service.IsIso8(item.ItemType) ||
+            item.ItemType == SpecialIconService.ItemType && iconItems?.Contains(item.ItemId) == true;
 
     public bool CanGrantFixed(int type, int value) =>
         CurrencyChanges.RewardResource(type) is not null || type == 100 && CanAdd(value);
@@ -112,7 +113,7 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
             var type when Iso8Service.IsIso8(type) => (0, iso8.GenerateRewardOptions(item.ItemId)),
             122 or 602 or PowerSavingThemeService.ItemType => (0, ""),
             var type when ItemPackageContent.IsContainer(type) && ContainerRewards(itemId) is not null => (0, ""),
-            _ when IsPlainReward(item) => (0, ""),
+            _ when IsPlainReward(item) || item.ItemType == SpecialIconService.ItemType && iconItems?.Contains(item.ItemId) == true => (0, ""),
             _ => throw new InvalidDataException("No generator for this reward item."),
         };
         var added = InventoryChanges.Add(account, item.ItemId, item.ItemType, item.MaxStack, quantity);

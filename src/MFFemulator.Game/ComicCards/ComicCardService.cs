@@ -213,7 +213,10 @@ public sealed partial class ComicCardService(IHeroGrowthAccountStore accounts, C
             ["aro"] = Read(account, "aro") };
     }
 
-    private void RetainCollection(Account account)
+    internal bool CanConsume(Account account, AccountItem card) => Read(account, "accountInfo") is JsonObject profile &&
+        FindCard(account, card.InstanceId) is not null && !ReadDeck(account, profile).Mounted.ContainsKey(card.InstanceId);
+
+    internal void RetainCollection(Account account)
     {
         var saved = Read(account, CollectionField);
         var collection = Collection(account);

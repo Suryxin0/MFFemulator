@@ -1,7 +1,7 @@
 {
   "sourceVersion": "12.4.1",
   "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
-  "scope": "ordinary native-T1 summon/EXP/rank/mastery and automatic equipment; higher tiers pending",
+  "scope": "biometric summons for all native tiers; ordinary native-T1 EXP/rank/mastery and automatic equipment",
   "summons": {
     "1": {
       "hero": {
@@ -159,7 +159,8 @@
       },
       "materialId": 1000001,
       "materialType": 100,
-      "quantity": 10
+      "quantity": 10,
+      "refundQuantity": 8
     },
     "2": {
       "hero": {
@@ -317,7 +318,8 @@
       },
       "materialId": 1000002,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "3": {
       "hero": {
@@ -475,7 +477,8 @@
       },
       "materialId": 1000003,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "4": {
       "hero": {
@@ -633,7 +636,8 @@
       },
       "materialId": 1000004,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "5": {
       "hero": {
@@ -791,7 +795,8 @@
       },
       "materialId": 1000005,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "6": {
       "hero": {
@@ -949,7 +954,8 @@
       },
       "materialId": 1000006,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "7": {
       "hero": {
@@ -1107,7 +1113,8 @@
       },
       "materialId": 1000007,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "8": {
       "hero": {
@@ -1265,7 +1272,8 @@
       },
       "materialId": 1000008,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "9": {
       "hero": {
@@ -1423,7 +1431,8 @@
       },
       "materialId": 1000009,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "10": {
       "hero": {
@@ -1581,7 +1590,8 @@
       },
       "materialId": 1000010,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "11": {
       "hero": {
@@ -1739,7 +1749,8 @@
       },
       "materialId": 1000011,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "12": {
       "hero": {
@@ -1897,7 +1908,8 @@
       },
       "materialId": 1000012,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "13": {
       "hero": {
@@ -2055,7 +2067,8 @@
       },
       "materialId": 1000013,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "14": {
       "hero": {
@@ -2213,7 +2226,8 @@
       },
       "materialId": 1000014,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "15": {
       "hero": {
@@ -2371,7 +2385,8 @@
       },
       "materialId": 1000015,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "16": {
       "hero": {
@@ -2529,7 +2544,8 @@
       },
       "materialId": 1000016,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "17": {
       "hero": {
@@ -2687,7 +2703,8 @@
       },
       "materialId": 1000017,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "18": {
       "hero": {
@@ -2845,7 +2862,8 @@
       },
       "materialId": 1000018,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "19": {
       "hero": {
@@ -3003,7 +3021,8 @@
       },
       "materialId": 1000019,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "20": {
       "hero": {
@@ -3161,7 +3180,8 @@
       },
       "materialId": 1000020,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "21": {
       "hero": {
@@ -3319,7 +3339,8 @@
       },
       "materialId": 1000021,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "22": {
       "hero": {
@@ -3477,7 +3498,8 @@
       },
       "materialId": 1000022,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "23": {
       "hero": {
@@ -3635,7 +3657,8 @@
       },
       "materialId": 1000023,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "24": {
       "hero": {
@@ -3793,7 +3816,8 @@
       },
       "materialId": 1000024,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "25": {
       "hero": {
@@ -3951,7 +3975,8 @@
       },
       "materialId": 1000025,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "26": {
       "hero": {
@@ -4109,7 +4134,8 @@
       },
       "materialId": 1000026,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "27": {
       "hero": {
@@ -4267,7 +4293,8 @@
       },
       "materialId": 1000027,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "29": {
       "hero": {
@@ -4425,7 +4452,8 @@
       },
       "materialId": 1000029,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "30": {
       "hero": {
@@ -4583,7 +4611,8 @@
       },
       "materialId": 1000030,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "31": {
       "hero": {
@@ -4741,7 +4770,8 @@
       },
       "materialId": 1000031,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "32": {
       "hero": {
@@ -4899,7 +4929,8 @@
       },
       "materialId": 1000032,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "33": {
       "hero": {
@@ -5057,7 +5088,8 @@
       },
       "materialId": 1000033,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "34": {
       "hero": {
@@ -5215,7 +5247,8 @@
       },
       "materialId": 1000034,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "35": {
       "hero": {
@@ -5373,7 +5406,8 @@
       },
       "materialId": 1000035,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "36": {
       "hero": {
@@ -5531,7 +5565,8 @@
       },
       "materialId": 1000036,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "37": {
       "hero": {
@@ -5689,7 +5724,8 @@
       },
       "materialId": 1000037,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "38": {
       "hero": {
@@ -5847,7 +5883,8 @@
       },
       "materialId": 1000038,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "39": {
       "hero": {
@@ -6005,7 +6042,8 @@
       },
       "materialId": 1000039,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "40": {
       "hero": {
@@ -6163,7 +6201,8 @@
       },
       "materialId": 1000040,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "41": {
       "hero": {
@@ -6321,7 +6360,8 @@
       },
       "materialId": 1000041,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "42": {
       "hero": {
@@ -6479,7 +6519,8 @@
       },
       "materialId": 1000042,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "43": {
       "hero": {
@@ -6637,7 +6678,8 @@
       },
       "materialId": 1000043,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "44": {
       "hero": {
@@ -6795,7 +6837,8 @@
       },
       "materialId": 1000044,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "45": {
       "hero": {
@@ -6953,7 +6996,8 @@
       },
       "materialId": 1000045,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "46": {
       "hero": {
@@ -7111,7 +7155,8 @@
       },
       "materialId": 1000046,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "47": {
       "hero": {
@@ -7269,7 +7314,8 @@
       },
       "materialId": 1000047,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "48": {
       "hero": {
@@ -7427,7 +7473,8 @@
       },
       "materialId": 1000048,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "49": {
       "hero": {
@@ -7585,7 +7632,8 @@
       },
       "materialId": 1000049,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "50": {
       "hero": {
@@ -7743,7 +7791,8 @@
       },
       "materialId": 1000050,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "51": {
       "hero": {
@@ -7901,7 +7950,8 @@
       },
       "materialId": 1000051,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "52": {
       "hero": {
@@ -8059,7 +8109,8 @@
       },
       "materialId": 1000052,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "53": {
       "hero": {
@@ -8217,7 +8268,8 @@
       },
       "materialId": 1000053,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "54": {
       "hero": {
@@ -8375,7 +8427,8 @@
       },
       "materialId": 1000054,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "55": {
       "hero": {
@@ -8533,7 +8586,8 @@
       },
       "materialId": 1000055,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "56": {
       "hero": {
@@ -8691,7 +8745,8 @@
       },
       "materialId": 1000056,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "57": {
       "hero": {
@@ -8849,7 +8904,8 @@
       },
       "materialId": 1000057,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "58": {
       "hero": {
@@ -9007,7 +9063,8 @@
       },
       "materialId": 1000058,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "59": {
       "hero": {
@@ -9165,7 +9222,8 @@
       },
       "materialId": 1000059,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "60": {
       "hero": {
@@ -9323,7 +9381,8 @@
       },
       "materialId": 1000060,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "61": {
       "hero": {
@@ -9481,7 +9540,8 @@
       },
       "materialId": 1000061,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "62": {
       "hero": {
@@ -9639,7 +9699,8 @@
       },
       "materialId": 1000062,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "63": {
       "hero": {
@@ -9797,7 +9858,8 @@
       },
       "materialId": 1000063,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "64": {
       "hero": {
@@ -9955,7 +10017,8 @@
       },
       "materialId": 1000064,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "65": {
       "hero": {
@@ -10113,7 +10176,8 @@
       },
       "materialId": 1000065,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "66": {
       "hero": {
@@ -10271,7 +10335,8 @@
       },
       "materialId": 1000066,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "67": {
       "hero": {
@@ -10429,7 +10494,8 @@
       },
       "materialId": 1000067,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "68": {
       "hero": {
@@ -10587,7 +10653,8 @@
       },
       "materialId": 1000068,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "70": {
       "hero": {
@@ -10745,7 +10812,8 @@
       },
       "materialId": 1000070,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "71": {
       "hero": {
@@ -10903,7 +10971,8 @@
       },
       "materialId": 1000071,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "72": {
       "hero": {
@@ -11061,7 +11130,8 @@
       },
       "materialId": 1000072,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "78": {
       "hero": {
@@ -11219,7 +11289,8 @@
       },
       "materialId": 1000078,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "79": {
       "hero": {
@@ -11377,7 +11448,8 @@
       },
       "materialId": 1000079,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "80": {
       "hero": {
@@ -11535,7 +11607,8 @@
       },
       "materialId": 1000080,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "81": {
       "hero": {
@@ -11693,7 +11766,8 @@
       },
       "materialId": 1000081,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "82": {
       "hero": {
@@ -11851,7 +11925,8 @@
       },
       "materialId": 1000082,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "83": {
       "hero": {
@@ -12009,7 +12084,8 @@
       },
       "materialId": 1000083,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "84": {
       "hero": {
@@ -12167,7 +12243,8 @@
       },
       "materialId": 1000084,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "85": {
       "hero": {
@@ -12325,7 +12402,8 @@
       },
       "materialId": 1000085,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "86": {
       "hero": {
@@ -12483,7 +12561,8 @@
       },
       "materialId": 1000086,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "87": {
       "hero": {
@@ -12641,7 +12720,8 @@
       },
       "materialId": 1000087,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "88": {
       "hero": {
@@ -12799,7 +12879,8 @@
       },
       "materialId": 1000088,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "89": {
       "hero": {
@@ -12957,7 +13038,8 @@
       },
       "materialId": 1000089,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "90": {
       "hero": {
@@ -13115,7 +13197,8 @@
       },
       "materialId": 1000090,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "91": {
       "hero": {
@@ -13273,7 +13356,8 @@
       },
       "materialId": 1000091,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "92": {
       "hero": {
@@ -13431,7 +13515,8 @@
       },
       "materialId": 1000092,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "93": {
       "hero": {
@@ -13589,7 +13674,8 @@
       },
       "materialId": 1000093,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "94": {
       "hero": {
@@ -13747,7 +13833,8 @@
       },
       "materialId": 1000094,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "95": {
       "hero": {
@@ -13905,7 +13992,8 @@
       },
       "materialId": 1000095,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "96": {
       "hero": {
@@ -14063,7 +14151,8 @@
       },
       "materialId": 1000096,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "97": {
       "hero": {
@@ -14221,7 +14310,8 @@
       },
       "materialId": 1000097,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "98": {
       "hero": {
@@ -14379,7 +14469,8 @@
       },
       "materialId": 1000098,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "102": {
       "hero": {
@@ -14537,7 +14628,8 @@
       },
       "materialId": 1000102,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "103": {
       "hero": {
@@ -14695,7 +14787,8 @@
       },
       "materialId": 1000103,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "104": {
       "hero": {
@@ -14853,7 +14946,8 @@
       },
       "materialId": 1000104,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "106": {
       "hero": {
@@ -15011,7 +15105,8 @@
       },
       "materialId": 1000106,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "107": {
       "hero": {
@@ -15169,7 +15264,8 @@
       },
       "materialId": 1000107,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "108": {
       "hero": {
@@ -15327,7 +15423,8 @@
       },
       "materialId": 1000108,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "109": {
       "hero": {
@@ -15485,7 +15582,8 @@
       },
       "materialId": 1000109,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "110": {
       "hero": {
@@ -15643,7 +15741,8 @@
       },
       "materialId": 1000110,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "111": {
       "hero": {
@@ -15801,7 +15900,8 @@
       },
       "materialId": 1000111,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "112": {
       "hero": {
@@ -15959,7 +16059,8 @@
       },
       "materialId": 1000112,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "113": {
       "hero": {
@@ -16117,7 +16218,8 @@
       },
       "materialId": 1000113,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "114": {
       "hero": {
@@ -16275,7 +16377,8 @@
       },
       "materialId": 1000114,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "115": {
       "hero": {
@@ -16433,7 +16536,8 @@
       },
       "materialId": 1000115,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "117": {
       "hero": {
@@ -16591,7 +16695,8 @@
       },
       "materialId": 1000117,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "118": {
       "hero": {
@@ -16749,7 +16854,8 @@
       },
       "materialId": 1000118,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "119": {
       "hero": {
@@ -16907,7 +17013,8 @@
       },
       "materialId": 1000119,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "120": {
       "hero": {
@@ -17065,7 +17172,8 @@
       },
       "materialId": 1000120,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "121": {
       "hero": {
@@ -17223,7 +17331,8 @@
       },
       "materialId": 1000121,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "122": {
       "hero": {
@@ -17381,7 +17490,8 @@
       },
       "materialId": 1000122,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "123": {
       "hero": {
@@ -17539,7 +17649,8 @@
       },
       "materialId": 1000123,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "126": {
       "hero": {
@@ -17697,7 +17808,8 @@
       },
       "materialId": 1000126,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "127": {
       "hero": {
@@ -17855,7 +17967,8 @@
       },
       "materialId": 1000127,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "128": {
       "hero": {
@@ -18013,7 +18126,8 @@
       },
       "materialId": 1000128,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "129": {
       "hero": {
@@ -18171,7 +18285,8 @@
       },
       "materialId": 1000129,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "130": {
       "hero": {
@@ -18329,7 +18444,8 @@
       },
       "materialId": 1000130,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "131": {
       "hero": {
@@ -18487,7 +18603,8 @@
       },
       "materialId": 1000131,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "132": {
       "hero": {
@@ -18645,7 +18762,8 @@
       },
       "materialId": 1000132,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "133": {
       "hero": {
@@ -18803,7 +18921,8 @@
       },
       "materialId": 1000133,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "134": {
       "hero": {
@@ -18961,7 +19080,8 @@
       },
       "materialId": 1000134,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "135": {
       "hero": {
@@ -19119,7 +19239,8 @@
       },
       "materialId": 1000135,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "136": {
       "hero": {
@@ -19277,7 +19398,8 @@
       },
       "materialId": 1000136,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "137": {
       "hero": {
@@ -19435,7 +19557,8 @@
       },
       "materialId": 1000137,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "138": {
       "hero": {
@@ -19593,7 +19716,8 @@
       },
       "materialId": 1000138,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "143": {
       "hero": {
@@ -19751,7 +19875,8 @@
       },
       "materialId": 1000143,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "144": {
       "hero": {
@@ -19909,7 +20034,8 @@
       },
       "materialId": 1000144,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "145": {
       "hero": {
@@ -20067,7 +20193,8 @@
       },
       "materialId": 1000145,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "146": {
       "hero": {
@@ -20225,7 +20352,8 @@
       },
       "materialId": 1000146,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "147": {
       "hero": {
@@ -20383,7 +20511,8 @@
       },
       "materialId": 1000147,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "148": {
       "hero": {
@@ -20541,7 +20670,8 @@
       },
       "materialId": 1000148,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "149": {
       "hero": {
@@ -20699,7 +20829,8 @@
       },
       "materialId": 1000149,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "150": {
       "hero": {
@@ -20857,7 +20988,8 @@
       },
       "materialId": 1000150,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "151": {
       "hero": {
@@ -21015,7 +21147,8 @@
       },
       "materialId": 1000151,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "153": {
       "hero": {
@@ -21173,7 +21306,8 @@
       },
       "materialId": 1000153,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "154": {
       "hero": {
@@ -21331,7 +21465,8 @@
       },
       "materialId": 1000154,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "155": {
       "hero": {
@@ -21489,7 +21624,8 @@
       },
       "materialId": 1000155,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "156": {
       "hero": {
@@ -21647,7 +21783,8 @@
       },
       "materialId": 1000156,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "157": {
       "hero": {
@@ -21805,7 +21942,8 @@
       },
       "materialId": 1000157,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "158": {
       "hero": {
@@ -21963,7 +22101,8 @@
       },
       "materialId": 1000158,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "159": {
       "hero": {
@@ -22121,7 +22260,8 @@
       },
       "materialId": 1000159,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "160": {
       "hero": {
@@ -22279,7 +22419,8 @@
       },
       "materialId": 1000160,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "161": {
       "hero": {
@@ -22437,7 +22578,8 @@
       },
       "materialId": 1000161,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "162": {
       "hero": {
@@ -22595,7 +22737,8 @@
       },
       "materialId": 1000162,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "163": {
       "hero": {
@@ -22753,7 +22896,8 @@
       },
       "materialId": 1000163,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "165": {
       "hero": {
@@ -22911,7 +23055,8 @@
       },
       "materialId": 1000165,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "166": {
       "hero": {
@@ -23069,7 +23214,8 @@
       },
       "materialId": 1000166,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "167": {
       "hero": {
@@ -23227,7 +23373,8 @@
       },
       "materialId": 1000167,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "169": {
       "hero": {
@@ -23385,7 +23532,8 @@
       },
       "materialId": 1000169,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "170": {
       "hero": {
@@ -23543,7 +23691,8 @@
       },
       "materialId": 1000170,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "171": {
       "hero": {
@@ -23701,7 +23850,8 @@
       },
       "materialId": 1000171,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "172": {
       "hero": {
@@ -23859,7 +24009,8 @@
       },
       "materialId": 1000172,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "173": {
       "hero": {
@@ -24017,7 +24168,8 @@
       },
       "materialId": 1000173,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "174": {
       "hero": {
@@ -24175,7 +24327,8 @@
       },
       "materialId": 1000174,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "175": {
       "hero": {
@@ -24333,7 +24486,8 @@
       },
       "materialId": 1000175,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "176": {
       "hero": {
@@ -24491,7 +24645,8 @@
       },
       "materialId": 1000176,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "177": {
       "hero": {
@@ -24649,7 +24804,8 @@
       },
       "materialId": 1000177,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "178": {
       "hero": {
@@ -24807,7 +24963,8 @@
       },
       "materialId": 1000178,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "180": {
       "hero": {
@@ -24965,7 +25122,8 @@
       },
       "materialId": 1000180,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "181": {
       "hero": {
@@ -25123,7 +25281,8 @@
       },
       "materialId": 1000181,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "182": {
       "hero": {
@@ -25281,7 +25440,8 @@
       },
       "materialId": 1000182,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "184": {
       "hero": {
@@ -25439,7 +25599,8 @@
       },
       "materialId": 1000184,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "185": {
       "hero": {
@@ -25597,7 +25758,8 @@
       },
       "materialId": 1000185,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "186": {
       "hero": {
@@ -25755,7 +25917,8 @@
       },
       "materialId": 1000186,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "187": {
       "hero": {
@@ -25913,7 +26076,8 @@
       },
       "materialId": 1000187,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "188": {
       "hero": {
@@ -26071,7 +26235,8 @@
       },
       "materialId": 1000188,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "189": {
       "hero": {
@@ -26229,7 +26394,8 @@
       },
       "materialId": 1000189,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "190": {
       "hero": {
@@ -26387,7 +26553,8 @@
       },
       "materialId": 1000190,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "191": {
       "hero": {
@@ -26545,7 +26712,8 @@
       },
       "materialId": 1000191,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "192": {
       "hero": {
@@ -26703,7 +26871,8 @@
       },
       "materialId": 1000192,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "193": {
       "hero": {
@@ -26861,7 +27030,8 @@
       },
       "materialId": 1000193,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "194": {
       "hero": {
@@ -27019,7 +27189,8 @@
       },
       "materialId": 1000194,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "195": {
       "hero": {
@@ -27177,7 +27348,8 @@
       },
       "materialId": 1000195,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "196": {
       "hero": {
@@ -27335,7 +27507,8 @@
       },
       "materialId": 1000196,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "197": {
       "hero": {
@@ -27493,7 +27666,8 @@
       },
       "materialId": 1000197,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "198": {
       "hero": {
@@ -27651,7 +27825,8 @@
       },
       "materialId": 1000198,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "200": {
       "hero": {
@@ -27809,7 +27984,8 @@
       },
       "materialId": 1000200,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "201": {
       "hero": {
@@ -27967,7 +28143,8 @@
       },
       "materialId": 1000201,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "202": {
       "hero": {
@@ -28125,7 +28302,8 @@
       },
       "materialId": 1000202,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "203": {
       "hero": {
@@ -28283,7 +28461,8 @@
       },
       "materialId": 1000203,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "204": {
       "hero": {
@@ -28441,7 +28620,8 @@
       },
       "materialId": 1000204,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "205": {
       "hero": {
@@ -28599,7 +28779,8 @@
       },
       "materialId": 1000205,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "206": {
       "hero": {
@@ -28757,7 +28938,8 @@
       },
       "materialId": 1000206,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "207": {
       "hero": {
@@ -28915,7 +29097,8 @@
       },
       "materialId": 1000207,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "208": {
       "hero": {
@@ -29073,7 +29256,8 @@
       },
       "materialId": 1000208,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "209": {
       "hero": {
@@ -29231,7 +29415,8 @@
       },
       "materialId": 1000209,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "210": {
       "hero": {
@@ -29389,7 +29574,8 @@
       },
       "materialId": 1000210,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "211": {
       "hero": {
@@ -29547,7 +29733,8 @@
       },
       "materialId": 1000211,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "212": {
       "hero": {
@@ -29705,7 +29892,8 @@
       },
       "materialId": 1000212,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "213": {
       "hero": {
@@ -29863,7 +30051,8 @@
       },
       "materialId": 1000213,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "214": {
       "hero": {
@@ -30021,7 +30210,8 @@
       },
       "materialId": 1000214,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "215": {
       "hero": {
@@ -30179,7 +30369,8 @@
       },
       "materialId": 1000215,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "216": {
       "hero": {
@@ -30337,7 +30528,8 @@
       },
       "materialId": 1000216,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "217": {
       "hero": {
@@ -30495,7 +30687,8 @@
       },
       "materialId": 1000217,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "218": {
       "hero": {
@@ -30653,7 +30846,8 @@
       },
       "materialId": 1000218,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "219": {
       "hero": {
@@ -30811,7 +31005,8 @@
       },
       "materialId": 1000219,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "220": {
       "hero": {
@@ -30969,7 +31164,8 @@
       },
       "materialId": 1000220,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "221": {
       "hero": {
@@ -31127,7 +31323,8 @@
       },
       "materialId": 1000221,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "223": {
       "hero": {
@@ -31285,7 +31482,8 @@
       },
       "materialId": 1000223,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "224": {
       "hero": {
@@ -31443,7 +31641,8 @@
       },
       "materialId": 1000224,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "225": {
       "hero": {
@@ -31601,7 +31800,8 @@
       },
       "materialId": 1000225,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "227": {
       "hero": {
@@ -31759,7 +31959,8 @@
       },
       "materialId": 1000227,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "228": {
       "hero": {
@@ -31917,7 +32118,8 @@
       },
       "materialId": 1000228,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "229": {
       "hero": {
@@ -32075,7 +32277,8 @@
       },
       "materialId": 1000229,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "230": {
       "hero": {
@@ -32233,7 +32436,8 @@
       },
       "materialId": 1000230,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "231": {
       "hero": {
@@ -32391,7 +32595,8 @@
       },
       "materialId": 1000231,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "232": {
       "hero": {
@@ -32549,7 +32754,8 @@
       },
       "materialId": 1000232,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "233": {
       "hero": {
@@ -32707,7 +32913,8 @@
       },
       "materialId": 1000233,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "234": {
       "hero": {
@@ -32865,7 +33072,8 @@
       },
       "materialId": 1000234,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "236": {
       "hero": {
@@ -33023,7 +33231,8 @@
       },
       "materialId": 1000236,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "237": {
       "hero": {
@@ -33181,7 +33390,8 @@
       },
       "materialId": 1000237,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "238": {
       "hero": {
@@ -33339,7 +33549,8 @@
       },
       "materialId": 1000238,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "239": {
       "hero": {
@@ -33497,7 +33708,8 @@
       },
       "materialId": 1000239,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "242": {
       "hero": {
@@ -33655,7 +33867,8 @@
       },
       "materialId": 1000242,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "243": {
       "hero": {
@@ -33813,7 +34026,8 @@
       },
       "materialId": 1000243,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "245": {
       "hero": {
@@ -33971,7 +34185,8 @@
       },
       "materialId": 1000245,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "246": {
       "hero": {
@@ -34129,7 +34344,8 @@
       },
       "materialId": 1000246,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "247": {
       "hero": {
@@ -34287,7 +34503,8 @@
       },
       "materialId": 1000247,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "248": {
       "hero": {
@@ -34445,7 +34662,8 @@
       },
       "materialId": 1000248,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "249": {
       "hero": {
@@ -34603,7 +34821,8 @@
       },
       "materialId": 1000249,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "250": {
       "hero": {
@@ -34761,7 +34980,8 @@
       },
       "materialId": 1000250,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "251": {
       "hero": {
@@ -34919,7 +35139,8 @@
       },
       "materialId": 1000251,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "252": {
       "hero": {
@@ -35077,7 +35298,8 @@
       },
       "materialId": 1000252,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "254": {
       "hero": {
@@ -35235,7 +35457,8 @@
       },
       "materialId": 1000254,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "255": {
       "hero": {
@@ -35393,7 +35616,8 @@
       },
       "materialId": 1000255,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "256": {
       "hero": {
@@ -35551,7 +35775,8 @@
       },
       "materialId": 1000256,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "257": {
       "hero": {
@@ -35709,7 +35934,8 @@
       },
       "materialId": 1000257,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "258": {
       "hero": {
@@ -35867,7 +36093,8 @@
       },
       "materialId": 1000258,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "260": {
       "hero": {
@@ -36025,7 +36252,8 @@
       },
       "materialId": 1000260,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "261": {
       "hero": {
@@ -36183,7 +36411,8 @@
       },
       "materialId": 1000261,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "262": {
       "hero": {
@@ -36341,7 +36570,8 @@
       },
       "materialId": 1000262,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "263": {
       "hero": {
@@ -36499,7 +36729,8 @@
       },
       "materialId": 1000263,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "265": {
       "hero": {
@@ -36657,7 +36888,8 @@
       },
       "materialId": 1000265,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "266": {
       "hero": {
@@ -36815,7 +37047,8 @@
       },
       "materialId": 1000266,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "268": {
       "hero": {
@@ -36973,7 +37206,8 @@
       },
       "materialId": 1000268,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "269": {
       "hero": {
@@ -37131,7 +37365,8 @@
       },
       "materialId": 1000269,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "271": {
       "hero": {
@@ -37289,7 +37524,8 @@
       },
       "materialId": 1000271,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "272": {
       "hero": {
@@ -37447,7 +37683,8 @@
       },
       "materialId": 1000272,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "273": {
       "hero": {
@@ -37605,7 +37842,8 @@
       },
       "materialId": 1000273,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "274": {
       "hero": {
@@ -37763,7 +38001,8 @@
       },
       "materialId": 1000274,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "275": {
       "hero": {
@@ -37921,7 +38160,8 @@
       },
       "materialId": 1000275,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "276": {
       "hero": {
@@ -38079,7 +38319,8 @@
       },
       "materialId": 1000276,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "277": {
       "hero": {
@@ -38237,7 +38478,8 @@
       },
       "materialId": 1000277,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "278": {
       "hero": {
@@ -38395,7 +38637,8 @@
       },
       "materialId": 1000278,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "279": {
       "hero": {
@@ -38553,7 +38796,8 @@
       },
       "materialId": 1000279,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "280": {
       "hero": {
@@ -38711,7 +38955,8 @@
       },
       "materialId": 1000280,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "282": {
       "hero": {
@@ -38869,7 +39114,8 @@
       },
       "materialId": 1000282,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "284": {
       "hero": {
@@ -39027,7 +39273,8 @@
       },
       "materialId": 1000284,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "286": {
       "hero": {
@@ -39185,7 +39432,8 @@
       },
       "materialId": 1000286,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "287": {
       "hero": {
@@ -39343,7 +39591,8 @@
       },
       "materialId": 1000287,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "288": {
       "hero": {
@@ -39501,7 +39750,8 @@
       },
       "materialId": 1000288,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "289": {
       "hero": {
@@ -39659,7 +39909,8 @@
       },
       "materialId": 1000289,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "290": {
       "hero": {
@@ -39817,7 +40068,8 @@
       },
       "materialId": 1000290,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "291": {
       "hero": {
@@ -39975,7 +40227,8 @@
       },
       "materialId": 1000291,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "294": {
       "hero": {
@@ -40133,7 +40386,8 @@
       },
       "materialId": 1000294,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
     },
     "296": {
       "hero": {
@@ -40291,7 +40545,6248 @@
       },
       "materialId": 1000296,
       "materialType": 100,
-      "quantity": 5
+      "quantity": 5,
+      "refundQuantity": 8
+    },
+    "28": {
+      "hero": {
+        "gid": 28,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 28,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100280100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 28,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100280200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 28,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100280300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 28,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100280400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          100280101,
+          100280201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1002801,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000028,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "69": {
+      "hero": {
+        "gid": 69,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 69,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100690100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 69,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100690200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 69,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100690300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 69,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100690400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          100690101,
+          100690201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1006901,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000069,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "73": {
+      "hero": {
+        "gid": 73,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 73,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100730100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 73,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100730200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 73,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100730300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 73,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100730400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          100730101,
+          100730201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1007301,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000073,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "74": {
+      "hero": {
+        "gid": 74,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 74,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100740100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 74,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100740200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 74,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100740300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 74,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100740400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          100740101,
+          100740201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1007401,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000074,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "75": {
+      "hero": {
+        "gid": 75,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 75,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100750100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 75,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100750200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 75,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100750300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 75,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100750400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          100750101,
+          100750201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1007501,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000075,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "76": {
+      "hero": {
+        "gid": 76,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 76,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100760100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 76,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100760200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 76,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100760300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 76,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100760400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          100760101,
+          100760201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1007601,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000076,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "77": {
+      "hero": {
+        "gid": 77,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 77,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100770100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 77,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100770200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 77,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100770300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 77,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 100770400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          100770101,
+          100770201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1007701,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000077,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "105": {
+      "hero": {
+        "gid": 105,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 105,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101050100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 105,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101050200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 105,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101050300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 105,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101050400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101050101,
+          101050201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1010501,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000105,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "116": {
+      "hero": {
+        "gid": 116,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 116,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101160100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 116,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101160200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 116,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101160300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 116,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101160400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101160101,
+          101160201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1011601,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000116,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "124": {
+      "hero": {
+        "gid": 124,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 124,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101240100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 124,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101240200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 124,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101240300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 124,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101240400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101240101,
+          101240201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1012401,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000124,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "125": {
+      "hero": {
+        "gid": 125,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 125,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101250100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 125,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101250200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 125,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101250300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 125,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101250400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101250101,
+          101250201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 1
+          }
+        ],
+        "id": 1012501,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000125,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "139": {
+      "hero": {
+        "gid": 139,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 139,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101390100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 139,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101390200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 139,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101390300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 139,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101390400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101390101,
+          101390201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 7
+          }
+        ],
+        "id": 1013901,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000139,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "140": {
+      "hero": {
+        "gid": 140,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 140,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101400100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 140,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101400200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 140,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101400300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 140,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101400400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101400101,
+          101400201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1014001,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000140,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "141": {
+      "hero": {
+        "gid": 141,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 141,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101410100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 141,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101410200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 141,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101410300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 141,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101410400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101410101,
+          101410201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 1
+          }
+        ],
+        "id": 1014101,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000141,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "142": {
+      "hero": {
+        "gid": 142,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 142,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101420100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 142,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101420200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 142,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101420300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 142,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101420400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101420101,
+          101420201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1014201,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000142,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "152": {
+      "hero": {
+        "gid": 152,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 152,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101520100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 152,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101520200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 152,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101520300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 152,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101520400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101520101,
+          101520201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1015201,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000152,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "164": {
+      "hero": {
+        "gid": 164,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 164,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101640100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 164,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101640200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 164,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101640300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 164,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101640400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101640101,
+          101640201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 7
+          }
+        ],
+        "id": 1016401,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000164,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "168": {
+      "hero": {
+        "gid": 168,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 168,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101680100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 168,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101680200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 168,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101680300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 168,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101680400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101680101,
+          101680201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1016801,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000168,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "179": {
+      "hero": {
+        "gid": 179,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 179,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101790100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 179,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101790200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 179,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101790300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 179,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101790400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101790101,
+          101790201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 1
+          }
+        ],
+        "id": 1017901,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000179,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "183": {
+      "hero": {
+        "gid": 183,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 183,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101830100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 183,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101830200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 183,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101830300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 183,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101830400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101830101,
+          101830201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1018301,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000183,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "199": {
+      "hero": {
+        "gid": 199,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 199,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101990100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 199,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101990200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 199,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101990300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 199,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 101990400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          101990101,
+          101990201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1019901,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000199,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "222": {
+      "hero": {
+        "gid": 222,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 222,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102220100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 222,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102220200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 222,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102220300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 222,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102220400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102220101,
+          102220201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1022201,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000222,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "226": {
+      "hero": {
+        "gid": 226,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 226,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102260100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 226,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102260200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 226,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102260300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 226,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102260400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102260101,
+          102260201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 1
+          }
+        ],
+        "id": 1022601,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000226,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "240": {
+      "hero": {
+        "gid": 240,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 240,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102400100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 240,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102400200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 240,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102400300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 240,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102400400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102400101,
+          102400201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1024001,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000240,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "264": {
+      "hero": {
+        "gid": 264,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 264,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102640100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 264,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102640200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 264,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102640300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 264,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102640400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102640101,
+          102640201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1026401,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000264,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "267": {
+      "hero": {
+        "gid": 267,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 267,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102670100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 267,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102670200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 267,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102670300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 267,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102670400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102670101,
+          102670201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1026701,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000267,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "281": {
+      "hero": {
+        "gid": 281,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 281,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102810100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 281,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102810200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 281,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102810300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 281,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102810400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102810101,
+          102810201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1028101,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000281,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "283": {
+      "hero": {
+        "gid": 283,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 283,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102830100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 283,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102830200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 283,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102830300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 283,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102830400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102830101,
+          102830201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 1
+          }
+        ],
+        "id": 1028301,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000283,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "285": {
+      "hero": {
+        "gid": 285,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 285,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102850100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 285,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102850200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 285,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102850300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 285,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102850400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102850101,
+          102850201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1028501,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000285,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "295": {
+      "hero": {
+        "gid": 295,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 295,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102950100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 295,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102950200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 295,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102950300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 295,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102950400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102950101,
+          102950201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 7
+          }
+        ],
+        "id": 1029501,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000295,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 2
+    },
+    "235": {
+      "hero": {
+        "gid": 235,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 235,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102350100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 235,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102350200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 235,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102350300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 235,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102350400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102350101,
+          102350201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1023501,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000235,
+      "materialType": 100,
+      "quantity": 20,
+      "refundQuantity": 8,
+      "nativeTier": 3
+    },
+    "241": {
+      "hero": {
+        "gid": 241,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 241,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102410100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 241,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102410200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 241,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102410300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 241,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102410400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102410101,
+          102410201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1024101,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000241,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 3
+    },
+    "244": {
+      "hero": {
+        "gid": 244,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 244,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102440100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 244,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102440200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 244,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102440300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 244,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102440400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102440101,
+          102440201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1024401,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000244,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 3
+    },
+    "253": {
+      "hero": {
+        "gid": 253,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 253,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102530100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 253,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102530200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 253,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102530300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 253,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102530400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102530101,
+          102530201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1025301,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000253,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 3
+    },
+    "259": {
+      "hero": {
+        "gid": 259,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 259,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102590100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 259,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102590200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 259,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102590300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 259,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102590400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102590101,
+          102590201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1025901,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000259,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 3
+    },
+    "270": {
+      "hero": {
+        "gid": 270,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 270,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102700100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 270,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102700200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 270,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102700300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 270,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102700400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102700101,
+          102700201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 7
+          }
+        ],
+        "id": 1027001,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000270,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 3
+    },
+    "292": {
+      "hero": {
+        "gid": 292,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 292,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102920100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 292,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102920200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 292,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102920300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 292,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102920400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102920101,
+          102920201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1029201,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000292,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 3
+    },
+    "293": {
+      "hero": {
+        "gid": 293,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 293,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102930100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 293,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102930200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 293,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102930300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 293,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102930400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102930101,
+          102930201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 5
+          }
+        ],
+        "id": 1029301,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000293,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 3
+    },
+    "297": {
+      "hero": {
+        "gid": 297,
+        "attrLv": 0,
+        "strikerSlot": 0,
+        "cosID": 0,
+        "lv": 1,
+        "aLv": 0,
+        "specialEquipContentInfo": [],
+        "psp": 0,
+        "rpup": 0,
+        "bcts": 2147483647,
+        "equipments": [
+          {
+            "opt": "",
+            "gid": 297,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102970100,
+            "ep": 0,
+            "type": 1,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 297,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102970200,
+            "ep": 0,
+            "type": 2,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 297,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102970300,
+            "ep": 0,
+            "type": 3,
+            "enLv": 0
+          },
+          {
+            "opt": "",
+            "gid": 297,
+            "uru": [
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              },
+              {
+                "amp": false,
+                "id": 0
+              }
+            ],
+            "id": 102970400,
+            "ep": 0,
+            "type": 4,
+            "enLv": 0
+          }
+        ],
+        "mLv": 40,
+        "grade": 1,
+        "skill": [
+          102970101,
+          102970201
+        ],
+        "pg": 0,
+        "isoDeckList": [
+          {
+            "no": 1,
+            "slots": "0,0,0,0,0,0,0,0",
+            "setID": 2
+          }
+        ],
+        "id": 1029701,
+        "bccnt": 0,
+        "addIsoDeckCount": 0,
+        "exp": 0,
+        "curIsoDeckNo": 1
+      },
+      "materialId": 1000297,
+      "materialType": 100,
+      "quantity": 10,
+      "refundQuantity": 8,
+      "nativeTier": 3
     }
   },
   "masteries": {

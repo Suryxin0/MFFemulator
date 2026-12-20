@@ -117,6 +117,19 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
         };
         var offer = catalog.Offers.GetValueOrDefault(result.Goods) ?? points.Offers[result.Goods].Offer;
         if (result.CashBoxUpdated) desc["dynamicStoryInfo"] = WarPaidEntitlement.CashBox(account);
+        if (result.CinematicTerm is { } term)
+            desc["newTermService"] = new JsonArray(new JsonObject
+            {
+                ["newAbilityID"] = term["abilityID"]!.DeepClone(), ["newAbilityValue"] = term["value"]!.DeepClone(),
+                ["newAbilityExpireTime"] = term["expireTime"]!.DeepClone(), ["newAbilityRewardTime"] = term["rt"]!.DeepClone(),
+            });
+        if (result.CinematicCostumes is { Count: > 0 } costumes) desc["newCostume"] = costumes;
+        if (result.Hero is { } hero)
+        {
+            desc["newHeroList"] = new JsonArray(hero.Hero);
+            desc["aro"] = hero.Agent;
+            if (hero.Squads is not null) desc["updateSquadList"] = hero.Squads;
+        }
         if (offer.Reward.Type is 300 or 307)
             desc["attachList"] = new JsonArray(result.Rewards.Select(x => (JsonNode)new JsonObject
             {

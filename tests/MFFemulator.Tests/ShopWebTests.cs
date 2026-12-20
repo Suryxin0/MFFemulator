@@ -1,10 +1,12 @@
 using System.IO.Compression;
 using System.Net;
+using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Shadowland;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Persistence;
 using MFFemulator.Server.Protocol;
@@ -17,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace MFFemulator.Tests;
 
-public sealed class ShopWebTests
+public sealed partial class ShopWebTests
 {
     private const int AgentMarks = 30030;
     private const int WeeklyOffer = 60244;
@@ -77,7 +79,9 @@ public sealed class ShopWebTests
                 return ShopCatalog.Load(changedFile, Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "shop-emblem-weights.json"),
                     services.GetRequiredService<UniformShopContent>(), services.GetRequiredService<ItemIndexContent>(),
                     services.GetRequiredService<RewardInventory>(), services.GetRequiredService<EmblemContent>(),
-                    services.GetRequiredService<ShopRedemptionContent>());
+                    services.GetRequiredService<ShopRedemptionContent>(),
+                    services.GetRequiredService<NativeHeroShop>(),
+                    services.GetRequiredService<MFFemulator.Game.CinematicBattle.CinematicBattleContent>());
             }
             var originalRow = artifact["goods"]![AgentMarks.ToString()]!.AsObject();
             artifact["goods"]![AgentMarks.ToString()] = new JsonObject(originalRow.Reverse()
@@ -279,6 +283,90 @@ public sealed class ShopWebTests
         Assert.Equal(10, outcomes.Count);
         Assert.Equal(3, emblems.Emblems[(int)outcomes[^1]!["value"]!].Rarity);
         Assert.Null(reply["desc"]!["pAd"]);
+    }
+
+    [Fact]
+    public async Task LocalShadowlandOfferChargesOnceAndEnablesTheTimedGameBenefit()
+    {
+        var path = TestDirectory();
+        var clock = new ShopClock();
+        try
+        {
+            await using var host = new Host(path, clock);
+            using var client = host.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+            var admin = host.Services.GetRequiredService<AccountAdministration>();
+            var selected = await admin.CreateAsync("Shadowland purchaser");
+            var other = await admin.CreateAsync("Shadowland other account");
+            await admin.ExecuteManagementAsync(selected, "fixture", (account, _) =>
+            {
+                account.Balances.Single(row => row.Resource == "gcashFree").Amount = 50;
+                account.Balances.Single(row => row.Resource == "gcashPay").Amount = 550;
+                return new GameMasterMutation<bool>(true, "");
+            });
+            await admin.SelectAsync(selected);
+            var session = await admin.OpenSelectedGameSessionAsync();
+            var page = await client.GetStringAsync("/Shop");
+            var label = WebUtility.HtmlDecode(page);
+            Assert.Contains("神盾局的援助", label);
+            Assert.Contains("支付 300 水晶", label);
+            Assert.Contains("购买 21 天", label);
+            var requestId = Field(page, "requestId");
+
+            await admin.SelectAsync(other);
+            await Buy(page, requestId, session.Binding.Generation);
+            Assert.Equal(550, (await admin.ReadGameMasterStateAsync(selected))!.Balances["gcashPay"]);
+            await admin.SelectAsync(selected);
+            await Buy(page, requestId, session.Binding.Generation + 1);
+            Assert.Equal(550, (await admin.ReadGameMasterStateAsync(selected))!.Balances["gcashPay"]);
+
+            await Buy(page, requestId, session.Binding.Generation);
+            await Buy(page, requestId, session.Binding.Generation);
+            var first = await Send(client, session, "Login?", compressed: true);
+            Assert.Equal(0, Amount(first, "gcashFree"));
+            Assert.Equal(300, Amount(first, "gcashPay"));
+            var expiry = clock.Now.AddDays(21).ToUnixTimeSeconds();
+            Assert.Equal(expiry, (long)Term(first)["expireTime"]!);
+            Assert.Equal(expiry, (long)Term(await Send(client, session, "AttendanceInfo?"))["expireTime"]!);
+
+            clock.Now = clock.Now.AddMinutes(1);
+            page = await client.GetStringAsync("/Shop");
+            await Buy(page, Field(page, "requestId"), session.Binding.Generation);
+            await Buy(page, Guid.NewGuid().ToString(), session.Binding.Generation);
+            var renewed = await Send(client, session, "Login?", compressed: true);
+            Assert.Equal(0, Amount(renewed, "gcashPay"));
+            Assert.Equal(expiry + 21 * 86_400L, (long)Term(renewed)["expireTime"]!);
+
+            var rules = host.Services.GetRequiredService<ShadowlandContent>();
+            var stage = rules.Regular[1].Stages[0];
+            var team = Uri.EscapeDataString(Convert.ToBase64String(Encoding.ASCII.GetBytes("3,0,0")));
+            Assert.Equal(10, await WinOrdinary("active"));
+            clock.Now = DateTimeOffset.FromUnixTimeSeconds(expiry + 21 * 86_400L);
+            Assert.Equal(5, await WinOrdinary("expired"));
+
+            async Task Buy(string html, string key, int generation)
+            {
+                using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = Field(html, "__RequestVerificationToken"),
+                    ["accountId"] = selected.ToString(), ["generation"] = generation.ToString(), ["requestId"] = key,
+                });
+                using var response = await client.PostAsync("/Shop?handler=BuyShadowland", form);
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            }
+
+            async Task<int> WinOrdinary(string attempt)
+            {
+                var start = await Send(client, session,
+                    $"StartShadowLand?floor=1&step={stage.Step}&stageID={stage.Id}&heroIDList={team}&cKey=sl-offer-{attempt}");
+                var result = await Send(client, session, $"FinishShadowLand?floor=1&gameKey={start["desc"]!["gameKey"]}&finishType=1");
+                var reward = Assert.Single(result["desc"]!["attachedItemList"]!.AsArray(), row => (int?)row?["value"] == rules.TokenItem);
+                return (int)reward!["qty"]!;
+            }
+
+            static JsonNode Term(JsonObject reply) => Assert.Single(reply["desc"]!["termServiceList"]!.AsArray(),
+                row => (int?)row?["abilityID"] == 11135)!;
+        }
+        finally { RemoveDirectory(path); }
     }
 
     [Fact]
@@ -851,7 +939,7 @@ public sealed class ShopWebTests
                     services.GetRequiredService<ShopCatalog>().Offers, services.GetRequiredService<ItemIndexContent>(),
                     services.GetRequiredService<RewardInventory>(), services.GetRequiredService<EmblemService>(),
                     services.GetRequiredService<ShopRedemptionContent>().Offers, services.GetRequiredService<ShopRedemptionContent>().Progress,
-                    services.GetRequiredService<MailboxService>(), _ => 0));
+                    services.GetRequiredService<MailboxService>(), services.GetRequiredService<NativeHeroShop>(), _ => 0));
                 services.RemoveAll<ItemPackageService>();
                 services.AddSingleton(services => new ItemPackageService(services.GetRequiredService<IHeroGrowthAccountStore>(),
                     services.GetRequiredService<RewardInventory>(), _ => 0));

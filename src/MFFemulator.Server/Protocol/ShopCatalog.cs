@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.CinematicBattle;
 using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Server.Protocol;
@@ -39,7 +40,8 @@ public sealed class ShopCatalog
     }
 
     public static ShopCatalog Load(string path, string emblemWeightsPath, UniformShopContent uniforms,
-        ItemIndexContent items, RewardInventory inventory, EmblemContent emblems, ShopRedemptionContent points)
+        ItemIndexContent items, RewardInventory inventory, EmblemContent emblems, ShopRedemptionContent points,
+        NativeHeroShop nativeHeroes, CinematicBattleContent? cinematic = null)
     {
         using var file = File.OpenRead(path);
         using var stream = new GZipStream(file, CompressionMode.Decompress);
@@ -65,6 +67,7 @@ public sealed class ShopCatalog
             throw new InvalidDataException("Invalid VIP support shop prices.");
         var rows = uniforms.Goods.ToDictionary(pair => pair.Key, pair => pair.Value.Row);
         var offers = new Dictionary<int, ShopOffer>();
+        var deluxeGoods = cinematic?.DeluxeOffers.Values.ToDictionary(offer => offer.GoodsId) ?? [];
         foreach (var (key, raw) in goods)
         {
             var row = raw!.AsObject();
@@ -78,11 +81,12 @@ public sealed class ShopCatalog
                 I(row, "gT") == 100 && I(row, "gV") == ShopPointItem.Id)
                 throw new InvalidDataException("The display token also belongs to the ordinary shop catalog.");
             var category = I(row, "cate");
+            var deluxe = deluxeGoods.GetValueOrDefault(id);
             // These entrances use the common goods list and known wallet or
             // inventory state. Event and alliance offers also need account
             // or operating state before their transactions can be exposed.
             if (category is not (1 or 2 or 6 or 13 or 16 or 17 or 20 or 21 or 22 or 25 or 26 or 27 or 28 or 31 or 34 or 37 or 38 or 40 or 43 or 51 or 54 or 55 or 62)
-                || (bool?)row["vis"] != true || priceType is not (1 or 2 or 3 or 5 or 100) ||
+                || deluxe is null && (bool?)row["vis"] != true || priceType is not (1 or 2 or 3 or 5 or 100) ||
                 (priceType == 100 && !definitions.Contains(priceItem)) ||
                 I(row, "price") <= 0 || I(row, "pS") < 0 ||
                 new[] { "fB", "cID", "rVG", "vVG", "sell", "requestId", "bT", "lG", "fpp", "mQ", "webLink" }
@@ -94,6 +98,8 @@ public sealed class ShopCatalog
             if (resetType is not (0 or 1 or 2) || resetType == 1 && resetValue is not (>= 1 and <= 28) ||
                 resetType == 2 && resetValue is not (>= 1 and <= 7)) continue;
             var reward = new ShopReward(I(row, "gT"), I(row, "gV"), I(row, "gQ"));
+            var recruitment = category == 17 && priceType == 2 && reward is { Type: 100, Quantity: 1 } &&
+                I(row, "lbc") == 1 && resetType == 0 ? nativeHeroes.Offer(reward.Value) : null;
             var guaranteed = guarantees.GetValueOrDefault(id);
             var candidates = reward.Type switch
             {
@@ -114,17 +120,18 @@ public sealed class ShopCatalog
                     candidates.Select(x => x.Value).Distinct().Count() == candidates.Length,
                 _ => Deliverable(reward) && (reward.Type != 100 || !emblems.Emblems.ContainsKey(reward.Value)),
             };
-            if (!supported) continue;
+            if (!supported && deluxe is null && recruitment is null) continue;
             var offer = new ShopOffer(id, priceType, priceItem, I(row, "price"), I(row, "pS"), L(row, "st"), L(row, "et"),
                 L(row, "sst"), L(row, "set"), I(row, "dbq"), I(row, "lbc"), resetType, resetValue,
                 I(row, "filterType") == 1 ? I(row, "filterValue") : 0, reward, candidates,
-                category == 20 ? supportHeroPrices : null, guaranteed);
+                category == 20 ? supportHeroPrices : null, guaranteed, recruitment);
             if (offer.Starts < 0 || offer.Ends != 0 && offer.Ends <= offer.Starts || offer.DailyLimit < 0 || offer.Limit < 0)
                 throw new InvalidDataException("Invalid shop offer schedule or count.");
             offers.Add(id, offer);
             rows.Add(id, row);
         }
         if (offers.Count == 0) throw new InvalidDataException("Shop catalog has no applicable non-uniform offers.");
+        if (!deluxeGoods.Keys.All(offers.ContainsKey)) throw new InvalidDataException("A registered Legendary Battle offer is unavailable in the catalog.");
         foreach (var (id, row) in points.Rows)
             rows.Add(id, row);
         return new ShopCatalog(Payload(source, rows), offers, emblems.Emblems.Keys.ToHashSet());

@@ -88,7 +88,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
 
 
         var profile = JsonNode.Parse(progress["accountInfo"])!.AsObject();
-        profile["nick"] = Convert.ToBase64String(Encoding.UTF8.GetBytes($"Agent{account.Id}"));
+        profile["nick"] = Nickname(account.Id);
         profile["llTime"] = now;
         profile["coin"] = ugi["gcoin"]!.DeepClone();
         profile["cash"] = ugi["gcashFree"]!.GetValue<long>() + ugi["gcashPay"]!.GetValue<long>();
@@ -102,6 +102,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         }
         if (operation == "Login")
         {
+            UniformCollectionRequests.WriteProgress(desc, account);
             foreach (var field in new[] { "vip", "fInfo" })
                 if (progress.TryGetValue(field, out var saved)) desc[field] = JsonNode.Parse(saved);
             if (missions is not null)
@@ -166,6 +167,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
             battles?.ProjectTodayPlays(account, stages, now);
         return response;
     }
+
+    internal static string Nickname(long accountId) => Convert.ToBase64String(Encoding.UTF8.GetBytes($"Agent{accountId}"));
 
     private static void WriteTermServices(Account account, JsonObject desc)
     {

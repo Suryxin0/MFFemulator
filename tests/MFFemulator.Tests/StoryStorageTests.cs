@@ -99,6 +99,29 @@ public sealed class StoryStorageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ZombieSeasonMigrationKeepsPhase38SaveAndItsRestorableRecoveryPoint()
+    {
+        const string phase38 = "20261216143836_NormalizeLegacyGrowthReceipts";
+        await using var db = contexts.CreateDbContext();
+        await db.Progress.Where(row => row.Name == "story").ExecuteDeleteAsync();
+        await db.GetService<IMigrator>().MigrateAsync(phase38);
+        db.Progress.Add(new AccountProgress { AccountId = session.AccountId, Name = "unknown-phase38-value", ValueJson = "{\"extra\":null}" });
+        await db.SaveChangesAsync();
+        var before = await Snapshot();
+        var upgrade = new UpgradeSession(db, Backups);
+        await upgrade.ApplySchemaAsync();
+        Assert.Equal(before, await Snapshot(Factory(upgrade.BackupPath!)));
+        Assert.Empty(await db.ZombieStandings.AsNoTracking().ToArrayAsync());
+        Assert.Equal("{\"extra\":null}", (await db.Progress.AsNoTracking()
+            .SingleAsync(row => row.Name == "unknown-phase38-value")).ValueJson);
+        Assert.Equal(3, await db.Accounts.Select(row => row.Generation).SingleAsync());
+        var check = await Snapshot();
+        await new UpgradeSession(db, Backups).ApplySchemaAsync();
+        Assert.Equal(check, await Snapshot());
+        Assert.Single(Directory.GetFiles(Backups, "*.db"));
+    }
+
+    [Fact]
     public async Task FailedBackupPreventsSchemaWritesAndWriterLeaseIsExclusive()
     {
         using var lease = UpgradeSession.AcquireWriter(directory);

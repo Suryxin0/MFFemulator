@@ -62,10 +62,13 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
                 return Task.FromResult<JsonObject?>(null);
             if (operation == "StartStoryHidden")
             {
-                if (Number(fields, "autoRunCount", out var autoCount) && autoCount > 0 ||
-                    !fields.TryGetValue("heroes", out var encoded) || HeroGroups(encoded) is not { } team)
+                if (!fields.TryGetValue("heroes", out var encoded) || HeroGroups(encoded) is not { } team)
                     return Task.FromResult<JsonObject?>(null);
-                return hiddenStory.StartAsync(session, room, stageId, team, fingerprint, HiddenStoryStarted, cancellationToken);
+                Number(fields, "autoRunCount", out var autoRun);
+                long.TryParse(fields.GetValueOrDefault("autoRunClearTicketISN"), NumberStyles.None, CultureInfo.InvariantCulture,
+                    out var serial);
+                return hiddenStory.StartAsync(session, room, stageId, team, fingerprint, HiddenStoryStarted, cancellationToken,
+                    autoRun, serial);
             }
             return fields.TryGetValue("gameKey", out var gameKey) && fields.TryGetValue("finished", out var cleared)
                 ? hiddenStory.FinishAsync(session, room, stageId, gameKey, IsSet(cleared), HiddenStoryFinished, cancellationToken)
@@ -532,6 +535,8 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         CopyFields(desc, result.Overview);
         desc["storyHiddenInfo"] = result.Room;
         desc["firstRewardList"] = RewardRows(result.First.Rewards);
+        StageCollectionRequests.WriteDrop(desc, result.Collection);
+        if (result.ClearTicketsLeft is { } remaining) desc["clearTicketsLeft"] = remaining;
         desc["isSendMail"] = result.Mailed ? 1 : 0;
         if (result.Mailed) desc["unreadMailCount"] = MailboxService.Count(account, now);
         return Reply(now, desc);

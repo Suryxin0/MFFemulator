@@ -113,6 +113,7 @@ public sealed class HeroGrowthService(IHeroGrowthAccountStore accounts, HeroGrow
         var changed = InventoryChanges.Consume(account, material, rule.Quantity);
         var hero = Character(account.Id, rule.Hero);
         account.Characters.Add(hero);
+        HeroAgentGrowth.Add(account, content, content.AgentGrowth[$"{rule.NativeTier}:1"]);
         return Result(account, "summon", hero, [changed], now) with { SquadProgress = squads?.Changes(account, now, before) };
     }
 

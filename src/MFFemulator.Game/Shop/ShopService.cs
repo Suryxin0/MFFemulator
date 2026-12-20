@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.CinematicBattle;
 using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Story;
 
@@ -12,7 +13,7 @@ public sealed record ShopReward(int Type, int Value, int Quantity, int Highlight
 public sealed record ShopOffer(int Id, int PriceType, int PriceItem, int Price, int SalePrice, long Starts, long Ends,
     long SaleStarts, long SaleEnds, int DailyLimit, int Limit, int ResetType, int ResetValue, int RequiredLevel,
     ShopReward Reward, IReadOnlyList<ShopReward>? Candidates = null, IReadOnlyDictionary<int, int>? VipPrices = null,
-    IReadOnlyList<ShopReward>? Guaranteed = null)
+    IReadOnlyList<ShopReward>? Guaranteed = null, NativeHeroShopOffer? NativeHero = null)
 {
     public int Quote(long now, int vipLevel)
     {
@@ -33,17 +34,21 @@ public sealed record PointShopOffer(ShopOffer Offer, int Mileage, int VipGain, I
 public sealed record ShopCount(int Goods, int Daily, int Limited, long AvailableAt);
 public sealed record ShopPurchaseResult(int Goods, int Purchased, IReadOnlyList<ShopReward> Rewards,
     IReadOnlyList<AccountItem> Items, IReadOnlyList<ShopCount> Counts, ShopEmblemGrants? Emblems = null,
-    bool UsedPoints = false, bool SelectionDeferred = false, bool CashBoxUpdated = false);
+    bool UsedPoints = false, bool SelectionDeferred = false, bool CashBoxUpdated = false,
+    JsonObject? CinematicTerm = null, JsonArray? CinematicCostumes = null, NativeHeroShopGrant? Hero = null);
 
 public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDictionary<int, ShopOffer> offers,
     ItemIndexContent items, RewardInventory inventory, EmblemService emblems,
     IReadOnlyDictionary<int, PointShopOffer> pointOffers, PaidShopProgress paidProgress, MailboxService mailbox,
-    Func<int, int>? random = null)
+    NativeHeroShop nativeHeroes, Func<int, int>? random = null, CinematicBattleContent? cinematic = null,
+    UniformService? uniforms = null)
 {
     private const string StateField = "shopPurchases";
     private static readonly TimeSpan ResetZone = TimeSpan.FromHours(9);
     private readonly Dictionary<int, ItemDefinition> definitions = items.Items.ToDictionary(x => x.ItemId);
     private readonly Func<int, int> draw = random ?? RandomNumberGenerator.GetInt32;
+    private readonly Dictionary<int, CinematicDeluxeOffer> cinematicOffers = cinematic?.DeluxeOffers.Values
+        .ToDictionary(offer => offer.GoodsId) ?? [];
 
     public IReadOnlyList<ShopCount> Counts(Account account, long now) =>
         Counts(AccountProgressFragments.Read(account, StateField)?.AsObject(), now);
@@ -54,7 +59,13 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         {
             var key = "shop:BuyGoods:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));
             if (await receipts.FindAsync(key, token) is { } saved)
-                return JsonNode.Parse(saved.ValueJson)!.AsObject();
+            {
+                var previous = JsonNode.Parse(saved.ValueJson)!.AsObject();
+                if (offers.GetValueOrDefault(request.Goods) is { NativeHero: { } recruitment } direct &&
+                    previous["desc"] is JsonObject bought)
+                    return project(account, ReplayNativePurchase(account, direct.Id, recruitment, bought, now), now);
+                return previous;
+            }
             var pointOffer = pointOffers.GetValueOrDefault(request.Goods);
             var offer = pointOffer?.Offer ?? offers.GetValueOrDefault(request.Goods);
             if (offer is null || Purchase(account, offer, request, now, pointOffer) is not { } result)
@@ -83,11 +94,25 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
             return response;
         }, cancellationToken);
 
+    private ShopPurchaseResult ReplayNativePurchase(Account account, int goods, NativeHeroShopOffer recruitment,
+        JsonObject bought, long now)
+    {
+        var recorded = bought["attachedItemList"]!.AsArray().Single()!;
+        var reward = new ShopReward((int)recorded["type"]!, (int)recorded["value"]!, (int)recorded["qty"]!);
+        var serials = bought["updateItemList"]!.AsArray().Select(item => (long)item!["isn"]!).ToHashSet();
+        var changed = account.Items.Where(item => serials.Contains(item.InstanceId)).ToArray();
+        var hero = reward.Type == 200 ? nativeHeroes.Project(account, recruitment, now) : null;
+        return new(goods, (int)bought["purchaseCount"]!, [reward], changed, Counts(account, now), Hero: hero);
+    }
+
     private ShopPurchaseResult? Purchase(Account account, ShopOffer offer, ShopPurchase request, long now,
         PointShopOffer? pointOffer = null)
     {
         if (!offer.IsOpen(now) || request.Quantity <= 0) return null;
         var entitlement = pointOffer?.War;
+        var deluxe = cinematicOffers.GetValueOrDefault(offer.Id);
+        var recruitment = offer.NativeHero;
+        if (deluxe is not null && WarPaidEntitlement.OwnsAbility(account, deluxe.AbilityId, now)) return null;
         if (entitlement is not null && (request.Quantity != 1 || !entitlement.CanPurchase(account, now) ||
                 MailboxService.HasPendingPaidGoods(account, offer.Id, now, entitlement))) return null;
         var pointRewards = pointOffer?.At(now);
@@ -152,11 +177,24 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
                 if (offer.Guaranteed is { } guaranteed) rewards.Add(Roll(guaranteed));
             }
         }
+        else if (deluxe is not null) rewards.AddRange(deluxe.Contents);
+        else if (recruitment is not null) rewards.Add(nativeHeroes.PurchaseReward(account, recruitment));
         else if (selected is not null) rewards.Add(selected with { Quantity = checked(selected.Quantity * count) });
         var emblemRewards = new List<ShopReward>();
+        var costumes = deluxe is null ? null : new JsonArray();
+        JsonObject? term = null;
+        NativeHeroShopGrant? hero = null;
         foreach (var reward in rewards)
         {
-            if (reward.Type == 100 && emblems.IsEmblem(reward.Value))
+            if (deluxe is not null && reward.Type == 500)
+                term = WarPaidEntitlement.ActivateAbility(account, deluxe.AbilityId, 2, now);
+            else if (recruitment is not null && reward.Type == 200)
+                hero = nativeHeroes.Grant(account, recruitment, now);
+            else if (costumes is not null && reward.Type == 700)
+            {
+                if (uniforms!.GrantReward(account, reward.Value, now) is { } uniform) costumes.Add(uniform);
+            }
+            else if (reward.Type == 100 && emblems.IsEmblem(reward.Value))
                 emblemRewards.Add(reward);
             else
                 foreach (var item in inventory.GrantFixed(account, reward.Type, reward.Value, reward.Quantity))
@@ -182,7 +220,7 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         AccountProgressFragments.Save(account, StateField, state);
         return new ShopPurchaseResult(offer.Id, offer.Limit > 0 ? limited + count : total,
             rewards, changed.Values.ToArray(), Counts(state, now), emblemResult, SelectionDeferred: deferSelection,
-            CashBoxUpdated: reserveChest);
+            CashBoxUpdated: reserveChest, CinematicTerm: term, CinematicCostumes: costumes, Hero: hero);
     }
 
     private bool Spend(Account account, JsonObject profile, ShopOffer offer, long cost,

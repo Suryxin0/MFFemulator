@@ -11,6 +11,9 @@ public sealed record LockJarvisData(int MaterialId, bool Locked) : JarvisAction;
 public sealed record SaveJarvisPreset(int Number, int[] Slots) : JarvisAction;
 public sealed record GrowJarvisItem(int ItemId, long[] Materials, bool Reroll) : JarvisAction;
 public sealed record BreakJarvisData(IReadOnlyDictionary<int, int> Amounts) : JarvisAction;
+public sealed record JarvisConversion(int Original, int Item, int Quantity);
+public sealed record JarvisGrants(IReadOnlyList<JsonObject> Chips, IReadOnlyList<JarvisConversion> Converted,
+    IReadOnlyList<AccountItem> Items);
 
 public sealed class JarvisService(IHeroGrowthAccountStore accounts, JarvisContent data, ItemIndexContent inventory,
     Func<int, int>? random = null)
@@ -27,6 +30,43 @@ public sealed class JarvisService(IHeroGrowthAccountStore accounts, JarvisConten
 
     public static JsonNode? SavedState(Account account) => AccountProgressFragments.Read(account, StateField);
 
+    internal bool IsChip(int id) => data.Chips.ContainsKey(id);
+
+    internal JarvisGrants GrantRewards(Account account, IEnumerable<MailReward> rewards)
+    {
+        var state = ReadState(account);
+        var chips = state[ChipList]!.AsArray();
+        var attached = new List<JsonObject>();
+        var converted = new List<JarvisConversion>();
+        var changed = new Dictionary<long, AccountItem>();
+        foreach (var reward in rewards)
+        {
+            var id = reward.Value;
+            for (var index = 0; index < reward.Quantity; index++)
+            {
+                if (Find(chips, "id", id) is null)
+                {
+                    var chip = new JsonObject
+                    {
+                        ["id"] = id, ["upgradeLevel"] = 0, ["optionData"] = data.RollOptions(id, 0, draw),
+                    };
+                    chips.Add(chip);
+                    attached.Add(chip.DeepClone().AsObject());
+                    continue;
+                }
+
+                var definition = definitions[id];
+                var replacement = breakRules[(definition.Grade, definition.ItemType == 16 ? 1 : 0)];
+                var item = definitions[replacement.ItemId];
+                foreach (var row in InventoryChanges.Add(account, item.ItemId, item.ItemType, item.MaxStack, replacement.ItemQty))
+                    changed[row.InstanceId] = row;
+                converted.Add(new(id, item.ItemId, replacement.ItemQty));
+            }
+        }
+        if (attached.Count > 0) AccountProgressFragments.Save(account, StateField, state);
+        return new(attached, converted, changed.Values.ToArray());
+    }
+
     public Task<JsonObject?> ExecuteAsync(AccountSession session, string operation, string fingerprint, JarvisAction action,
         CancellationToken cancellationToken = default) =>
         accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
@@ -34,9 +74,7 @@ public sealed class JarvisService(IHeroGrowthAccountStore accounts, JarvisConten
             var key = "jarvis:" + operation + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));
             if (await receipts.FindAsync(key, token) is { } previous)
                 return JsonNode.Parse(previous.ValueJson)!.AsObject();
-            var state = SavedState(account)?.AsObject() ?? new JsonObject();
-            foreach (var field in new[] { ChipList, DataList, PresetList })
-                if (!state.ContainsKey(field)) state[field] = new JsonArray();
+            var state = ReadState(account);
             var desc = action switch
             {
                 LockJarvisData x => Lock(state, x),
@@ -53,6 +91,14 @@ public sealed class JarvisService(IHeroGrowthAccountStore accounts, JarvisConten
             receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = reply.ToJsonString() });
             return reply;
         }, cancellationToken);
+
+    private static JsonObject ReadState(Account account)
+    {
+        var state = SavedState(account)?.AsObject() ?? new JsonObject();
+        foreach (var field in new[] { ChipList, DataList, PresetList })
+            if (!state.ContainsKey(field)) state[field] = new JsonArray();
+        return state;
+    }
 
     private JsonObject? Lock(JsonObject state, LockJarvisData action)
     {

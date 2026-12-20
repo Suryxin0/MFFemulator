@@ -33,16 +33,22 @@ public sealed record WarPaidEntitlement(WarPaidKind Kind, int Ability, int Group
             if (!ChestReserved) ReserveChest(account);
             return;
         }
+        ActivateAbility(account, Ability, 1, now);
+    }
+
+    internal static JsonObject ActivateAbility(Account account, int ability, int value, long now)
+    {
         var terms = TermServices(account);
-        if (!terms.OfType<JsonObject>().Any(row => (int?)row["abilityID"] == Ability && (long?)row["expireTime"] > now))
+        if (terms.OfType<JsonObject>().FirstOrDefault(row =>
+            (int?)row["abilityID"] == ability && (long?)row["expireTime"] > now) is { } active) return active;
+        var term = new JsonObject
         {
-            terms.Add(new JsonObject
-            {
-                ["abilityID"] = Ability, ["value"] = 1, ["expireTime"] = 4_102_412_400L,
-                ["rt"] = now, ["lut"] = now, ["uC"] = 0,
-            });
-            AccountProgressFragments.Save(account, "termServiceList", terms);
-        }
+            ["abilityID"] = ability, ["value"] = value, ["expireTime"] = 4_102_412_400L,
+            ["rt"] = now, ["lut"] = now, ["uC"] = 0,
+        };
+        terms.Add(term);
+        AccountProgressFragments.Save(account, "termServiceList", terms);
+        return term;
     }
 
     internal static void ReserveChest(Account account)

@@ -9,7 +9,8 @@ class HeroGrowthExtractionTests(unittest.TestCase):
     def tables(group=301):
         heroes = [{"groupId": group, "heroId": group * 100 + grade, "isVisible": 1, "uniformGroupId": 0,
                    "grade": grade, "tier": 1, "statusId": 1, "heroMapId": 1000000 + group,
-                   "heroMapCount": 5 if grade == 1 else 10, "limitLV": 40, "evolvePrice": 21000,
+                   "heroMapCount": 5 if grade == 1 else 10, "heroMapRefundCount": 8,
+                   "limitLV": 40, "evolvePrice": 21000,
                    "skillIds": [100130101, 100130201, 0]} for grade in range(1, 7)]
         equipment = [{"heroGroupId": group, "equipType": slot, "equipRank": 0, "autoLevelUp": 0,
                       "equipLevel": 0, "optionGroup": 0, "id": group * 10000 + slot * 100}
@@ -41,6 +42,31 @@ class HeroGrowthExtractionTests(unittest.TestCase):
         self.assertEqual([100130101, 100130201], hero["skill"])
         self.assertEqual(3010100, hero["equipments"][0]["id"])
         self.assertEqual("", hero["equipments"][0]["opt"])
+
+    def test_native_tier_summons_keep_current_costs_and_use_separate_growth_tables(self):
+        tables = self.tables()
+        for group, tier, quantity, exp in [(302, 2, 10, 735), (303, 3, 20, 1470)]:
+            native = self.tables(group)
+            for row in native["HERO_LIST"]["values"]:
+                row["tier"] = tier
+                row["heroMapCount"] = quantity
+                row["heroMapRefundCount"] = 4 * tier
+            for name in ["HERO_LIST", "HERO_EQUIPMENT", "HERO_AWAKENING"]:
+                tables[name]["values"].extend(native[name]["values"])
+            tables["ITEM"]["values"].append(native["ITEM"]["values"][0])
+            tables["AGENT_LV_GROW"]["list"].append({"tier": tier, "grade": 1, "growLv": exp})
+
+        result = build(tables, "hash")
+        for group, tier, quantity, exp in [(302, 2, 10, 735), (303, 3, 20, 1470)]:
+            summon = result["summons"][str(group)]
+            self.assertEqual(tier, summon["nativeTier"])
+            self.assertEqual(quantity, summon["quantity"])
+            self.assertEqual(4 * tier, summon["refundQuantity"])
+            self.assertEqual(group * 100 + 1, summon["hero"]["id"])
+            self.assertEqual(exp, result["agentGrowth"][f"{tier}:1"])
+        self.assertEqual({301}, {row["heroGroupId"] for row in result["ranks"].values()})
+        self.assertEqual({301}, {row["heroGroupId"] for row in result["automaticEquipment"].values()})
+        self.assertEqual({"301:1"}, set(result["masteries"]))
 
     def test_changed_thresholds_fail_offline_instead_of_using_old_exp(self):
         tables = self.tables()

@@ -1,5 +1,9 @@
 # MFFemulator
 
+## 本次交接
+
+Phase39 接入五项常驻挑战，暗夜比邻星碎片招募已通过原版实机复测。用户将五项挑战的剩余实机安排到后续和其他功能一并验收。Phase40 补齐了一批队伍与英雄操作，原版集中验收清单已记录。[挑战五项](docs/phase39-challenge.md) · [队伍与英雄](docs/phase40-heroes-teams.md) · [接续交接](docs/handoff-2026-12-20-phase40.md)
+
 ## Phase38 存档、资源与道具整改已验收
 
 2026-12-20，用户在 MuMu 原版 12.4.1 客户端确认助燃点显示和战斗扣费、次元刷新后的奇异博士任务即时进度、派遣多英雄提交、无隐藏券十连扫荡均已修复。[复测记录](docs/phase38-retest.md)
@@ -185,7 +189,7 @@ python tools/extract_startup_responses.py --source F:/Codex/openmff/work/decoded
 
 ## 当前接续点
 
-Phase37 已按用户确认范围结束。下一阶段由用户决定。较早的开工顺序、服务和验收档记录按当时状态参考。当前范围和余项见 [Phase37 战争五项](docs/phase37-war.md)。
+本轮保留已验证成果、现有测试进度及待实机项目。下一轮范围由用户在新对话确定。[当前交接](docs/handoff-2026-12-20-phase40.md)
 
 ### 初始存档及早期接入（历史）
 
@@ -238,4 +242,4 @@ python tools/traffic_summary.py --local --seconds 30
 
 GitHub Actions执行Windows/Ubuntu的Release构建、.NET、Python、迁移检查及对应PowerShell离线回归；仅使用仓库公开内容，不连接模拟器、不需要个人存档或游戏资源。托管结果以实际运行状态为准，本机干净公开文件导出验证已通过。
 
-下一步先在不改变重试语义的前提下把独立增长的剧情战斗/回执迁出热点JSON，再推进后续剧情和材料成长；公共背包能力随真实调用方提取。详见[审查落实与规划](docs/review-followup-2026-12-16.md)和[状态归属](docs/state-ownership.md)。
+此前讨论的开发顺序、下一轮待确认事项及各功能的状态归属见 [开发路线](docs/next-development-roadmap-2026-12-16.md) 和 [状态归属](docs/state-ownership.md)。

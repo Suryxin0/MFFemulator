@@ -1155,6 +1155,19 @@ public sealed partial class WarWebTests
                 completed = (int)result["pointClearCnt"]!;
             }
             Assert.Equal(1, completed);
+            var completedRoom = (await Send(client, token, key, $"GetStoryHiddenInfo?hdHash={id}"))["storyHiddenInfo"]!;
+            var points = (int)completedRoom["hdPoint"]!;
+            var count = (int)completedRoom["myInfo"]!["clearCnt"]!;
+            var revisit = 610001 + chapter * 100;
+            var repeat = await Send(client, token, key,
+                $"StartStoryHidden?hdHash={id}&stageID={revisit}&heroes={team}&cKey=room-after-100");
+            var repeated = await Send(client, token, key,
+                $"FinishStoryHidden?hdHash={id}&stageID={revisit}&gameKey={repeat["gameKey"]}&finished=1");
+            Assert.Equal(points, (int)repeated["storyHiddenInfo"]!["hdPoint"]!);
+            Assert.Equal(count + 1, (int)repeated["storyHiddenInfo"]!["myInfo"]!["clearCnt"]!);
+            Assert.Equal(1, (int)repeated["pointClearCnt"]!);
+            Assert.Equal(0, (int)repeated["isSendMail"]!);
+            Assert.NotEmpty(repeated["attachedItemList"]!.AsArray());
             const string daily = "GetStoryHiddenDailyReward?cKey=room-daily";
             var claimed = await Send(client, token, key, daily);
             Assert.Equal(1, (int)claimed["dailyPointReward"]!);

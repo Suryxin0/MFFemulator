@@ -15,10 +15,12 @@ public sealed record MailClaim(IReadOnlyList<long> Numbers, IReadOnlyList<MailRe
     IReadOnlyList<AccountItem> UpdatedItems, int PendingCount, MailReward? SentReward = null,
     JsonObject? Hero = null, JsonObject? Agent = null, JsonArray? SquadProgress = null, long? Representative = null,
     int? PackageId = null, IReadOnlyList<MailReward>? PostedRewards = null, WarPaidKind? Activated = null,
-    int? ActivatedAbility = null, LegendExtraClaim? LegendExtras = null, ShopEmblemGrants? Emblems = null);
+    int? ActivatedAbility = null, LegendExtraClaim? LegendExtras = null, ShopEmblemGrants? Emblems = null,
+    JarvisGrants? Jarvis = null);
 
 public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemContent emblems,
-    MailboxContent content, RewardInventory inventory, EmblemService emblemService, CraftingHeroRewards? craftingHeroes = null)
+    MailboxContent content, RewardInventory inventory, EmblemService emblemService, CraftingHeroRewards? craftingHeroes = null,
+    JarvisService? jarvis = null)
 {
     private const string Messages = "mailboxMessages";
     private const string EmblemChoices = "emblemCollectionChoices";
@@ -112,7 +114,7 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         AccountProgressFragments.Save(account, Messages, rows);
     }
 
-    internal bool SupportsItemSelector(int pool) =>
+    public bool SupportsItemSelector(int pool) =>
         content.Selectors.TryGetValue(pool, out var choices) &&
         choices.Length > 0 && choices.All(x => x.Type == 100 && CanGrant(x)) && choices.Select(x => x.Value).Distinct().Count() == choices.Length;
 
@@ -295,6 +297,8 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
                         for (var copy = 0; copy < reward.Quantity; copy++)
                             delivery.Add(1, now, expires, new(300, reward.Value, 1));
                     }
+                    else if (reward is { Type: 307, Quantity: 1 } && SupportsItemSelector(reward.Value))
+                        delivery.Add(1, now, expires, reward);
                     else if (entitlement is not null && reward.Type == 200)
                         delivery.Add(1, now, expires, reward, attachment.Value);
                     else
@@ -369,7 +373,7 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         IReadOnlyList<MailReward> rewards, long now)
     {
         var changed = new Dictionary<long, AccountItem>();
-        var ordinary = rewards.Where(reward => !IsEmblem(reward)).ToArray();
+        var ordinary = rewards.Where(reward => !IsEmblem(reward) && !IsChip(reward)).ToArray();
         foreach (var reward in ordinary)
             foreach (var item in Grant(account, reward))
                 changed[item.InstanceId] = item;
@@ -377,10 +381,13 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
             Enumerable.Repeat(new ShopReward(reward.Type, reward.Value, 1), reward.Quantity)).ToArray();
         var grantedEmblems = badges.Length > 0 ? emblemService.GrantShopRewards(account, badges, now) : null;
         foreach (var item in grantedEmblems?.Items ?? []) changed[item.InstanceId] = item;
+        var chips = rewards.Where(IsChip).ToArray();
+        var grantedChips = chips.Length > 0 ? jarvis!.GrantRewards(account, chips) : null;
+        foreach (var item in grantedChips?.Items ?? []) changed[item.InstanceId] = item;
         foreach (var row in selected) rows.Remove(row);
         if (selected.Count != 0) AccountProgressFragments.Save(account, field, rows);
         return new(selected.Select(x => (long)x["no"]!).ToArray(), ordinary, changed.Values.ToArray(), Count(account, now),
-            Emblems: grantedEmblems);
+            Emblems: grantedEmblems, Jarvis: grantedChips);
     }
 
     private MailClaim? OpenRandom(Account account, JsonArray rows, JsonObject row, MailReward box, long now)
@@ -422,9 +429,10 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
     }
 
     private bool CanGrant(MailReward reward) => reward.Quantity > 0 &&
-        (reward.Type == 6 || inventory.CanGrantFixed(reward.Type, reward.Value) || IsEmblem(reward));
+        (reward.Type == 6 || inventory.CanGrantFixed(reward.Type, reward.Value) || IsEmblem(reward) || IsChip(reward));
 
     private bool IsEmblem(MailReward reward) => reward.Type == 100 && emblemService.IsEmblem(reward.Value);
+    private bool IsChip(MailReward reward) => reward.Type == 100 && jarvis?.IsChip(reward.Value) == true;
 
     private IReadOnlyList<AccountItem> Grant(Account account, MailReward reward)
     {

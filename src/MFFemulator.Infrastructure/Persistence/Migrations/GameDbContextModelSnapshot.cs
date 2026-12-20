@@ -193,6 +193,66 @@ namespace MFFemulator.Infrastructure.Persistence.Migrations
                     b.ToTable("StoryStarts");
                 });
 
+            modelBuilder.Entity("MFFemulator.Game.ZombieSurvival.ZombieStanding", b =>
+                {
+                    b.Property<long>("Season")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Claimed")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Clears")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ClearsAtLeastThree")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ClearsAtLeastTwo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kills")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nickname")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("RankRewardSettled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Representative")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ScoreStep")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ScoredAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Team")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TopStep")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Season", "AccountId", "Generation");
+
+                    b.HasIndex("AccountId", "Generation");
+
+                    b.ToTable("ZombieStandings");
+                });
+
             modelBuilder.Entity("MFFemulator.Infrastructure.Persistence.AdministrationEvent", b =>
                 {
                     b.Property<long>("Id")

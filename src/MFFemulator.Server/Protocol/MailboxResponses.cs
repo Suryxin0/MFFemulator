@@ -47,6 +47,16 @@ internal sealed class MailboxResponses(EmblemContent content)
             desc["updateItemList"] = new JsonArray(updatedItems.Select(x => (JsonNode?)InventoryChanges.ProjectItem(x)).ToArray());
         if ((claim.Emblems ?? claim.LegendExtras?.Emblems) is { } emblems)
             desc["attachEmblemList"] = WarResponses.EmblemAttachments(emblems);
+        if (claim.Jarvis is { } jarvis)
+        {
+            desc["attachTeamBuffList"] = new JsonArray(jarvis.Chips.Select(chip => chip.DeepClone()).ToArray());
+            desc["updateTeamBuffDataList"] = new JsonArray();
+            if (jarvis.Converted.Count > 0)
+                desc["convertTeamBuffList"] = new JsonArray(jarvis.Converted.Select(row => (JsonNode)new JsonObject
+                {
+                    ["originTeamBuffID"] = row.Original, ["replacedItemID"] = row.Item, ["replaceQty"] = row.Quantity,
+                }).ToArray());
+        }
         if (claim.LegendExtras is { Granted.Rewards.Count: > 0 } legend)
             desc["dynamicPlusRewardList"] = WarFields.RewardRows(legend.Granted.Rewards);
         if (claim.Hero is { } hero) desc["newHeroList"] = new JsonArray(hero.DeepClone());

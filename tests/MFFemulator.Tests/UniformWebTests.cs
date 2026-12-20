@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace MFFemulator.Tests;
 
-public sealed class UniformWebTests
+public sealed partial class UniformWebTests
 {
     private const int MainUniform = 10100001;
     private const int LinkedUniform = 10100015;
@@ -236,9 +236,9 @@ public sealed class UniformWebTests
         finally { SqliteConnection.ClearAllPools(); Directory.Delete(directory, true); }
     }
 
-    private static void AddHero(Account account, HigherGrowthContent data, int group)
+    private static void AddHero(Account account, HigherGrowthContent data, int group, int tier = 1)
     {
-        var form = data.Heroes.Values.Single(x => x.Group == group && x.Grade == 6 && x.Tier == 1 && x.Uniform == 0);
+        var form = data.Heroes.Values.Single(x => x.Group == group && x.Grade == 6 && x.Tier == tier && x.Uniform == 0);
         account.Characters.Add(new AccountCharacter
         {
             AccountId = account.Id, CharacterId = form.Id, Level = 60,

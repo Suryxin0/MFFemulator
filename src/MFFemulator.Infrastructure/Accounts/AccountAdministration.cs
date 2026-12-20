@@ -3,7 +3,9 @@ using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.CinematicBattle;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.ZombieSurvival;
 using MFFemulator.Infrastructure.Persistence;
 using MFFemulator.Infrastructure.Content;
 using Microsoft.Data.Sqlite;
@@ -16,7 +18,8 @@ public sealed class AccountAdministration(
     AccountTemplate template,
     TimeProvider clock,
     string backupDirectory,
-    EpicQuestActivities? epicActivities = null, BurningRecovery? burning = null) : IAccountAdministration, IGameAccountStore, IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IDisposable
+    EpicQuestActivities? epicActivities = null, BurningRecovery? burning = null) : IAccountAdministration, IGameAccountStore,
+    IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IZombieAccountStore, ICinematicAccountStore, IDisposable
 {
     // Known compatibility fields for partial pre-import saves. Adding another
     // fragment to the new-account template must not extend old-account defaults.
@@ -149,6 +152,11 @@ public sealed class AccountAdministration(
                 ?? throw new KeyNotFoundException("账号不存在。");
             var backup = await BackupAsync(db, accountId, cancellationToken);
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            var now = clock.GetUtcNow().ToUnixTimeSeconds();
+            var season = ZombieSeason.At(now);
+            if (season.Playing)
+                await db.ZombieStandings.Where(row => row.AccountId == accountId && row.Generation == account.Generation &&
+                    row.Season == season.Key).ExecuteDeleteAsync(cancellationToken);
             db.RemoveRange(account.Balances);
             db.RemoveRange(account.Characters);
             db.RemoveRange(account.Items);
@@ -157,10 +165,10 @@ public sealed class AccountAdministration(
             await db.HeroGrowthReceipts.Where(x => x.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
             await db.Sessions.Where(x => x.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
-            ApplyTemplate(account, clock.GetUtcNow().ToUnixTimeSeconds());
+            ApplyTemplate(account, now);
             account.Generation++;
             account.TemplateId = template.Id;
-            account.UpdatedAt = clock.GetUtcNow().ToUnixTimeSeconds();
+            account.UpdatedAt = now;
             AddEvent(db, accountId, "reset", Path.GetFileName(backup));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -282,6 +290,53 @@ public sealed class AccountAdministration(
         CancellationToken cancellationToken = default) where T : class =>
         ExecuteTransactionAsync<T>(session, (account, db, now, token) =>
             operation(account, new HeroGrowthReceiptStore(db, account.Id, account.Generation), now, token), cancellationToken);
+
+    public Task<T?> ExecuteZombieAsync<T>(AccountSession session,
+        Func<Account, IStoryRunStore, IHeroGrowthReceiptStore, IZombieStandings, long, CancellationToken, Task<T?>> run,
+        CancellationToken cancellationToken) where T : class =>
+        ExecuteTransactionAsync<T>(session, (account, db, now, token) => run(account, new StoryRunStore(db, session),
+            new HeroGrowthReceiptStore(db, account.Id, account.Generation), new ZombieStandings(db, session), now, token), cancellationToken);
+
+    public Task<T?> ExecuteCinematicAsync<T>(AccountSession session,
+        Func<Account, IStoryRunStore, ICinematicStandings, long, CancellationToken, Task<T?>> operation,
+        CancellationToken cancellationToken = default) where T : class =>
+        ExecuteTransactionAsync<T>(session, (account, db, now, token) => operation(account, new StoryRunStore(db, session),
+            new CinematicStandings(db, account.Id), now, token), cancellationToken);
+
+    private sealed class CinematicStandings(GameDbContext db, long accountId) : ICinematicStandings
+    {
+        public Task<CinematicStandingSource[]> ReadOthersAsync(CancellationToken cancellationToken) => db.Progress.AsNoTracking()
+            .Where(row => row.Name == CinematicBattleService.ScoreField && row.AccountId != accountId)
+            .Select(row => new CinematicStandingSource(row.AccountId, row.ValueJson, db.Progress
+                .Where(profile => profile.AccountId == row.AccountId && profile.Name == "accountInfo")
+                .Select(profile => profile.ValueJson).FirstOrDefault())).ToArrayAsync(cancellationToken);
+    }
+
+    private sealed class ZombieStandings(GameDbContext db, AccountSession session) : IZombieStandings
+    {
+        public Task<ZombieStanding[]> ReadSeasonAsync(long season, CancellationToken token) =>
+            db.ZombieStandings.Where(row => row.Season == season).ToArrayAsync(token);
+
+        public Task<ZombieStanding[]> ReadAccountAsync(CancellationToken token) =>
+            ReadAccountAsync(session.AccountId, session.Generation, token);
+
+        public Task<ZombieStanding[]> ReadAccountAsync(long accountId, int generation, CancellationToken token) =>
+            db.ZombieStandings.Where(row => row.AccountId == accountId && row.Generation == generation).ToArrayAsync(token);
+
+        public async Task<IReadOnlyDictionary<long, ZombieRankProfile>> ReadProfilesAsync(long[] accountIds, CancellationToken token)
+        {
+            var profiles = await db.Progress.AsNoTracking()
+                .Where(row => row.Name == "accountInfo" && accountIds.Contains(row.AccountId))
+                .ToDictionaryAsync(row => row.AccountId, row => row.ValueJson, token);
+            return profiles.ToDictionary(entry => entry.Key, entry =>
+            {
+                var profile = JsonNode.Parse(entry.Value);
+                return new ZombieRankProfile((long?)profile?["repHeroId"] ?? 0, (int?)profile?["repIconId"] ?? 0);
+            });
+        }
+
+        public void Add(ZombieStanding standing) => db.ZombieStandings.Add(standing);
+    }
 
     public async Task<Account?> LoadSelectedShopAccountAsync(CancellationToken cancellationToken)
     {

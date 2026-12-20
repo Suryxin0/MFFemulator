@@ -22,7 +22,8 @@ public sealed record HeroGrowthContent(
         File.ReadAllText(path), JsonSerializerOptions.Web) ?? throw new InvalidDataException("Hero growth content is empty.");
 }
 
-public sealed record HeroSummonRule(JsonObject Hero, int MaterialId, int MaterialType, int Quantity);
+public sealed record HeroSummonRule(JsonObject Hero, int MaterialId, int MaterialType, int Quantity, int NativeTier = 1,
+    int RefundQuantity = 0);
 public sealed record HeroMasteryRule(long CoinCost, int MapId, int MapQuantity, int MaterialId, int MaterialType, int MaterialQuantity);
 public sealed record HeroRankRule(long HeroId, int HeroGroupId, int UniformId, int Tier, int Grade,
     int MaximumLevel, int MapId, int MapQuantity, long CoinCost, IReadOnlyList<int> SkillIds);

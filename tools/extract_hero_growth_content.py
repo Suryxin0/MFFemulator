@@ -39,27 +39,33 @@ def initial_hero(row, equipment):
 def build(tables: dict, source_hash: str) -> dict:
     items = {r["itemID"]: r for r in tables["ITEM"]["values"]}
     equipment = tables["HERO_EQUIPMENT"]["values"]
-    growth = next(r["growLv"] for r in tables["AGENT_LV_GROW"]["list"]
-                  if r["tier"] == 1 and r["grade"] == 1)
-    if growth != 0:
-        raise ValueError("Native tier-one summons need a new Agent EXP implementation")
+    growth = {f"{r['tier']}:{r['grade']}": r["growLv"] for r in tables["AGENT_LV_GROW"]["list"]}
     summons = {}
+    ordinary_groups = set()
     for row in tables["HERO_LIST"]["values"]:
-        if row["isVisible"] != 1 or row["uniformGroupId"] != 0 or row["grade"] != 1 or row["tier"] != 1:
+        if row["isVisible"] != 1 or row["uniformGroupId"] != 0 or row["grade"] != 1:
             continue
         group = row["groupId"]
         hero = initial_hero(row, equipment)
         material = items[row["heroMapId"]]
-        if material["itemType"] != 100 or row["heroMapCount"] <= 0:
+        if material["itemType"] != 100 or row["heroMapCount"] <= 0 or row["heroMapRefundCount"] < 0:
             raise ValueError(f"Unsupported summon material for group {group}")
         if str(group) in summons:
             raise ValueError(f"Duplicate summon group {group}")
+        tier = row["tier"]
+        if f"{tier}:1" not in growth:
+            raise ValueError(f"Missing initial Agent EXP for summon group {group}")
         summons[str(group)] = {"hero": hero, "materialId": row["heroMapId"],
-                               "materialType": material["itemType"], "quantity": row["heroMapCount"]}
+                               "materialType": material["itemType"], "quantity": row["heroMapCount"],
+                               "refundQuantity": row["heroMapRefundCount"]}
+        if tier == 1:
+            ordinary_groups.add(group)
+        else:
+            summons[str(group)]["nativeTier"] = tier
     masteries = {}
     for row in tables["HERO_AWAKENING"]["values"]:
         group = row["heroGroupId"]
-        if str(group) not in summons:
+        if group not in ordinary_groups:
             continue
         material = items[row["awakeningItemId"]]
         masteries[f"{group}:{row['awakeningLevel']}"] = {
@@ -68,7 +74,7 @@ def build(tables: dict, source_hash: str) -> dict:
             "materialQuantity": row["awakeningItemCount"]}
     ranks = {}
     for row in tables["HERO_LIST"]["values"]:
-        if str(row["groupId"]) not in summons or row["isVisible"] != 1 or row["tier"] != 1:
+        if row["groupId"] not in ordinary_groups or row["isVisible"] != 1 or row["tier"] != 1:
             continue
         ranks[str(row["heroId"])] = {"heroId": row["heroId"], "heroGroupId": row["groupId"],
             "uniformId": row["uniformGroupId"], "tier": row["tier"], "grade": row["grade"],
@@ -85,7 +91,7 @@ def build(tables: dict, source_hash: str) -> dict:
         thresholds[str(level)] = observed.pop()
     automatic = {str(row["id"]): {"id": row["id"], "heroGroupId": row["heroGroupId"],
         "slot": row["equipType"], "rank": row["equipRank"], "requiredLevel": row["equipLevel"],
-        "optionGroup": row["optionGroup"]} for row in equipment if str(row["heroGroupId"]) in summons
+        "optionGroup": row["optionGroup"]} for row in equipment if row["heroGroupId"] in ordinary_groups
         and (row["equipRank"] == 0 or row["autoLevelUp"] == 1)}
     option_groups = {row["optionGroup"] for row in automatic.values()} - {0}
     options = {str(group): [{"type": row["type"], "minimum": row["min"], "maximum": row["max"],
@@ -95,11 +101,12 @@ def build(tables: dict, source_hash: str) -> dict:
     if any(sum(row["probability"] for row in rows) != 10000 for rows in options.values()):
         raise ValueError("Incomplete automatic equipment option probabilities")
     return {"sourceVersion": "12.4.1", "bundleSha256": source_hash,
-            "scope": "ordinary native-T1 summon/EXP/rank/mastery and automatic equipment; higher tiers pending",
-            "summons": summons, "masteries": masteries, "ranks": ranks, "thresholds": thresholds,
+            "scope": "biometric summons for all native tiers; ordinary native-T1 EXP/rank/mastery and automatic equipment",
+            "summons": dict(sorted(summons.items(), key=lambda entry: entry[1].get("nativeTier", 1))),
+            "masteries": masteries, "ranks": ranks, "thresholds": thresholds,
             "chips": {str(row["itemID"]): row["useValue"] for row in items.values() if row["itemType"] == 302},
             "automaticEquipment": automatic, "options": options,
-            "agentGrowth": {f"{r['tier']}:{r['grade']}": r["growLv"] for r in tables["AGENT_LV_GROW"]["list"]},
+            "agentGrowth": growth,
             "agentLevels": [{"level": r["growLv"], "maximumExp": int(r["maxExp"])}
                             for r in tables["AGENT_LV_GROW_EXP"]["list"]]}
 

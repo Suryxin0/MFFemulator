@@ -29,6 +29,12 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
     public bool IsUniformGoods(IReadOnlyDictionary<string, string> p) =>
         N(p, "goodsID", out var id) && shop.Goods.ContainsKey(id);
 
+    internal bool MeetsCollectionRequirement(Account account, int requiredItem, int heroGroup, int ownedItem, long now) =>
+        byItem.TryGetValue(requiredItem, out var required) &&
+        AccountProgressFragments.Read(account, "costumeInfo") is JsonArray state &&
+        Find(state, heroGroup, ownedItem, now) is { } owned &&
+        owned.Rule.Group == required.Group && owned.Rule.Grade >= required.Grade;
+
     internal JsonObject? GrantReward(Account account, int itemId, long now)
     {
         var rule = byItem[itemId];
@@ -40,6 +46,31 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
         AccountProgressFragments.Save(account, "costumeInfo", state);
         return owned.DeepClone().AsObject();
     }
+
+    internal bool TryGrantCollectionReward(Account account, int itemId, long now, out bool awarded)
+    {
+        awarded = false;
+        var rule = byItem[itemId];
+        var saved = AccountProgressFragments.Read(account, "costumeInfo");
+        if (saved is not JsonArray && account.Progress.Any(row => row.Name == "costumeInfo")) return false;
+        var state = saved as JsonArray ?? new JsonArray();
+        if (OwnedGroup(state, rule.Group, now) is not null) return true;
+        var first = content.At(rule.Group, 1)!;
+        var row = new JsonObject
+        {
+            ["gid"] = first.HeroGroup, ["cosGrade"] = first.Grade, ["cosID"] = first.Item,
+            ["cosExp"] = 0, ["cosGID"] = first.Group, ["cosOpts"] = "", ["equipYN"] = 0,
+        };
+        state.Add(row);
+        if (rule.Grade > first.Grade && !Promote(account, state, new(row, first), rule.Grade, now)) return false;
+        AccountProgressFragments.Save(account, "costumeInfo", state);
+        awarded = true;
+        return true;
+    }
+
+    internal JsonObject? CollectionRewardCostume(Account account, int itemId, long now) =>
+        byItem.TryGetValue(itemId, out var rule) && AccountProgressFragments.Read(account, "costumeInfo") is JsonArray state
+            ? Find(state, rule.HeroGroup, itemId, now)?.Value.DeepClone().AsObject() : null;
 
     public Task<JsonObject?> HandleAsync(AccountSession session, string operation, IReadOnlyDictionary<string, string> p,
         CancellationToken cancellationToken = default) =>

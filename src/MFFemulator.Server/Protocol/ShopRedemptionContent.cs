@@ -83,7 +83,10 @@ public sealed class ShopRedemptionContent
                 row.ResetType == 1 && row.ResetValue is not (>= 1 and <= 28) ||
                 row.ResetType == 2 && row.ResetValue is not (>= 1 and <= 7)) continue;
             var rewards = primary.Concat(row.Bonus).ToArray();
-            if (!rewards.All(reward => CanDeliver(reward) || row.War is { Kind: WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra } &&
+            var tierFourMaterialPack = row is { Id: 62610 or 62611, Primary.Type: 103 };
+            if (!rewards.All(reward => CanDeliver(reward) ||
+                    tierFourMaterialPack && reward is { Type: 307, Quantity: 1 } && mailbox.SupportsItemSelector(reward.Value) ||
+                    row.War is { Kind: WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra } &&
                     (reward.Type == 500 || reward.Type == 200 &&
                         packages.ShopHeroChoices.GetValueOrDefault(row.Primary.Value)?.ContainsKey(reward.Value) == true)) ||
                 row.Timed.Any(x => x.Ends <= x.Starts || !CanDeliver(x.Reward))) continue;

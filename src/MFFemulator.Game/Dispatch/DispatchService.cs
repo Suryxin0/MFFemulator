@@ -42,7 +42,7 @@ public sealed class DispatchService(IAccountReceiptStore accounts, WarContent co
         return known;
     }
 
-    private static int EstimateScore(int tier, int grade)
+    internal static int EstimateScore(int tier, int grade)
     {
         var points = Samples.Where(row => row.Tier == Math.Clamp(tier, 1, 4)).ToArray();
         var lower = points.LastOrDefault(row => row.Grade <= grade, points[0]);

@@ -1,5 +1,13 @@
 # 资料与验证索引
 
+## Phase39 挑战五项
+
+- 当前版 text 包和产物摘要、覆盖计数、旧项目对比及各模块未决边界见 [Phase39 挑战五项](../docs/phase39-challenge.md)。单模块详细核查记录放在 `.local/phase39/`。
+- `SceneShadowlandReady.UpdateStageInfo`、`SHADOWLAND_QUEST_TEXT`、`SHADOWLAND_QUEST_REWARD_PICK` 共同确认普通层额外奖要求至少三名 6★英雄。客户端结算从 `qr` 及 `attachedItemList` 对应同一结果。90500 的 110 项按用户确认等权，一键扫荡使用原来的上周阵容与当前星级逐层结算。
+- `StoryHiddenOpenDungeonInfo.get_IsAbleEnter` 与达成检验分开。客户端逐局自动递增次数，开战发送扫荡券序列和次数，结算应用 `clearTicketsLeft`。实际首局、第二局扣券纳入 [集中验收单](../docs/phase39-acceptance.md)。
+- 丧尸榜详情分别显示历史与当季成绩，角色卡用具体形态、`grade` 和 `aLv`，旧登录与榜单代表头像一致。大厅最高难度跨周保留使用已确认本地规则。两种成长分的分值由服务端下发，原公式无直接证据，经用户同意采用本地计算。世界首领其他常驻难度的材料和经验沿已批准比例，六档以传奇 5 场旧实测一致的公式计算征服分。其余五档的公式标为本地规则。
+- 世界首领传统活动入口使用事件类型 25，活动任务界面使用 60，原版个人隐藏裂缝列表刷新路径待证。收藏日期解析确认新阿斯加德旧活动已过期。本期已从运行路径撤出活动草稿，同一来源的常驻收藏继续接入。[留档](../docs/phase39-local-rules.md)
+
 ## Phase38 本地核查与实机验收，2026-12-20
 
 - 用户确认修复版四项实机通过，日志和隔离档回执核对结果见 [复测记录](../docs/phase38-retest.md)。本轮不从人工起点推定自然获得。
@@ -406,3 +414,13 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - 用户在原版 12.4.1 MuMu 中复测确认派遣升级箱、妖精皇后省电背景和普通／终极剧情补给无问题，Phase37 按已验收范围收尾。 [阶段验收与后续事项](../docs/phase37-war.md)
 - 用户确认传奇已通关篇章可直接补领额外奖。同版 `SceneDynamic.BuyGoodsOk` 与 `MyMailInfo.ParseReward` 都读取 `dynamicPlusRewardList`，邮箱还应用 `dynamicStoryInfo`、`newTermService` 和 `attachEmblemList`。本地走既有礼包取货流程，已激活旧档打开传奇时补发遗漏的奖励邮件。 [Phase37 战争五项](../docs/phase37-war.md#本轮补齐)
 - 传奇旧档补领获用户 MuMu 实机确认。日志记录打开传奇和邮箱批领，隔离账号的 53 个待补篇章全部已结算，原通关次数逐项一致。新购买的水晶包和本地积分包均有 HTTP 回归。 [Phase37 战争五项](../docs/phase37-war.md#mumu-实机反馈修订)
+
+## Phase39 世界首领碎片招募
+
+- 原版实机普通、终极第 1 层的已保存结算分别发放暗夜比邻星碎片 ×5，随后本地 `UseItem` 命中处理器却无结果。12.4.1 `DirectHeroUpgradePopup.OnClickGetHero` 查初始形态和背包实例后调用 `PacketTransfer.UseItem`，成功回调转入 `HeroResult.MakeGotHero`。旧项目提供相同道具类型的二、三阶成功事务形状及特工成长回归。招募费用、角色模板和特工经验来自当前表。 [当版产物与复测](../docs/phase39-challenge.md#实机反馈暗夜比邻星碎片招募)
+
+## Phase40 队伍、英雄与本轮交接
+
+- 精英装备的 138 个英雄组、200 级升级和六个突破节点来自目标版 `HERO_ADDON`、`ADDON_LV_GRADE`、`ADDON_STAT`、`ADDON_SKILL`、`HERO_SKILL` 及配置表。普通 11→38 逐级费用与用户官服截图一致。连续突破依据当版 `ADDON_LV_MAXUP_DESC`，资源按实际尝试扣除。 [阶段记录与验收项](../docs/phase40-heroes-teams.md#精英装备)
+- 当版 `RANKUP_COMPOSE` 有三条材料链，当前产物 `rift-stone-content.json.gz` SHA-256 为 `f3bc0f9ac143f3247abe54a42266088584c8717655659648bf6c50613b20ba9d`。原版世界首领按 `deckList.raidGID` 读取阵容所属组，代表选择回包分别更新英雄与特殊头像。 [队伍与原生高阶成长](../docs/phase40-heroes-teams.md#队伍与原生高阶成长)
+- 制服收藏的 90 组和 353 件有效登记来自当版 `UNIFORM_COLLECTION`。直接登录和领用回调分别使用 `ccList` 及独立制服数组。已确认的常驻商品按目标版金币、材料与选书箱定义。包含退款值的 `hero-growth-content.json` SHA-256 为 `5358351ce89484eee864a8db05099717f08a9e26e4c6868bdae341a939d74be5`。 [关联改动与验收](../docs/phase40-heroes-teams.md#制服收藏与已完成的关联改动)

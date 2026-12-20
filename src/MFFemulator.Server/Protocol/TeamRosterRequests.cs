@@ -26,6 +26,7 @@ internal static class TeamRosterRequests
         }
         if (result.Hero is { } hero) desc["hero"] = new JsonArray(hero);
         if (result.Representative is { } representative) desc["repHeroId"] = representative;
+        if (result.RepresentativeIcon is { } icon) desc["repIconId"] = icon;
         return new() { ["now"] = now, ["err"] = 0, ["desc"] = desc };
     }
 

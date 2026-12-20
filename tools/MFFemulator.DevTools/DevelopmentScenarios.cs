@@ -3,7 +3,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.CinematicBattle;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Shadowland;
+using MFFemulator.Game.Story;
+using MFFemulator.Game.ZombieSurvival;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Content;
 using MFFemulator.Infrastructure.Persistence;
@@ -27,7 +31,8 @@ public static class DevelopmentScenarios
 
     public static async Task<DevelopmentManifest> CreateAsync(string directory, string contentDirectory, bool heroClosure = false,
         bool uniforms = false, bool uru = false, bool artifact = false, bool specialEquipment = false, bool comicCards = false,
-        bool accountProgression = false, bool mailboxAgent = false, bool squadCrafting = false, bool shop = false)
+        bool accountProgression = false, bool mailboxAgent = false, bool squadCrafting = false, bool shop = false,
+        bool challenge = false)
     {
         directory = Path.GetFullPath(directory);
         if (Directory.Exists(directory) && (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
@@ -53,7 +58,9 @@ public static class DevelopmentScenarios
         }
         using var accounts = new AccountAdministration(factory, template, TimeProvider.System, Path.Combine(directory, "backups"));
         var scenarios = new List<DevelopmentScenario>();
-        if (!uniforms && !uru && !artifact && !specialEquipment && !comicCards && !accountProgression && !mailboxAgent && !squadCrafting && !shop)
+        long? selectedChallenge = null;
+        if (!uniforms && !uru && !artifact && !specialEquipment && !comicCards && !accountProgression && !mailboxAgent &&
+            !squadCrafting && !shop && !challenge)
         foreach (var (name, tier, level, pg, rank) in new[]
         { ("first-potential", 2, 60, 0, 20), ("second-potential", 3, 70, 6, 25), ("third-potential", 4, 80, 12, 30) })
         {
@@ -184,9 +191,26 @@ public static class DevelopmentScenarios
             scenarios.Add(await SquadCraftingFixture.CreateAsync(accounts, contentDirectory, content, basic, index));
         if (shop)
             scenarios.Add(await ShopFixture.CreateAsync(accounts, index));
+        if (challenge)
+        {
+            var war = WarContent.Load(Path.Combine(contentDirectory, "war-content.json.gz"), index.ClientVersion, index.Source.BundleSha256);
+            var cinematic = CinematicBattleContent.Load(Path.Combine(contentDirectory, "cinematic-content.json.gz"), index);
+            var shadowland = ShadowlandContent.Load(Path.Combine(contentDirectory, "shadowland-content.json.gz"), index);
+            var zombie = ZombieRules.Load(Path.Combine(contentDirectory, "zombie-survival-content.json.gz"), index);
+            var entryStages = new[] { cinematic.UnlockStage, war.HiddenStory.UnlockStage, 540405 };
+            scenarios.Add(await ChallengeFixture.CreateAsync(accounts, content, basic, equipment,
+                entryStages.Append(zombie.UnlockStage), shadowland.LastRegularFloor));
+            var standard = await ChallengeFixture.CreateAsync(accounts, content, basic, equipment, entryStages, 0);
+            scenarios.Add(standard);
+            selectedChallenge = standard.AccountId;
+            var first = shadowland.Regular[1].Stages[0];
+            var second = shadowland.Regular[2].Stages[0];
+            scenarios.Add(await ChallengeFixture.CreateAsync(accounts, content, basic, equipment, entryStages, 0,
+                [new(1, first.Id, first.Step, [1, 2, 3]), new(2, second.Id, second.Step, [4, 5])]));
+        }
         var hasModuleFixture = heroClosure || uniforms || uru || artifact || specialEquipment || comicCards || accountProgression ||
-            mailboxAgent || squadCrafting || shop;
-        await accounts.SelectAsync((hasModuleFixture ? scenarios[^1] : scenarios[0]).AccountId);
+            mailboxAgent || squadCrafting || shop || challenge;
+        await accounts.SelectAsync(selectedChallenge ?? (hasModuleFixture ? scenarios[^1] : scenarios[0]).AccountId);
         // Do not carry preparation sessions into an interactive client run.
         await using (var db = factory.CreateDbContext())
         {

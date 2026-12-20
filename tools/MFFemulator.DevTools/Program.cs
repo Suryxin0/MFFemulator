@@ -3,7 +3,7 @@ using MFFemulator.DevTools;
 
 if (args.Length < 2)
 {
-    Console.Error.WriteLine("Usage: DevTools (create | create-hero-closure | create-uniform | create-uru | create-artifact | create-special-equipment | create-comic-card | create-account-progression | create-mailbox-agent | create-squad-crafting | create-shop) <new-directory> <content-directory> | inspect <directory> | restore <directory>");
+    Console.Error.WriteLine("Usage: DevTools (create | create-hero-closure | create-uniform | create-uru | create-artifact | create-special-equipment | create-comic-card | create-account-progression | create-mailbox-agent | create-squad-crafting | create-shop | create-challenge) <new-directory> <content-directory> | inspect <directory> | restore <directory>");
     return 2;
 }
 try
@@ -21,6 +21,7 @@ try
         "create-mailbox-agent" when args.Length == 3 => await DevelopmentScenarios.CreateAsync(args[1], args[2], mailboxAgent: true),
         "create-squad-crafting" when args.Length == 3 => await DevelopmentScenarios.CreateAsync(args[1], args[2], squadCrafting: true),
         "create-shop" when args.Length == 3 => await DevelopmentScenarios.CreateAsync(args[1], args[2], shop: true),
+        "create-challenge" when args.Length == 3 => await DevelopmentScenarios.CreateAsync(args[1], args[2], challenge: true),
         "inspect" when args.Length == 2 => await DevelopmentScenarios.InspectAsync(args[1]),
         "restore" when args.Length == 2 => await DevelopmentScenarios.RestoreAsync(args[1]),
         _ => throw new ArgumentException("Unknown development-tool command.")

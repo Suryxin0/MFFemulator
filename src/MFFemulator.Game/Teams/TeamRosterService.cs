@@ -22,9 +22,10 @@ public sealed record UnlockTeamDeck : TeamRosterAction;
 public sealed record SetTeamStriker(int Target, int Striker, bool Equip) : TeamRosterAction;
 public sealed record SetRepresentative(long Hero) : TeamRosterAction;
 public sealed record TeamRosterChange(int? PurchasedDecks = null, JsonObject? Currency = null,
-    JsonObject? Hero = null, long? Representative = null);
+    JsonObject? Hero = null, long? Representative = null, int? RepresentativeIcon = null);
 
-public sealed class TeamRosterService(IHeroGrowthAccountStore accounts, TeamRosterRules rules)
+public sealed class TeamRosterService(IHeroGrowthAccountStore accounts, TeamRosterRules rules,
+    HigherGrowthContent heroes, UniformContent uniforms)
 {
     public Task<JsonObject?> ExecuteAsync(AccountSession session, TeamRosterAction action, string? fingerprint,
         Func<TeamRosterChange, long, JsonObject> respond, CancellationToken cancellationToken) =>
@@ -37,7 +38,7 @@ public sealed class TeamRosterService(IHeroGrowthAccountStore accounts, TeamRost
             {
                 UnlockTeamDeck => Unlock(account),
                 SetTeamStriker striker => Striker(account, striker),
-                SetRepresentative representative => Representative(account, representative.Hero),
+                SetRepresentative representative => Representative(account, representative.Hero, now),
                 _ => null,
             };
             if (result is null) return null;
@@ -71,12 +72,26 @@ public sealed class TeamRosterService(IHeroGrowthAccountStore accounts, TeamRost
         return new(Hero: HeroGrowthService.Snapshot(target.Hero));
     }
 
-    private static TeamRosterChange? Representative(Account account, long hero)
+    private TeamRosterChange? Representative(Account account, long hero, long now)
     {
-        if (!account.Characters.Any(character => character.CharacterId == hero)) return null;
+        if (!account.Characters.Any(character => character.CharacterId == hero) && !OwnsAppearance(account, hero, now)) return null;
         var profile = AccountProgressFragments.Read(account, "accountInfo")!.AsObject();
         profile["repHeroId"] = hero;
+        profile["repIconId"] = 0;
         AccountProgressFragments.Save(account, "accountInfo", profile);
-        return new(Representative: hero);
+        return new(Representative: hero, RepresentativeIcon: 0);
+    }
+
+    private bool OwnsAppearance(Account account, long hero, long now)
+    {
+        if (!heroes.Heroes.TryGetValue(hero, out var selected) || !account.Characters.Any(character =>
+            heroes.Heroes.TryGetValue(character.CharacterId, out var current) && current.Group == selected.Group &&
+            current.Tier == selected.Tier && current.Grade == selected.Grade)) return false;
+
+        if (selected.Uniform == 0) return true;
+        return AccountProgressFragments.Read(account, "costumeInfo") is JsonArray owned && owned.OfType<JsonObject>().Any(row =>
+            (int?)row["gid"] == selected.Group && ((int?)row["cosGID"] ?? selected.Uniform) == selected.Uniform &&
+            uniforms.At(selected.Uniform, (int?)row["cosGrade"] ?? 0)?.Item == (int?)row["cosID"] &&
+            row["cosID"] is not null && UniformService.IsPermanentOwned(row, now));
     }
 }

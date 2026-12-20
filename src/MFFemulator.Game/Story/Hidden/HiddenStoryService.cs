@@ -10,10 +10,10 @@ namespace MFFemulator.Game.Story;
 public sealed record HiddenStoryOpening(JsonObject Room, JsonObject Overview, IReadOnlyList<InventoryAmount> Used);
 public sealed record HiddenStoryStart(int GameKey, WarStage Stage, int TeamSize);
 public sealed record HiddenStoryFinish(JsonObject Room, JsonObject Overview, WarMissionRewards Drops,
-    WarMissionRewards First, bool Mailed);
+    WarMissionRewards First, bool Mailed, long? ClearTicketsLeft, StageCollectionDrop? Collection);
 
 public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAccountStore accounts, WarContent war,
-    RewardInventory inventory, MailboxService mailbox, EpicQuestService epic, Func<int, int>? random = null)
+    RewardInventory inventory, MailboxService mailbox, EpicQuestService epic, StageCollectionService collection, Func<int, int>? random = null)
 {
     private const string State = "hiddenStoryState";
     private const string Highest = "hiddenStoryHighestStep";
@@ -92,7 +92,8 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
             (long?)room["hdEndTime"] > now ? room.DeepClone().AsObject() : null;
 
     public Task<JsonObject?> StartAsync(AccountSession session, string id, int stageId, IReadOnlyList<int> heroes,
-        string? fingerprint, Func<Account, HiddenStoryStart, long, JsonObject> respond, CancellationToken cancellationToken) =>
+        string? fingerprint, Func<Account, HiddenStoryStart, long, JsonObject> respond, CancellationToken cancellationToken,
+        int autoRun = 0, long clearTicketSerial = 0) =>
         battles.ExecuteStoryAsync<JsonObject>(session, async (account, runs, now, token) =>
         {
             var key = fingerprint is null ? null : "hidden-story:start:" + fingerprint;
@@ -100,21 +101,29 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
                 return JsonNode.Parse(previous.ValueJson)!["start"]!.AsObject();
             if (Room(account, id, now) is not { } room || !war.Stages.TryGetValue(stageId, out var stage) ||
                 stage.Type != 61 || !content.Dungeons.TryGetValue((stage.Chapter, (int)room["hdID"]! % 100), out var dungeon) ||
-                dungeon.Id != (int)room["hdID"]! || (int?)room["hdPoint"] >= dungeon.PointTarget ||
+                dungeon.Id != (int)room["hdID"]! ||
                 (int?)room["myInfo"]?["clearCnt"] >= dungeon.ClearLimit ||
                 account.Balances.Single(row => row.Resource == "ge").Amount < stage.EnergyCost) return null;
             var chapter = stage.Chapter.ToString(CultureInfo.InvariantCulture);
             var highest = (int?)AccountProgressFragments.Read(account, Highest)?[chapter] ?? 0;
             if (stage.Step > highest + 1 || heroes.Count == 0 ||
                 heroes.Except(account.Characters.Select(row => (int)JsonNode.Parse(row.DetailsJson)!["gid"]!)).Any()) return null;
+            if (autoRun > 1 && stage.ClearTickets > 0)
+            {
+                var ticket = account.Items.SingleOrDefault(row => row.InstanceId == clearTicketSerial && row.ItemType == 301);
+                if (ticket is null || ticket.Quantity < stage.ClearTickets) return null;
+                InventoryChanges.Consume(account, ticket, stage.ClearTickets);
+            }
             CurrencyChanges.Spend(account, "ge", stage.EnergyCost);
             epic.RecordEnergySpend(account, stage.EnergyCost);
             int gameKey;
             do { gameKey = RandomNumberGenerator.GetInt32(1, int.MaxValue); }
             while (await runs.FindAsync(gameKey.ToString(CultureInfo.InvariantCulture), token) is not null);
             var response = respond(account, new(gameKey, stage, heroes.Count), now);
+            var saved = new JsonObject { ["hiddenRoom"] = id, ["start"] = response.DeepClone() };
+            if (autoRun > 0) saved["autoClearTicketSerial"] = clearTicketSerial;
             runs.Add(new StoryRun { GameKey = gameKey.ToString(CultureInfo.InvariantCulture), StageId = stageId,
-                ValueJson = new JsonObject { ["hiddenRoom"] = id, ["start"] = response.DeepClone() }.ToJsonString() }, key);
+                ValueJson = saved.ToJsonString() }, key);
             return response;
         }, cancellationToken);
 
@@ -134,13 +143,14 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
             var drops = new List<WarReward>();
             var first = new List<WarReward>();
             var mailed = false;
-            if (cleared && (int)room["hdPoint"]! < dungeon.PointTarget)
+            if (cleared)
             {
                 var mine = room["myInfo"]!.AsObject();
                 if ((int)mine["clearCnt"]! >= dungeon.ClearLimit) return null;
                 mine["clearCnt"] = (int)mine["clearCnt"]! + 1;
                 var added = war.Scores.GetValueOrDefault(stage.Id * 10 + 3)?.Points ?? 0;
-                var total = Math.Min(dungeon.PointTarget, (int)room["hdPoint"]! + added);
+                var prior = (int)room["hdPoint"]!;
+                var total = Math.Min(dungeon.PointTarget, prior + added);
                 room["hdPoint"] = total;
                 mine["point"] = total;
                 var best = AccountProgressFragments.Read(account, Highest)?.AsObject() ?? new JsonObject();
@@ -158,7 +168,7 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
                     var reward = candidates[draw(candidates.Length)];
                     drops.Add(new(reward.Type, reward.Item, reward.Minimum + draw(reward.Maximum - reward.Minimum + 1)));
                 }
-                if (total == dungeon.PointTarget)
+                if (prior < dungeon.PointTarget && total == dungeon.PointTarget)
                 {
                     state["completed"] = ((int?)state["completed"] ?? 0) + 1;
                     foreach (var reward in content.ClearDrops[(dungeon.RewardGroup, 1, 0)])
@@ -170,8 +180,13 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
                 }
                 AccountProgressFragments.Save(account, State, state);
             }
+            var awardedDrops = Grant(account, drops);
+            var awardedFirst = Grant(account, first);
+            long? clearTicketsLeft = (long?)saved["autoClearTicketSerial"] is { } serial
+                ? account.Items.SingleOrDefault(row => row.InstanceId == serial && row.ItemType == 301)?.Quantity ?? 0
+                : null;
             var result = respond(account, new(room.DeepClone().AsObject(), Overview(account, now),
-                Grant(account, drops), Grant(account, first), mailed), now);
+                awardedDrops, awardedFirst, mailed, clearTicketsLeft, cleared ? collection.RollClear(account, stage.Id, stage.Type, now) : null), now);
             saved["finish"] = result.DeepClone();
             run.ValueJson = saved.ToJsonString();
             return result;
