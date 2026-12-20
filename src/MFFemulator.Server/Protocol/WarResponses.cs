@@ -25,7 +25,7 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
     }
 
     public JsonObject DynamicInfo(Account account, long now) =>
-        Reply(now, new() { ["dynamicStoryInfo"] = dynamicStory.Info(account) });
+        Reply(now, new() { ["dynamicStoryInfo"] = dynamicStory.Info(account), ["unreadMailCount"] = MailboxService.Count(account, now) });
 
     public JsonObject DispatchScores(Account account, long now) =>
         Reply(now, new() { ["scoreList"] = dispatch.Scores(account) });
@@ -383,14 +383,16 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
             ["attachedItemList"] = RewardRows(result.Rewards),
             ["updateItemList"] = new JsonArray(result.Items.Select(item => (JsonNode)InventoryChanges.ProjectItem(item)).ToArray()),
         };
-        if (emblems is not null)
-            group["attachEmblemList"] = new JsonArray(emblems.Added.Select(id => (JsonNode)new JsonObject
-                { ["level"] = 1, ["emblemID"] = id }).Concat(emblems.Converted.Select(row => (JsonNode)new JsonObject
-                {
-                    ["emblemID"] = row.Id, ["replaceItemID"] = row.Material, ["replaceQty"] = row.Quantity,
-                })).ToArray());
+        if (emblems is not null) group["attachEmblemList"] = EmblemAttachments(emblems);
         return group;
     }
+
+    internal static JsonArray EmblemAttachments(ShopEmblemGrants emblems) =>
+        new(emblems.Added.Select(id => (JsonNode)new JsonObject
+            { ["level"] = 1, ["emblemID"] = id }).Concat(emblems.Converted.Select(row => (JsonNode)new JsonObject
+            {
+                ["emblemID"] = row.Id, ["replaceItemID"] = row.Material, ["replaceQty"] = row.Quantity,
+            })).ToArray());
 
     private JsonObject DimensionReward(Account account, DimensionRewardClaim result, long now)
     {
@@ -518,7 +520,7 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         };
     }
 
-    private static JsonArray RewardRows(IEnumerable<WarReward> rewards) =>
+    internal static JsonArray RewardRows(IEnumerable<WarReward> rewards) =>
         new(rewards.Select(reward => (JsonNode)new JsonObject
         {
             ["type"] = reward.Type, ["value"] = reward.Value, ["qty"] = reward.Quantity,

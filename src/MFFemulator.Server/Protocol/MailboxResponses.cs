@@ -42,15 +42,29 @@ internal sealed class MailboxResponses(EmblemContent content)
         if (claim.PostedRewards is { } posted)
             desc["newMailList"] = new JsonArray(posted.Select(x => (JsonNode)new JsonObject
                 { ["type"] = x.Type, ["id"] = x.Value, ["qty"] = x.Quantity }).ToArray());
-        if (claim.UpdatedItems.Count != 0)
-            desc["updateItemList"] = new JsonArray(claim.UpdatedItems.Select(x => (JsonNode?)InventoryChanges.ProjectItem(x)).ToArray());
+        var updatedItems = claim.UpdatedItems.Concat(claim.LegendExtras?.Granted.Items ?? []).DistinctBy(row => row.InstanceId).ToArray();
+        if (updatedItems.Length != 0)
+            desc["updateItemList"] = new JsonArray(updatedItems.Select(x => (JsonNode?)InventoryChanges.ProjectItem(x)).ToArray());
+        if ((claim.Emblems ?? claim.LegendExtras?.Emblems) is { } emblems)
+            desc["attachEmblemList"] = WarResponses.EmblemAttachments(emblems);
+        if (claim.LegendExtras is { Granted.Rewards.Count: > 0 } legend)
+            desc["dynamicPlusRewardList"] = WarResponses.RewardRows(legend.Granted.Rewards);
         if (claim.Hero is { } hero) desc["newHeroList"] = new JsonArray(hero.DeepClone());
         if (claim.Agent is { } agent) desc["aro"] = agent.DeepClone();
         if (claim.SquadProgress is { } squads) desc["updateSquadList"] = squads.DeepClone();
         if (claim.Representative is { } representative) desc["repHeroId"] = representative;
         if (claim.Activated is WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra)
             desc["termServiceList"] = WarPaidEntitlement.TermServices(account);
-        if (claim.Activated == WarPaidKind.LegendChest) desc["dynamicStoryInfo"] = WarPaidEntitlement.CashBox(account);
+        if (claim.Activated == WarPaidKind.LegendExtra)
+            desc["newTermService"] = new JsonArray(WarPaidEntitlement.TermServices(account).OfType<JsonObject>()
+                .Where(row => (int?)row["abilityID"] == claim.ActivatedAbility && (long?)row["expireTime"] > now)
+                .Select(row => (JsonNode)new JsonObject
+                {
+                    ["newAbilityID"] = row["abilityID"]?.DeepClone(), ["newAbilityValue"] = row["value"]?.DeepClone(),
+                    ["newAbilityExpireTime"] = row["expireTime"]?.DeepClone(), ["newAbilityRewardTime"] = row["rt"]?.DeepClone(),
+                }).ToArray());
+        if (claim.Activated is WarPaidKind.LegendChest or WarPaidKind.LegendExtra)
+            desc["dynamicStoryInfo"] = WarPaidEntitlement.CashBox(account);
         return Envelope(now, desc);
     }
 

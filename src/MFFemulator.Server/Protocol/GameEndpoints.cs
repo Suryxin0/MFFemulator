@@ -52,7 +52,7 @@ public static class GameEndpoints
         ComicCardService cards, SwordService swords, JarvisService jarvis, EmblemService emblems,
         SharedInventoryDispatcher sharedInventory, MailboxService mailbox, MailboxResponses mailResponses, AgentService agent,
         SquadService squads, CraftingService crafting, CraftingRequests craftingRequests, AccountGuideService guides, ShopResponses shop,
-        WarResponses war, TeamRosterService roster, PowerSavingThemeService themes,
+        WarResponses war, TeamRosterService roster, PowerSavingThemeService themes, DynamicStoryService dynamicStory,
         CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
@@ -120,7 +120,8 @@ public static class GameEndpoints
                     var mailFingerprint = MutationFingerprint.For(mailParameters);
                     JsonObject? mailReply = null;
                     if (decoded.Operation == "AcquireMailItem" && MailboxResponses.ReadSingle(mailParameters) is { } receive)
-                        mailReply = await mailbox.ReceiveAsync(session.Binding, mailFingerprint, receive, mailResponses.Single, cancellationToken);
+                        mailReply = await mailbox.ReceiveAsync(session.Binding, mailFingerprint, receive, mailResponses.Single,
+                            dynamicStory.ClaimPurchasedExtras, cancellationToken);
                     if (decoded.Operation == "AcquireMailItems" && MailboxResponses.ReadBatch(mailParameters) is { } receiveAll)
                         mailReply = await mailbox.ReceiveAllAsync(session.Binding, mailFingerprint, receiveAll, mailResponses.Batch, cancellationToken);
                     if (mailReply is not null)
@@ -252,7 +253,11 @@ public static class GameEndpoints
                 case "GetDynamicStoryInfo" when session is not null:
                     var dynamicAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (dynamicAccount is null) return Results.StatusCode(401);
-                    return Results.Bytes(codec.WriteResponse(war.DynamicInfo(dynamicAccount, now).ToJsonString(),
+                    var dynamicReply = dynamicStory.HasLegacyExtras(dynamicAccount, now)
+                        ? await dynamicStory.RecoverLegacyExtrasAsync(session.Binding, war.DynamicInfo, cancellationToken)
+                        : war.DynamicInfo(dynamicAccount, now);
+                    if (dynamicReply is null) return Results.StatusCode(401);
+                    return Results.Bytes(codec.WriteResponse(dynamicReply.ToJsonString(),
                         session.PacketKey, false), "application/octet-stream");
                 case "EnhancedHeroScoreList" when session is not null:
                     var dispatchAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);

@@ -1088,6 +1088,141 @@ public sealed class WarWebTests
         }
     }
 
+    [Theory]
+    [InlineData(194203, 7727)]
+    [InlineData(194202, 7695)]
+    public async Task LegendPackageClaimGrantsClearedEpisodeExtrasWithoutReplay(int goods, int package)
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            string token, key, claim;
+            JsonObject received;
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                (token, key) = await CreateAccountAsync(server, client);
+                var initial = await Send(client, token, key, "GetDynamicStoryInfo?");
+                await PrepareLegendCatchupAsync(server, initial, activated: false);
+                Assert.Equal(0, (int)LegendEpisode(await Send(client, token, key, "GetDynamicStoryInfo?"), 10101)["plusReward"]!);
+                await Send(client, token, key, $"BuyGoods?goodsID={goods}&purchseQty=1&cKey=legend-catchup");
+                var mail = Assert.Single((await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray(),
+                    row => (int?)row?["mNo"] == goods)!;
+                Assert.Equal(0, (int)LegendEpisode(await Send(client, token, key, "GetDynamicStoryInfo?"), 10101)["plusReward"]!);
+                claim = $"AcquireMailItem?mailNo={mail["no"]}&chosenType=0&pickItemID=-1&cKey=activate-catchup";
+                received = await Send(client, token, key, claim);
+                Assert.Equal(package, (int)received["packageID"]!);
+                var term = Assert.Single(received["newTermService"]!.AsArray())!;
+                Assert.Equal(11104, (int)term["newAbilityID"]!);
+                Assert.Equal(1, (int)term["newAbilityValue"]!);
+                Assert.True((long)term["newAbilityExpireTime"]! > (long)term["newAbilityRewardTime"]!);
+                var material = Assert.Single(received["dynamicPlusRewardList"]!.AsArray())!;
+                Assert.Equal(9802, (int)material["value"]!);
+                Assert.Equal(10, (int)material["qty"]!);
+                Assert.Contains(received["updateItemList"]!.AsArray(), row => (int?)row?["id"] == 9802);
+                var badges = received["attachEmblemList"]!.AsArray();
+                Assert.Equal(2, badges.Count);
+                Assert.Contains(badges, row => (int?)row?["emblemID"] == 32000020);
+                Assert.Contains(received["newMailList"]!.AsArray(), row => (int?)row?["id"] == 2410);
+                foreach (var episode in new[] { 10101, 10102, 10103, 10705, 10710 })
+                {
+                    var progress = LegendEpisode(received, episode);
+                    Assert.Equal(1, (int)progress["plusReward"]!);
+                    Assert.Equal(2, (int)progress["clearCount"]!);
+                }
+                Assert.Equal(0, (int)LegendEpisode(received, 10104)["plusReward"]!);
+                Assert.True(JsonNode.DeepEquals(received, await Send(client, token, key, claim)));
+            }
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                Assert.True(JsonNode.DeepEquals(received, await Send(client, token, key, claim)));
+                Assert.Equal(1, (int)LegendEpisode(await Send(client, token, key, "GetDynamicStoryInfo?"), 10705)["plusReward"]!);
+                Assert.Single((await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray(),
+                    row => (int?)row?["aID"] == 2410);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task FirstLegendVisitRecoversAlreadyActivatedPackageExtrasByMailOnlyOnce()
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            string token, key;
+            JsonArray remaining;
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                (token, key) = await CreateAccountAsync(server, client);
+                var initial = await Send(client, token, key, "GetDynamicStoryInfo?");
+                await PrepareLegendCatchupAsync(server, initial, activated: true);
+                Assert.Empty((await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray());
+                var legend = await Send(client, token, key, "GetDynamicStoryInfo?");
+                Assert.Equal(1, (int)LegendEpisode(legend, 10101)["plusReward"]!);
+                Assert.Equal(2, (int)LegendEpisode(legend, 10101)["clearCount"]!);
+                Assert.Equal(0, (int)LegendEpisode(legend, 10104)["plusReward"]!);
+                var mail = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
+                Assert.Equal(4, mail.Count);
+                Assert.Single(mail, row => (int?)row?["aID"] == 9802 && (int?)row?["aQty"] == 10);
+                Assert.Single(mail, row => (int?)row?["aID"] == 2410 && (int?)row?["aType"] == 307);
+                var emblem = mail.First(row => (int?)row?["aID"] == 32000020)!;
+                var emblemRequest = $"AcquireMailItem?mailNo={emblem["no"]}&chosenType=0&pickItemID=-1&cKey=legend-recovered-emblem";
+                var claimed = await Send(client, token, key, emblemRequest);
+                Assert.Equal(32000020, (int)Assert.Single(claimed["attachEmblemList"]!.AsArray())!["emblemID"]!);
+                Assert.True(JsonNode.DeepEquals(claimed, await Send(client, token, key, emblemRequest)));
+                remaining = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
+                Assert.Equal(3, remaining.Count);
+            }
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                var legend = await Send(client, token, key, "GetDynamicStoryInfo?");
+                Assert.Equal(1, (int)LegendEpisode(legend, 10705)["plusReward"]!);
+                Assert.True(JsonNode.DeepEquals(remaining, (await Send(client, token, key, "GetMailList?"))["mailList"]));
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    private static Task<bool> PrepareLegendCatchupAsync(WarServer server, JsonObject initial, bool activated) =>
+        server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "legend-catchup-fixture",
+            (account, _) =>
+            {
+                account.Balances.Single(row => row.Resource == "gcashFree").Amount = 10_000;
+                ShopPoints.SetBalance(account, 5_000);
+                var state = initial["dynamicStoryInfo"]!.DeepClone();
+                state["dynamicStory"] = JsonNode.Parse("""
+                    [{"storyID":1,"episode":[
+                        {"episodeID":10101,"clearCount":2,"plusReward":0},
+                        {"episodeID":10102,"clearCount":2,"plusReward":0},
+                        {"episodeID":10103,"clearCount":2,"plusReward":1},
+                        {"episodeID":10104,"clearCount":0,"plusReward":0},
+                        {"episodeID":10705,"clearCount":2,"plusReward":0},
+                        {"episodeID":10710,"clearCount":2,"plusReward":0}]}]
+                    """);
+                account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "dynamicStoryInfo",
+                    ValueJson = state.ToJsonString() });
+                if (activated)
+                    account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "termServiceList",
+                        ValueJson = """[{"abilityID":11104,"expireTime":4102412400,"value":1}]""" });
+                return new GameMasterMutation<bool>(true, "");
+            });
+
+    private static JsonObject LegendEpisode(JsonObject response, int episode) =>
+        response["dynamicStoryInfo"]!["dynamicStory"]![0]!["episode"]!.AsArray().OfType<JsonObject>()
+            .Single(row => (int?)row["episodeID"] == episode);
+
     private static readonly MffPacketCodec Codec = new();
 
     private static string TemporaryDirectory() => Path.Combine(Path.GetTempPath(), "mff-war-web", Guid.NewGuid().ToString("N"));

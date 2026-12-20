@@ -393,3 +393,4 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 - MuMu 第三轮反馈核对 `INVEN_TAB`、`REWARD_ATTRIBUTE`、`MyMailInfo.ParseMail`。类型 300 没有背包页签，奖励大类 300 标为发邮件，原版邮箱将附件 300 放入随机补给。派遣升级邮件来源为 110。剧情 `CombineStoryRewardOK` 同时应用获奖库存和碎片消耗，合成场景播放开箱动画并展示回包奖励。剧情池 4010001／4020001 的同号物品名是测试字符串，剧情界面标题另有对应中文键。旧档中三只库存箱分别按派遣补给和剧情内容礼物恢复。 [复测修订](../docs/phase37-war.md#mumu-实机反馈修订)
 - 主题第 13 组 5300001 追加豪华奖 14009 关联 `ITEM_SAVINGTHEME` 的 `PowerSavingTheme9`。同版背包页签支持类型 800。使用请求回传主题 ID 与道具余量，已拥有主题列表由 Login2 和列表事务读取逗号分隔的字符串。阶段回归验证领取、使用、反复切换、重放和重启。 [复测修订](../docs/phase37-war.md#mumu-实机反馈修订)
 - 用户在原版 12.4.1 MuMu 中复测确认派遣升级箱、妖精皇后省电背景和普通／终极剧情补给无问题，Phase37 按已验收范围收尾。 [阶段验收与后续事项](../docs/phase37-war.md)
+- 用户确认传奇已通关篇章可直接补领额外奖。同版 `SceneDynamic.BuyGoodsOk` 与 `MyMailInfo.ParseReward` 都读取 `dynamicPlusRewardList`，邮箱还应用 `dynamicStoryInfo`、`newTermService` 和 `attachEmblemList`。本地走既有礼包取货流程，已激活旧档打开传奇时补发遗漏的奖励邮件。 [Phase37 战争五项](../docs/phase37-war.md#本轮补齐)

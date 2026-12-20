@@ -14,10 +14,11 @@ public sealed record ReceiveNormalMail(bool IncludeEnergy);
 public sealed record MailClaim(IReadOnlyList<long> Numbers, IReadOnlyList<MailReward> Rewards,
     IReadOnlyList<AccountItem> UpdatedItems, int PendingCount, MailReward? SentReward = null,
     JsonObject? Hero = null, JsonObject? Agent = null, JsonArray? SquadProgress = null, long? Representative = null,
-    int? PackageId = null, IReadOnlyList<MailReward>? PostedRewards = null, WarPaidKind? Activated = null);
+    int? PackageId = null, IReadOnlyList<MailReward>? PostedRewards = null, WarPaidKind? Activated = null,
+    int? ActivatedAbility = null, LegendExtraClaim? LegendExtras = null, ShopEmblemGrants? Emblems = null);
 
 public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemContent emblems,
-    MailboxContent content, RewardInventory inventory, CraftingHeroRewards? craftingHeroes = null)
+    MailboxContent content, RewardInventory inventory, EmblemService emblemService, CraftingHeroRewards? craftingHeroes = null)
 {
     private const string Messages = "mailboxMessages";
     private const string EmblemChoices = "emblemCollectionChoices";
@@ -207,7 +208,8 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
     }
 
     public Task<JsonObject?> ReceiveAsync(AccountSession session, string fingerprint, ReceiveMail request,
-        Func<Account, MailClaim, long, JsonObject> project, CancellationToken cancellationToken) =>
+        Func<Account, MailClaim, long, JsonObject> project,
+        Func<Account, int, long, LegendExtraClaim?> claimLegendExtras, CancellationToken cancellationToken) =>
         ExecuteAsync(session, "AcquireMailItem", fingerprint, (account, now) =>
         {
             var pendingChoices = Read(account, EmblemChoices);
@@ -255,12 +257,16 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
                         Queue(account, 1, now, expires, reward, attachment.Value);
                     else QueueNormal(account, 1, now, expires, reward);
                 }
+                var legendExtras = entitlement is { Kind: WarPaidKind.LegendExtra }
+                    ? claimLegendExtras(account, entitlement.Group, now) : null;
                 return claim with
                 {
                     PendingCount = Count(account, now),
                     PackageId = attachment.Type == 103 ? attachment.Value : null,
-                    PostedRewards = rewards,
+                    PostedRewards = rewards.Concat(legendExtras?.Posted ?? []).ToArray(),
                     Activated = entitlement?.Kind,
+                    ActivatedAbility = entitlement?.Ability,
+                    LegendExtras = legendExtras,
                 };
             }
             if (attachment.Type == 300 && request.Choice is null)
@@ -316,12 +322,18 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         IReadOnlyList<MailReward> rewards, long now)
     {
         var changed = new Dictionary<long, AccountItem>();
-        foreach (var reward in rewards)
+        var ordinary = rewards.Where(reward => !IsEmblem(reward)).ToArray();
+        foreach (var reward in ordinary)
             foreach (var item in Grant(account, reward))
                 changed[item.InstanceId] = item;
+        var badges = rewards.Where(IsEmblem).SelectMany(reward =>
+            Enumerable.Repeat(new ShopReward(reward.Type, reward.Value, 1), reward.Quantity)).ToArray();
+        var grantedEmblems = badges.Length > 0 ? emblemService.GrantShopRewards(account, badges, now) : null;
+        foreach (var item in grantedEmblems?.Items ?? []) changed[item.InstanceId] = item;
         foreach (var row in selected) rows.Remove(row);
         if (selected.Count != 0) AccountProgressFragments.Save(account, field, rows);
-        return new(selected.Select(x => (long)x["no"]!).ToArray(), rewards, changed.Values.ToArray(), Count(account, now));
+        return new(selected.Select(x => (long)x["no"]!).ToArray(), ordinary, changed.Values.ToArray(), Count(account, now),
+            Emblems: grantedEmblems);
     }
 
     private MailClaim? OpenRandom(Account account, JsonArray rows, JsonObject row, MailReward box, long now)
@@ -363,7 +375,9 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
     }
 
     private bool CanGrant(MailReward reward) => reward.Quantity > 0 &&
-        (reward.Type == 6 || inventory.CanGrantFixed(reward.Type, reward.Value));
+        (reward.Type == 6 || inventory.CanGrantFixed(reward.Type, reward.Value) || IsEmblem(reward));
+
+    private bool IsEmblem(MailReward reward) => reward.Type == 100 && emblemService.IsEmblem(reward.Value);
 
     private IReadOnlyList<AccountItem> Grant(Account account, MailReward reward)
     {

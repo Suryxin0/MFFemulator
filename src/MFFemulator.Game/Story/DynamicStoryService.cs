@@ -8,6 +8,8 @@ namespace MFFemulator.Game.Story;
 public sealed record EpisodeCompletion(int Episode, WarMissionRewards Granted, ShopEmblemGrants? Emblems = null,
     WarMissionRewards? Extra = null, ShopEmblemGrants? ExtraEmblems = null, bool Mailed = false);
 public sealed record LegendBattleLoot(WarMissionRewards Granted, ShopEmblemGrants? Emblems, int RemainingFragments);
+public sealed record LegendExtraClaim(WarMissionRewards Granted, ShopEmblemGrants? Emblems,
+    IReadOnlyList<MailReward> Posted);
 
 public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarContent content,
     WarMissionService awards, EmblemService emblems, JsonObject initial, ItemPackageContent packages, MailboxService mailbox)
@@ -26,6 +28,42 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
 
     public JsonObject Info(Account account) =>
         AccountProgressFragments.Read(account, Progress)?.AsObject() ?? initial.DeepClone().AsObject();
+
+    public LegendExtraClaim? ClaimPurchasedExtras(Account account, int story, long now) =>
+        ClaimClearedExtras(account, Info(account), story, now, mailAll: false);
+
+    public bool HasLegacyExtras(Account account, long now)
+    {
+        var info = AccountProgressFragments.Read(account, Progress);
+        return info is not null && content.EpisodeExtraAbilities.Any(entry =>
+            WarPaidEntitlement.OwnsAbility(account, entry.Value, now) && EligibleEpisodes(info.AsObject(), entry.Key).Any());
+    }
+
+    public Task<JsonObject?> RecoverLegacyExtrasAsync(AccountSession session, Func<Account, long, JsonObject> respond,
+        CancellationToken cancellationToken) => ExecuteAsync(session, "recover-extras", null, (account, now) =>
+        {
+            var info = Info(account);
+            foreach (var story in content.EpisodeExtraAbilities.Keys)
+                ClaimClearedExtras(account, info, story, now, mailAll: true);
+            return respond(account, now);
+        }, cancellationToken);
+
+    private LegendExtraClaim? ClaimClearedExtras(Account account, JsonObject info, int story, long now, bool mailAll)
+    {
+        if (!content.EpisodeExtraAbilities.TryGetValue(story, out var ability) ||
+            !WarPaidEntitlement.OwnsAbility(account, ability, now)) return null;
+        var claim = ClaimExtras(account, EligibleEpisodes(info, story), now, mailAll);
+        if (claim is not null) AccountProgressFragments.Save(account, Progress, info);
+        return claim;
+    }
+
+    private IEnumerable<(DynamicEpisode Episode, JsonObject Row)> EligibleEpisodes(JsonObject info, int story) =>
+        info["dynamicStory"]!.AsArray().OfType<JsonObject>()
+            .Where(row => (int?)row["storyID"] == story).SelectMany(row => row["episode"]!.AsArray().OfType<JsonObject>())
+            .Where(row => (int?)row["clearCount"] > 0 && (int?)row["plusReward"] is not > 0)
+            .Select(row => (Episode: content.Episodes.GetValueOrDefault((int?)row["episodeID"] ?? 0), Row: row))
+            .Where(entry => entry.Episode?.Story == story)
+            .Select(entry => (entry.Episode!, entry.Row));
 
     public Task<JsonObject?> StartAsync(AccountSession session, int episode, string? fingerprint,
         Func<Account, int, long, JsonObject> respond, CancellationToken cancellationToken) =>
@@ -51,7 +89,7 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
                 var extra = row is null ? null : ClaimExtra(account, data, row, now);
                 if (extra is not null) AccountProgressFragments.Save(account, Progress, info);
                 return respond(account, new(episode, new([], []), Extra: extra?.Granted,
-                    ExtraEmblems: extra?.Emblems, Mailed: extra?.Mailed == true), now);
+                    ExtraEmblems: extra?.Emblems, Mailed: extra?.Posted.Count > 0), now);
             }
             // The original episode screen sends this for both dialogue and
             // battles when it resumes. This path has no generic stage run.
@@ -147,58 +185,80 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
         var started = AccountProgressFragments.Read(account, Started);
         if ((int?)started?["id"] == episode.Id)
             AccountProgressFragments.Save(account, Started, new JsonObject { ["id"] = episode.Id, ["done"] = true });
-        return new(episode.Id, new(fixedRewards, items), emblemUpdates, extra?.Granted, extra?.Emblems, extra?.Mailed == true);
+        return new(episode.Id, new(fixedRewards, items), emblemUpdates, extra?.Granted, extra?.Emblems, extra?.Posted.Count > 0);
     }
 
-    private sealed record ExtraClaim(WarMissionRewards Granted, ShopEmblemGrants? Emblems, bool Mailed);
-
-    private ExtraClaim? ClaimExtra(Account account, DynamicEpisode episode, JsonObject row, long now)
+    private LegendExtraClaim? ClaimExtra(Account account, DynamicEpisode episode, JsonObject row, long now)
     {
         if ((int?)row["clearCount"] is not > 0 || (int?)row["plusReward"] is > 0 ||
             !content.EpisodeExtraAbilities.TryGetValue(episode.Story, out var ability) ||
             !WarPaidEntitlement.OwnsAbility(account, ability, now)) return null;
-        var candidates = content.EpisodeExtraRewards[episode.RewardGroup].ToArray();
-        if (candidates.Length == 0 || candidates.Any(reward => reward.Type switch
-            {
-                307 => !mailbox.SupportsSelector(reward.Value),
-                300 => !packages.Draws.TryGetValue(reward.Value, out var choices) ||
-                    choices.Any(choice => !awards.CanGrant(new(choice.Type, choice.Value, choice.Quantity)) &&
-                        !(choice.Type == 100 && emblems.IsEmblem(choice.Value))),
-                _ => !awards.CanGrant(reward) && !(reward.Type == 100 && emblems.IsEmblem(reward.Value)),
-            })) return null;
+        return ClaimExtras(account, [(episode, row)], now, mailAll: false);
+    }
+
+    private LegendExtraClaim? ClaimExtras(Account account, IEnumerable<(DynamicEpisode Episode, JsonObject Row)> episodes,
+        long now, bool mailAll)
+    {
         var rewards = new List<WarReward>();
         var badges = new List<ShopReward>();
-        var mailed = false;
-        foreach (var candidate in candidates)
+        var posted = new List<MailReward>();
+        var awarded = false;
+        foreach (var (episode, row) in episodes)
         {
-            if (candidate.Type == 307)
+            var candidates = content.EpisodeExtraRewards[episode.RewardGroup].ToArray();
+            if (candidates.Length == 0 || !candidates.All(CanClaim)) continue;
+            foreach (var candidate in candidates)
             {
-                for (var copy = 0; copy < candidate.Quantity; copy++) mailbox.QueueSelector(account, candidate.Value, now);
-                mailed = true;
-                continue;
-            }
-            if (candidate.Type == 300)
-            {
-                for (var copy = 0; copy < candidate.Quantity; copy++)
+                if (candidate.Type == 307)
                 {
-                    var roll = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1_000_000);
-                    var reward = packages.Draws[candidate.Value].First(choice => (roll -= choice.Weight) < 0);
-                    Add(reward.Type, reward.Value, reward.Quantity);
+                    for (var copy = 0; copy < candidate.Quantity; copy++)
+                    {
+                        mailbox.QueueSelector(account, candidate.Value, now);
+                        posted.Add(new(307, candidate.Value, 1));
+                    }
                 }
+                else if (candidate.Type == 300)
+                {
+                    for (var copy = 0; copy < candidate.Quantity; copy++)
+                    {
+                        var roll = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1_000_000);
+                        var reward = packages.Draws[candidate.Value].First(choice => (roll -= choice.Weight) < 0);
+                        Add(reward.Type, reward.Value, reward.Quantity);
+                    }
+                }
+                else Add(candidate.Type, candidate.Value, candidate.Quantity);
             }
-            else Add(candidate.Type, candidate.Value, candidate.Quantity);
+            row["plusReward"] = 1;
+            awarded = true;
         }
+        if (!awarded) return null;
+        if (mailAll)
+        {
+            foreach (var group in rewards.GroupBy(reward => (reward.Type, reward.Value)))
+                mailbox.QueueGift(account, now, new(group.Key.Type, group.Key.Value, group.Sum(reward => reward.Quantity)));
+            return new(new([], []), null, posted);
+        }
+
         var grantedBadges = badges.Count > 0 ? emblems.GrantShopRewards(account, badges, now) : null;
         var items = rewards.SelectMany(reward => awards.Grant(account, reward)).Concat(grantedBadges?.Items ?? [])
             .DistinctBy(item => item.InstanceId).ToArray();
-        row["plusReward"] = 1;
-        return new(new(rewards, items), grantedBadges, mailed);
+        return new(new(rewards, items), grantedBadges, posted);
 
         void Add(int type, int value, int count)
         {
-            if (type == 100 && emblems.IsEmblem(value)) badges.Add(new(type, value, count));
+            if (!mailAll && type == 100 && emblems.IsEmblem(value)) badges.Add(new(type, value, count));
             else rewards.Add(new(type, value, count));
         }
+
+        bool CanClaim(WarReward reward) => reward.Type switch
+        {
+            307 => mailbox.SupportsSelector(reward.Value),
+            300 => packages.Draws.TryGetValue(reward.Value, out var choices) &&
+                choices.All(choice => CanGrant(new(choice.Type, choice.Value, choice.Quantity))),
+            _ => CanGrant(reward),
+        };
+
+        bool CanGrant(WarReward reward) => awards.CanGrant(reward) || reward.Type == 100 && emblems.IsEmblem(reward.Value);
     }
 
     private static bool Cleared(JsonArray rows, int id) =>

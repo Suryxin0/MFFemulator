@@ -18,7 +18,8 @@ internal static class MailboxAgentFixture
             new SpecialEquipmentService(accounts, SpecialEquipmentContent.Load(PathFor("special-equipment-content.json"), index), index),
             new ArtifactService(accounts, artifact, index, ArtifactPrimaryWeights.Load(PathFor("artifact-primary-weights.json"), artifact)),
             new ComicCardService(accounts, cards, index, ComicCardProbabilities.Load(PathFor("official-probability-catalog.json.gz"), cards)));
-        var mailbox = new MailboxService(accounts, emblem, MailboxContent.Load(PathFor("mailbox-content.json.gz"), index), rewards);
+        var mailbox = new MailboxService(accounts, emblem, MailboxContent.Load(PathFor("mailbox-content.json.gz"), index), rewards,
+            new EmblemService(accounts, emblem, index, rewards));
         var agent = AgentContent.Load(PathFor("agent-content.json.gz"), index);
         const string name = "mailbox-agent";
         var id = await accounts.CreateAsync("[DEV ONLY] " + name);
