@@ -174,7 +174,7 @@ public sealed partial class WarWebTests
         var directory = TemporaryDirectory();
         try
         {
-            await using var server = new WarServer(directory);
+            await using var server = new WarServer(directory, draw: upper => upper - 1);
             using var client = server.CreateClient();
             var (token, key) = await CreateAccountAsync(server, client);
             var growth = server.Services.GetRequiredService<HigherGrowthContent>();

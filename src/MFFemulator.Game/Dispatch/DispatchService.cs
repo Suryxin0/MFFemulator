@@ -132,16 +132,17 @@ public sealed class DispatchService(IAccountReceiptStore accounts, WarContent co
             var rules = content.DispatchTimedRewards[chapter].Where(row => row.Vip <= vip && row.Seconds <= seconds);
             var eligible = rules.SelectMany(row => row.Pool > 0 ? content.Candidates[row.Pool] : [row.Reward])
                 .Where(reward => reward.Type != 3 && inventory.CanGrantFixed(reward.Type, reward.Value)).Distinct()
-                .GroupBy(reward => reward.Value == 46 ? 5 : reward.Type == 2 || reward.Value == 2001 ? 10 : 85)
-                .OrderBy(group => group.Key).ToArray();
-            for (var index = 0; index < seconds / 600 && eligible.Length > 0; index++)
+                .ToLookup(reward => reward.Value == 46 ? 0 : reward.Type == 2 || reward.Value == 2001 ? 1 : 2);
+            var categories = content.DispatchCategoryWeights.Where(row => eligible.Contains(row.Category)).ToArray();
+            for (var index = 0; index < seconds / 600 && categories.Length > 0; index++)
             {
-                var roll = draw(eligible.Sum(group => group.Key));
-                var category = eligible.First(group => (roll -= group.Key) < 0);
-                var varieties = category.GroupBy(row => (row.Type, row.Value)).OrderBy(group => group.Key).ToArray();
+                var roll = draw(categories.Sum(row => row.Weight));
+                var category = categories.First(row => (roll -= row.Weight) < 0).Category;
+                var varieties = eligible[category].GroupBy(row => (row.Type, row.Value)).OrderBy(group => group.Key).ToArray();
                 var quantities = varieties[draw(varieties.Length)].OrderBy(row => row.Quantity).ToArray();
                 var quantityRoll = draw(100);
-                rewards.Add(quantities[Math.Min(quantities.Length - 1, quantityRoll < 90 ? 0 : quantityRoll < 99 ? 1 : 2)]);
+                var quantityIndex = content.DispatchQuantityWeights.First(row => (quantityRoll -= row.Weight) < 0).Index;
+                rewards.Add(quantities[Math.Min(quantities.Length - 1, quantityIndex)]);
             }
             assigned["lastRewardTimestamp"] = now - seconds % 60;
             AccountProgressFragments.Save(account, Chapters, chapters);

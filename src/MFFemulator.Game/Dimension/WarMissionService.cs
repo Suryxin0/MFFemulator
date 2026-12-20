@@ -54,7 +54,7 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
         var attempts = (long?)saved?["end"] == end ? (int?)saved?["attempts"] ?? 0 : 0;
         if (attempts >= content.DimensionTargetAttempts) return null;
         AccountProgressFragments.Save(account, key, new JsonObject { ["end"] = end, ["attempts"] = attempts + 1 });
-        if (draw(100) >= 60) return null;
+        if (draw(100) >= content.DimensionTargetDropPercent) return null;
 
         var targets = DimensionInfo(account, now)["rewardHeroList"]!.AsArray().OfType<JsonObject>()
             .Select(entry => entry[stage.HeroGroup.ToString(System.Globalization.CultureInfo.InvariantCulture)])
@@ -101,6 +101,7 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
             state["nextRewardMissioID"] = id;
             state["dailyRewardCount"] = checked(((int?)state["dailyRewardCount"] ?? 0) + claimed);
             SaveDimension(account, state, now);
+            DailyAchievementEvents.Record(account, DailyAchievementActivity.DimensionRewardClaimed, claimed);
             var epicChanged = EpicQuestService.RecordDimensionRewards(account, content, claimed);
             var response = respond(account, new(new(rewards, items.Values.ToArray()), epicChanged, mailed), now);
             if (key is not null) receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = response.ToJsonString() });

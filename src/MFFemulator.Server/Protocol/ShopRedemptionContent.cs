@@ -13,21 +13,28 @@ public sealed class ShopRedemptionContent
     private sealed record Source(string SourceVersion, string SourceShopVersion, string SourceSha256,
         string LocalizationSha256, string ProbabilityRevision, OfferRow[] Offers, int[] VipThresholds, ShopMileageTier[] MileageTiers,
         int FirstPurchaseSelector, Dictionary<int, ShopReward[]> PointSelectors);
-    private sealed record OfferRow(int Id, int Price, int DailyLimit, int Limit, long Starts, long Ends,
+    private sealed record OfferRow(int Id, string? Name, int Price, int DailyLimit, int Limit, long Starts, long Ends,
         int ResetType, int ResetValue, int Mileage, int VipGain, ShopReward Primary, ShopReward[] Bonus, TimedShopReward[] Timed,
         JsonObject ClientRow, WarPaidEntitlement? War);
 
     private ShopRedemptionContent(IReadOnlyDictionary<int, PointShopOffer> offers, IReadOnlyDictionary<int, JsonObject> rows,
-        PaidShopProgress progress)
+        PaidShopProgress progress, IReadOnlyDictionary<int, string> names, IReadOnlySet<int>? hidden = null)
     {
         Offers = offers;
         Rows = rows;
         Progress = progress;
+        Names = names;
+        this.hidden = hidden;
     }
 
     public IReadOnlyDictionary<int, PointShopOffer> Offers { get; }
     internal IReadOnlyDictionary<int, JsonObject> Rows { get; }
     public PaidShopProgress Progress { get; }
+    internal IReadOnlyDictionary<int, string> Names { get; }
+    private readonly IReadOnlySet<int>? hidden;
+
+    internal ShopRedemptionContent WithManagement(IReadOnlyDictionary<int, PointShopOffer> offers, IReadOnlySet<int> hidden) =>
+        new(offers, Rows, Progress, Names, hidden);
 
     public static ShopRedemptionContent Load(string path, UniformShopContent uniformShop, ItemIndexContent items,
         ItemPackageContent packages, RewardInventory inventory, MailboxService mailbox)
@@ -50,6 +57,7 @@ public sealed class ShopRedemptionContent
             throw new InvalidDataException("The client does not have the point shop's display token.");
         var offers = new Dictionary<int, PointShopOffer>();
         var rows = new Dictionary<int, JsonObject>();
+        var names = new Dictionary<int, string>();
         foreach (var row in source.Offers)
         {
             var priceType = (int?)row.ClientRow?["pT"] ?? 0;
@@ -83,13 +91,16 @@ public sealed class ShopRedemptionContent
                 row.ResetType == 1 && row.ResetValue is not (>= 1 and <= 28) ||
                 row.ResetType == 2 && row.ResetValue is not (>= 1 and <= 7)) continue;
             var rewards = primary.Concat(row.Bonus).ToArray();
-            var tierFourMaterialPack = row is { Id: 62610 or 62611, Primary.Type: 103 };
-            if (!rewards.All(reward => CanDeliver(reward) ||
-                    tierFourMaterialPack && reward is { Type: 307, Quantity: 1 } && mailbox.SupportsItemSelector(reward.Value) ||
+            bool CanDeliverOrderReward(ShopReward reward) =>
+                row is { Primary.Type: 103, War: null }
+                    ? (reward.Type != 100 || reward.Value != ShopPointItem.Id) &&
+                        mailbox.SupportsPurchasedPackageReward(reward, row.Primary.Value)
+                    : CanDeliver(reward);
+            if (!rewards.All(reward => CanDeliverOrderReward(reward) ||
                     row.War is { Kind: WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra } &&
                     (reward.Type == 500 || reward.Type == 200 &&
                         packages.ShopHeroChoices.GetValueOrDefault(row.Primary.Value)?.ContainsKey(reward.Value) == true)) ||
-                row.Timed.Any(x => x.Ends <= x.Starts || !CanDeliver(x.Reward))) continue;
+                row.Timed.Any(x => x.Ends <= x.Starts || !CanDeliverOrderReward(x.Reward))) continue;
             // The already authorized local material offer carries forward
             // the daily ledger and its independent availability.
             var existingLocalOffer = row.Id == 241076;
@@ -107,10 +118,11 @@ public sealed class ShopRedemptionContent
             clientRow["et"] = offer.Ends == 0 ? 4_102_412_400 : offer.Ends;
             clientRow["webLink"] = 0;
             rows.Add(row.Id, clientRow);
+            if (!string.IsNullOrWhiteSpace(row.Name)) names.Add(row.Id, row.Name);
         }
         if (offers.Count == 0) throw new InvalidDataException("No local point products can be fulfilled.");
         return new(offers, rows, new PaidShopProgress(source.VipThresholds, source.MileageTiers,
-            source.FirstPurchaseSelector, mailbox));
+            source.FirstPurchaseSelector, mailbox), names);
 
         bool CanDeliver(ShopReward reward) =>
             (reward.Type != 100 || reward.Value != ShopPointItem.Id) && inventory.CanResolve(reward);
@@ -119,13 +131,22 @@ public sealed class ShopRedemptionContent
     internal JsonArray EpicGoods(JsonArray? source)
     {
         var rows = source?.DeepClone().AsArray() ?? new JsonArray();
+        if (hidden is { Count: > 0 })
+            foreach (var row in rows.OfType<JsonObject>())
+                foreach (var field in new[] { "goodsID", "goodsID_IAP" })
+                    if ((int?)row[field] is int goods && hidden.Contains(goods)) row[field] = 0;
         foreach (var (id, point) in Offers)
         {
-            if (point.Offer.PriceType != 6 || point.War is not { Kind: WarPaidKind.EpicDeluxe } deluxe) continue;
+            if (hidden?.Contains(id) == true || point.Offer.PriceType != 6 ||
+                point.War is not { Kind: WarPaidKind.EpicDeluxe } deluxe) continue;
             var row = rows.OfType<JsonObject>().SingleOrDefault(entry => (int?)entry["eqgi"] == deluxe.Group);
             if (row is null)
             {
-                row = new JsonObject { ["eqgi"] = deluxe.Group, ["goodsID"] = deluxe.StandardGoods };
+                row = new JsonObject
+                {
+                    ["eqgi"] = deluxe.Group,
+                    ["goodsID"] = hidden?.Contains(deluxe.StandardGoods) == true ? 0 : deluxe.StandardGoods,
+                };
                 rows.Add(row);
             }
             row["goodsID_IAP"] = id;

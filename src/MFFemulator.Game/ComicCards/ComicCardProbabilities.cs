@@ -95,6 +95,12 @@ public sealed class ComicCardProbabilities
     internal int ConvertQuality(int grade, Func<int, int> draw) => Select(convert[grade], draw);
     internal int AwakenColor(Func<int, int> draw) => Select(colors, draw);
 
+    public ComicCardProbabilities ConfigureProbabilities(
+        Func<int, Outcome[], Outcome[]> upgradeWeights, Func<int, Outcome[], Outcome[]> convertWeights,
+        Func<Outcome[], Outcome[]> colorWeights) =>
+        new(upgrade.ToDictionary(pair => pair.Key, pair => upgradeWeights(pair.Key, pair.Value)),
+            convert.ToDictionary(pair => pair.Key, pair => convertWeights(pair.Key, pair.Value)), colorWeights(colors));
+
     private static int Select(Outcome[] outcomes, Func<int, int> draw)
     {
         // Keep the original million-point weights. An unassigned point
@@ -110,5 +116,5 @@ public sealed class ComicCardProbabilities
         }
     }
 
-    private sealed record Outcome(int Value, int Weight);
+    public sealed record Outcome(int Value, int Weight);
 }

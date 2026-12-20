@@ -31,7 +31,7 @@ public sealed partial class ArtifactService
         // User-approved local rule. Partial progress belongs to the
         // incoming artifact, and survives only when its integer level stays the same.
         if (transferred != level) progress = 0;
-        var option = OptionsAtLevel(source.ItemId, details, transferred);
+        var option = OptionsAtLevel(source.ItemId, details, transferred, preservePrimary: transferred == level);
         var reply = ProjectItem(source);
         var equip = details.DeepClone().AsObject();
         foreach (var field in new[] { "isn", "qty", "wear", "lockYN", "enPt" }) equip.Remove(field);

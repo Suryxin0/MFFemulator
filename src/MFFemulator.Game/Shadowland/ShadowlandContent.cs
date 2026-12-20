@@ -22,6 +22,8 @@ public sealed record ShadowlandContent(IReadOnlyDictionary<int, ShadowlandFloor>
     public IReadOnlyDictionary<int, ShadowlandStage> InfiniteStages { get; init; } = new Dictionary<int, ShadowlandStage>();
     public ShadowlandTokenBenefit? TokenBenefit { get; init; }
     public ShadowlandQuest? Quest { get; init; }
+    public int[]? QuestWeights { get; init; }
+    public IReadOnlyDictionary<int, int>? InfiniteStageWeights { get; init; }
 
     public static ShadowlandContent Load(string path, ItemIndexContent index)
     {

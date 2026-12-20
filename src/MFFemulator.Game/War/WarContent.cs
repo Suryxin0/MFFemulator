@@ -99,6 +99,18 @@ public sealed record WarContent(
     public required int DimensionGoldRefreshes { get; init; }
     public required int DimensionCashPrice { get; init; }
     public required int DimensionCashIncrease { get; init; }
+    public int DimensionTargetDropPercent { get; init; } = 60;
+    public int DimensionExtraDropPercent { get; init; } = 50;
+    public int EpicMaterialDropPercent { get; init; } = 10;
+    public int LegendEmblemDropPercent { get; init; } = 80;
+    public (int Units, int Weight)[] StoreGaugeChances { get; init; } = [(6, 2), (5, 10), (3, 88)];
+    public (int Category, int Weight)[] DispatchCategoryWeights { get; init; } = [(0, 5), (1, 10), (2, 85)];
+    public (int Index, int Weight)[] DispatchQuantityWeights { get; init; } = [(0, 90), (1, 9), (2, 1)];
+    public IReadOnlyDictionary<int, int> StoryPieceChanceByBonus { get; init; } = new Dictionary<int, int>();
+    public IReadOnlyDictionary<(int Theme, int Difficulty, int Pool), IReadOnlyDictionary<WarReward, int>>
+        StoryPieceMaterialWeights { get; init; } = new Dictionary<(int, int, int), IReadOnlyDictionary<WarReward, int>>();
+
+    public int StoryPieceChance(int bonus) => StoryPieceChanceByBonus.GetValueOrDefault(bonus, 25 * (bonus + 1));
 
     public IReadOnlyDictionary<int, ShopReward[]> LocalItemDraws(ItemIndexContent items)
     {

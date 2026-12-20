@@ -1,0 +1,143 @@
+@page
+@model ShopCatalogModel
+@{
+    ViewData["Title"] = "商城目录";
+}
+<section class="page-heading">
+    <h1>商城目录</h1>
+    <a asp-page="/Shop">商城积分</a>
+</section>
+@if (Model.Notice is not null)
+{
+    <p class="notice" role="status">@Model.Notice</p>
+}
+@if (Model.Selected is { } selected)
+{
+    <section class="create-panel">
+        <h2>@selected.Name · #@selected.Id</h2>
+        <p class="metadata">
+            类别 @ShopCatalogModel.CategoryName(selected.Category) · 原销售期 @ShopCatalogModel.FormatDate(selected.Starts) 至 @ShopCatalogModel.FormatDate(selected.Ends)
+            · 当前 @Model.SellingStatus(selected)
+            @if (Model.HasPendingEdit(selected))
+            {
+                <span class="selected">有变更待重启</span>
+            }
+        </p>
+        <form method="post" asp-page-handler="Listing" class="toolbar">
+            <input type="hidden" name="id" value="@selected.Id" />
+            <input type="hidden" name="revision" value="@Model.Pending.Revision" />
+            <input type="hidden" name="query" value="@Model.Query" />
+            <input type="hidden" name="category" value="@Model.Category" />
+            <input type="hidden" name="pageNumber" value="@Model.PageNumber" />
+            <label for="publication">销售设置</label>
+            <select id="publication" name="publication">
+                @foreach (var option in Enum.GetValues<ShopCatalogModel.Publication>())
+                {
+                    <option value="@option" selected="@(Model.Configured(selected.Id) == option)">@ShopCatalogModel.Label(option)</option>
+                }
+            </select>
+            <button type="submit">保存销售设置</button>
+        </form>
+        @if (selected.Package is not null)
+        {
+            <section class="configuration-section">
+                <h2>组合包发货</h2>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>原目录内容</th><th>当前发货</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><ul>
+                                    @foreach (var line in selected.Package)
+                                    {
+                                        <li>@Model.RewardName(line) ×@line.Quantity</li>
+                                    }
+                                </ul></td>
+                                <td><ul>
+                                    @foreach (var line in Model.Contents(selected, saved: false))
+                                    {
+                                        <li>@Model.RewardName(line) ×@line.Quantity</li>
+                                    }
+                                </ul></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                @if (selected.Bonuses.Count > 0)
+                {
+                    <p class="metadata">限时加赠</p>
+                    <ul>
+                        @foreach (var bonus in selected.Bonuses)
+                        {
+                            <li>@Model.RewardName(bonus.Reward) ×@bonus.Reward.Quantity · @ShopCatalogModel.FormatDate(bonus.Starts) 至 @ShopCatalogModel.FormatDate(bonus.Ends)</li>
+                        }
+                    </ul>
+                }
+                <form method="post" asp-page-handler="Package" class="configuration-form">
+                    <input type="hidden" name="id" value="@selected.Id" />
+                    <input type="hidden" name="revision" value="@Model.Pending.Revision" />
+                    <input type="hidden" name="query" value="@Model.Query" />
+                    <input type="hidden" name="category" value="@Model.Category" />
+                    <input type="hidden" name="pageNumber" value="@Model.PageNumber" />
+                    <label for="contents">发货内容</label>
+                    <p class="help" id="contents-help">每行填「类型, 编号, 数量」。普通物品类型为 100，金币为 3、编号为 0。重启后新订单采用已保存内容，已有订单保留购买时的内容。客户端内置的组合包说明可能仍显示原版内容。</p>
+                    <textarea id="contents" name="contents" rows="7" aria-describedby="contents-help">@ShopCatalogModel.FormatPackage(Model.Contents(selected, saved: true))</textarea>
+                    <div class="toolbar">
+                        <button type="submit">保存发货内容</button>
+                        <button type="submit" name="restore" value="true" class="secondary">恢复原目录</button>
+                    </div>
+                </form>
+            </section>
+        }
+    </section>
+}
+<form method="get" class="toolbar">
+    <label for="query">搜索商品</label>
+    <input id="query" type="search" name="query" value="@Model.Query" placeholder="商品编号、奖励编号或名称" />
+    <label for="category">类别</label>
+    <select id="category" name="category">
+        <option value="">全部</option>
+        @foreach (var category in Model.Categories)
+        {
+            <option selected="@(Model.Category == category)" value="@category">@ShopCatalogModel.CategoryName(category)</option>
+        }
+    </select>
+    <button type="submit" class="secondary">查询</button>
+</form>
+<p class="metadata">@Model.ResultCount 个商品 · 当前客户端目录版本 @Model.CatalogVersion</p>
+<div class="table-scroll">
+    <table>
+        <thead><tr><th>商品</th><th>类别</th><th>当前</th><th>已保存</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td>@row.Name <small>#@row.Id · @row.Icon</small></td>
+                    <td>@ShopCatalogModel.CategoryName(row.Category)</td>
+                    <td>@Model.SellingStatus(row)</td>
+                    <td>@ShopCatalogModel.Label(Model.Configured(row.Id))
+                        @if (Model.HasPendingEdit(row))
+                        {
+                            <small>重启后生效</small>
+                        }
+                    </td>
+                    <td><a asp-page="/ShopCatalog" asp-route-id="@row.Id" asp-route-query="@Model.Query" asp-route-category="@Model.Category" asp-route-pageNumber="@Model.PageNumber" aria-label="编辑商品 @row.Id">编辑</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (Model.PageCount > 1)
+{
+    <nav class="toolbar configuration-section" aria-label="目录分页">
+        @if (Model.PageNumber > 1)
+        {
+            <a asp-page="/ShopCatalog" asp-route-query="@Model.Query" asp-route-category="@Model.Category" asp-route-pageNumber="@(Model.PageNumber - 1)">上一页</a>
+        }
+        <span>第 @Model.PageNumber / @Model.PageCount 页</span>
+        @if (Model.PageNumber < Model.PageCount)
+        {
+            <a asp-page="/ShopCatalog" asp-route-query="@Model.Query" asp-route-category="@Model.Category" asp-route-pageNumber="@(Model.PageNumber + 1)">下一页</a>
+        }
+    </nav>
+}

@@ -10,10 +10,11 @@ namespace MFFemulator.Game.Story;
 public sealed record HiddenStoryOpening(JsonObject Room, JsonObject Overview, IReadOnlyList<InventoryAmount> Used);
 public sealed record HiddenStoryStart(int GameKey, WarStage Stage, int TeamSize);
 public sealed record HiddenStoryFinish(JsonObject Room, JsonObject Overview, WarMissionRewards Drops,
-    WarMissionRewards First, bool Mailed, long? ClearTicketsLeft, StageCollectionDrop? Collection);
+    WarMissionRewards First, bool Mailed, long? ClearTicketsLeft, StageCollectionDrop? Collection, ShieldBattleExperience? Shield = null);
 
 public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAccountStore accounts, WarContent war,
-    RewardInventory inventory, MailboxService mailbox, EpicQuestService epic, StageCollectionService collection, Func<int, int>? random = null)
+    RewardInventory inventory, MailboxService mailbox, EpicQuestService epic, StageCollectionService collection, Func<int, int>? random = null,
+    ShieldProgression? shield = null)
 {
     private const string State = "hiddenStoryState";
     private const string Highest = "hiddenStoryHighestStep";
@@ -69,7 +70,7 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
             var profile = AccountProgressFragments.Read(account, "accountInfo");
             var host = new JsonObject
             {
-                ["nick"] = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"Agent{account.Id}")),
+                ["nick"] = PlayerProfile.EncodedNickname(account),
                 ["repHeroId"] = profile?["repHeroId"]?.DeepClone() ?? JsonValue.Create(0),
                 ["repIconId"] = profile?["repIconId"]?.DeepClone() ?? JsonValue.Create(0),
                 ["allianceName"] = "", ["allianceID"] = 0,
@@ -120,7 +121,7 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
             do { gameKey = RandomNumberGenerator.GetInt32(1, int.MaxValue); }
             while (await runs.FindAsync(gameKey.ToString(CultureInfo.InvariantCulture), token) is not null);
             var response = respond(account, new(gameKey, stage, heroes.Count), now);
-            var saved = new JsonObject { ["hiddenRoom"] = id, ["start"] = response.DeepClone() };
+            var saved = new JsonObject { ["hiddenRoom"] = id, ["start"] = response.DeepClone(), ["spentEnergyAmount"] = stage.EnergyCost };
             if (autoRun > 0) saved["autoClearTicketSerial"] = clearTicketSerial;
             runs.Add(new StoryRun { GameKey = gameKey.ToString(CultureInfo.InvariantCulture), StageId = stageId,
                 ValueJson = saved.ToJsonString() }, key);
@@ -165,7 +166,7 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
                     inventory.CanGrantFixed(row.Type, row.Item)).ToArray();
                 if (candidates.Length > 0)
                 {
-                    var reward = candidates[draw(candidates.Length)];
+                    var reward = WeightedRewardChoice.Pick(candidates, row => row.Weight, draw);
                     drops.Add(new(reward.Type, reward.Item, reward.Minimum + draw(reward.Maximum - reward.Minimum + 1)));
                 }
                 if (prior < dungeon.PointTarget && total == dungeon.PointTarget)
@@ -186,7 +187,8 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
                 ? account.Items.SingleOrDefault(row => row.InstanceId == serial && row.ItemType == 301)?.Quantity ?? 0
                 : null;
             var result = respond(account, new(room.DeepClone().AsObject(), Overview(account, now),
-                awardedDrops, awardedFirst, mailed, clearTicketsLeft, cleared ? collection.RollClear(account, stage.Id, stage.Type, now) : null), now);
+                awardedDrops, awardedFirst, mailed, clearTicketsLeft, cleared ? collection.RollClear(account, stage.Id, stage.Type, now) : null,
+                cleared && (long?)saved["spentEnergyAmount"] is long spent ? shield?.AwardBattle(account, spent, now) : null), now);
             saved["finish"] = result.DeepClone();
             run.ValueJson = saved.ToJsonString();
             return result;

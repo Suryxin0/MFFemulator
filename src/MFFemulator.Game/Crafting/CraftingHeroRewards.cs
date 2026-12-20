@@ -9,22 +9,33 @@ internal sealed record CraftingHeroGrant(MailReward Reward, JsonObject? Hero = n
     JsonArray? SquadProgress = null, long? Representative = null);
 
 public sealed class CraftingHeroRewards(CraftingContent crafting, HigherGrowthContent heroes, HeroGrowthContent growth,
-    EquipmentContent equipment, SquadService squads, ItemPackageContent? packages = null)
+    EquipmentContent equipment, SquadService squads, ItemPackageContent? packages = null, MailboxContent? mail = null)
 {
     private readonly ILookup<(int Group, int Tier, int Grade, int Uniform), HigherHero> forms =
         heroes.Heroes.Values.ToLookup(x => (x.Group, x.Tier, x.Grade, x.Uniform));
 
     internal bool Supports(int pool) => Choices(pool) is { Count: > 0 };
+    internal bool Supports(int pool, int choice) => Choices(pool)?.ContainsKey(choice) == true;
+    internal bool SupportsPackage(int package, int choice) => mail?.PackageHeroes.GetValueOrDefault(package)?.ContainsKey(choice) == true;
 
     private IReadOnlyDictionary<int, CraftingHeroChoice>? Choices(int pool) =>
-        crafting.HeroChoices.GetValueOrDefault(pool) ?? packages?.ShopHeroChoices.GetValueOrDefault(pool);
+        crafting.HeroChoices.GetValueOrDefault(pool) ?? packages?.ShopHeroChoices.GetValueOrDefault(pool) ??
+        mail?.HeroSelectors.GetValueOrDefault(pool);
 
     internal ShopReward[]? Draw(int pool) => packages?.HeroMailDraws.GetValueOrDefault(pool);
 
-    internal CraftingHeroGrant? Grant(Account account, int pool, int choice, long now)
+    internal CraftingHeroGrant? Grant(Account account, int pool, int choice, long now) =>
+        Grant(account, Choices(pool), choice, now);
+
+    internal CraftingHeroGrant? GrantPackage(Account account, int package, int choice, long now) =>
+        Grant(account, mail?.PackageHeroes.GetValueOrDefault(package), choice, now);
+
+    private CraftingHeroGrant? Grant(Account account, IReadOnlyDictionary<int, CraftingHeroChoice>? candidates,
+        int choice, long now)
     {
-        if (Choices(pool) is not { } candidates || !candidates.TryGetValue(choice, out var reward) ||
-            !heroes.Heroes.TryGetValue(choice, out var target)) return null;
+        if (candidates is null || !candidates.TryGetValue(choice, out var reward) ||
+            !heroes.Heroes.TryGetValue(choice, out var target) || !growth.Summons.TryGetValue(target.Group, out var summon))
+            return null;
 
         var previous = account.Characters.SingleOrDefault(x => (int?)JsonNode.Parse(x.DetailsJson)?["gid"] == target.Group);
         HigherHero? source = null;
@@ -35,7 +46,7 @@ public sealed class CraftingHeroRewards(CraftingContent crafting, HigherGrowthCo
         var effective = source is null ? target : forms[(target.Group, Math.Max(source.Tier, target.Tier),
             Math.Max(source.Grade, target.Grade), source.Uniform)].SingleOrDefault();
         if (effective is null) return null;
-        var initial = growth.Summons[effective.Group].Hero;
+        var initial = summon.Hero;
         var value = previous is null ? initial.DeepClone().AsObject() : HeroGrowthService.Snapshot(previous);
         var level = (int)value["lv"]!;
         var experience = (long)value["exp"]!;

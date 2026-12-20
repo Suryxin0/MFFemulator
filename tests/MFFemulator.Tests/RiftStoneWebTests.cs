@@ -28,12 +28,17 @@ public sealed partial class WarWebTests
                     stages["stageClearInfo"]!.AsArray().Add(new JsonObject { ["id"] = 540305, ["cc"] = 1, ["br"] = 3 });
                     progress.ValueJson = stages.ToJsonString();
                     account.Balances.Single(row => row.Resource == "ge").Amount = 100;
+                    account.Progress.Add(new AccountProgress
+                    {
+                        Name = PlayerProfile.NicknameFragment, ValueJson = "\"裂缝测试\"",
+                    });
                     return new GameMasterMutation<bool>(true, "");
                 });
             var gm = server.Services.GetRequiredService<GameMasterService>();
             var ticket = Assert.Single((await gm.ReadAccountAsync(1))!.Items, row => row.ItemType == 301);
             var free = await Send(client, token, key, "OpenStoryHidden?grade=1&cKey=rift-auto-room");
             var dungeon = free["storyHiddenInfo"]!;
+            Assert.Equal(PlayerProfile.EncodeNickname("裂缝测试"), (string?)dungeon["hostInfo"]!["nick"]);
             var hash = (string)dungeon["hdHash"]!;
             var stage = 610001 + (int)dungeon["hdID"]! / 100 * 100;
             var rules = server.Services.GetRequiredService<WarContent>().Stages[stage];

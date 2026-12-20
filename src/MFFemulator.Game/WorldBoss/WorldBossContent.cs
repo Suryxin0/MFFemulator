@@ -15,7 +15,10 @@ public sealed record WorldBossMission(int Id, int Condition, int Value, int Argu
 
 public sealed record WorldBossLevel(int Level, long Points, WarReward? Reward = null);
 public sealed record RaidRewardCandidate(int Type, int Value, int Pool);
-public sealed record RaidBook(int Item, bool Favored);
+public sealed record RaidBook(int Item, bool Favored)
+{
+    public int Weight { get; init; } = Favored ? 2 : 1;
+}
 public sealed record RaidDailyRules(int InitialCost, int CostIncrement, int MaximumAttempts);
 public sealed record RaidRankRules(int Maximum, int PageSize);
 public sealed record RaidPotentialOutcome(int Points, int Weight);
@@ -34,6 +37,10 @@ public sealed record WorldBossContent(IReadOnlyDictionary<int, WorldBossStage> S
     RaidDailyRules Daily, RaidRankRules Rank, int BonusLimit, int BonusSelector,
     int DailyRewardLimit, int DeckLength, int UltimateType, int FirstLegendType, int LastLegendType, int MythicType)
 {
+    public int RareChance { get; init; } = 1;
+    public int RecordChance { get; init; } = 1;
+    public IReadOnlyDictionary<int, int[]> RarePickWeights { get; init; } = new Dictionary<int, int[]>();
+
     public static WorldBossContent Load(string path, ItemIndexContent items)
     {
         using var file = File.OpenRead(path);

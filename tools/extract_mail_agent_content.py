@@ -12,6 +12,7 @@ from extract_sword_content import read_tables
 def extract(bundle, mailbox_weights):
     tables = read_tables(bundle, {
         "ITEM", "RANDOM_PICK", "GAME_CONFIG", "AGENT_LV_ENCHANT", "AGENT_LV_ENCHANT_EXP", "AGENT_LV_ABILITY",
+        "HERO_LIST", "HERO_POTENTIAL", "ITEM_PACKAGE",
     })
     items = keyed(tables["ITEM"])
     selectors = {r["useValue"] for r in items.values() if r["itemType"] == 307}
@@ -25,6 +26,36 @@ def extract(bundle, mailbox_weights):
                for pool, rows in pools.items() if pool in selectors}
     if 2160 not in choices or any(r["type"] != 100 or r["value"] not in items for r in choices[2160]):
         raise ValueError("The same-version captured mailbox selector no longer maps to items.")
+    config = tables["GAME_CONFIG"]
+    heroes = keyed(tables["HERO_LIST"])
+    tier3_potential = config["FIRST_POTENTIAL_MAX_LEVEL"] + 1
+    tier3_groups = {row["heroGroupID"] for row in tables["HERO_POTENTIAL"]["list"]
+                    if row["potentialGrade"] == tier3_potential}
+
+    def hero_delivery(rows):
+        result = {}
+        for row in rows:
+            hero = heroes.get(row["value"])
+            if (row["qty"] != 1 or not hero or hero["uniformGroupId"] or hero["tier"] not in (1, 2, 3)
+                    or hero["tier"] > 1 and hero["grade"] != 6
+                    or hero["tier"] == 3 and hero["groupId"] not in tier3_groups
+                    or hero["heroMapRefundCount"] <= 0 or hero["heroMapId"] not in items):
+                return {}
+            result[row["value"]] = dict(fragment=hero["heroMapId"], refund=hero["heroMapRefundCount"])
+        return result
+
+    hero_selectors = {}
+    for pool_id in selectors:
+        candidates = pools[pool_id]
+        if all(row["Type"] == 200 for row in candidates):
+            delivery = hero_delivery(candidates)
+            if delivery and len(delivery) == len(candidates):
+                hero_selectors[pool_id] = delivery
+    package_heroes = {}
+    for package_id, package in keyed(tables["ITEM_PACKAGE"]).items():
+        delivery = hero_delivery(row for row in package["list"] if row["Type"] == 200)
+        if delivery:
+            package_heroes[package_id] = delivery
     random = {}
     for pool, weights in local_random.items():
         candidates = unique(pools[pool], lambda r: r["qty"], "mail random gold quantity")
@@ -33,7 +64,6 @@ def extract(bundle, mailbox_weights):
         if min(weights.values()) < 0 or sum(weights.values()) != 1_000_000:
             raise ValueError("Local random-mail weights do not form a full distribution.")
         random[pool] = [dict(weight=weights[qty], reward=dict(type=3, value=0, quantity=qty)) for qty in sorted(weights)]
-    config = tables["GAME_CONFIG"]
     enchant = unique(tables["AGENT_LV_ENCHANT"]["list"], lambda r: (r["itemType"], r["itemGrade"]), "Agent material")
     levels = unique(tables["AGENT_LV_ENCHANT_EXP"]["list"], lambda r: r["enchantLv"], "Agent enchant level")
     abilities = keyed(tables["AGENT_LV_ABILITY"])
@@ -41,7 +71,8 @@ def extract(bundle, mailbox_weights):
     if len(tokens) != 1 or levels.keys() != set(range(len(levels))) or not enchant or not abilities:
         raise ValueError("Incomplete Agent tables.")
     metadata = dict(schemaVersion=1, bundleSha256=hashlib.sha256(bundle.read_bytes()).hexdigest())
-    return (dict(metadata, selectors=choices, localRandom=random),
+    return (dict(metadata | {"schemaVersion": 2}, selectors=choices, localRandom=random,
+                 heroSelectors=hero_selectors, packageHeroes=package_heroes),
             dict(metadata, tokenItemId=tokens[0], resetGold=config["AGENT_RESET_COST"],
                  enchantMaterials=list(enchant.values()), enchantThresholds=[int(levels[i]["maxExp"]) for i in range(len(levels))],
                  abilities=abilities))

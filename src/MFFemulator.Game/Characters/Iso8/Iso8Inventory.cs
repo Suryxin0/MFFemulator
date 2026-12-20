@@ -45,7 +45,7 @@ public sealed partial class Iso8Service
             var item = account.Items.SingleOrDefault(x => x.InstanceId == serial);
             if (item is null || !CanRemove(item, worn) || count <= 0 || count > item.Quantity
                 || (IsIso8(item.ItemType) && item.Quantity != 1)
-                || (!IsIso8(item.ItemType) && item.ItemType is not (304 or 319))
+                || (!IsIso8(item.ItemType) && item.ItemType is not (IndividualEnhancementMaterialType or 319))
                 || content.Item(item.ItemId) is not { } info || (int)info["item_type"]! != item.ItemType)
                 return null;
             reward = checked(reward + count * (long)info["sell_price"]!);

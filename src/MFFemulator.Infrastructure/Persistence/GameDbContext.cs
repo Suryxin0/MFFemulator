@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MFFemulator.Infrastructure.Persistence;
 
-public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(options)
+public sealed partial class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(options)
 {
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<AccountBalance> Balances => Set<AccountBalance>();
@@ -52,6 +52,8 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
         // A finished season keeps its entrants and scores if an account is reset later.
         model.Entity<ZombieStanding>().HasKey(x => new { x.Season, x.AccountId, x.Generation });
         model.Entity<ZombieStanding>().HasIndex(x => new { x.AccountId, x.Generation });
+        ConfigureAlliance(model);
+        ConfigureFriendships(model);
     }
 }
 

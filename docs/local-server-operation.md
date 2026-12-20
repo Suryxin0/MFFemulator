@@ -18,13 +18,13 @@ $serial = '127.0.0.1:16384'
 
 ## 2. 启动或关闭本地服
 
-另开一个 PowerShell 窗口，执行下面的命令。把 `$dataDir` 换成你要继续使用的存档目录。本机 Phase37 的示例已填好。
+另开一个 PowerShell 窗口，执行下面的命令。示例已填入 12 月 16 日 E17 大号的新验收档。要继续其他本地账号的进度，将 `$dataDir` 换成对应存档目录。
 
 ```powershell
 Set-Location 'F:/Codex/MFFemulator'
 . ./tools/Use-ProjectCache.ps1
 
-$dataDir = 'F:/Codex/MFFemulator/runtime/development/phase37-war-fresh'
+$dataDir = 'F:/Codex/MFFemulator/runtime/development/phase51-e17'
 if (-not (Test-Path (Join-Path $dataDir 'mff.db'))) { throw '找不到现有存档，请核对路径。' }
 $bundleDir = (Resolve-Path 'research/private/12.4.1/bundle-each').Path
 $manifest = Join-Path $bundleDir 'manifest.json'
@@ -32,13 +32,13 @@ $manifest = Join-Path $bundleDir 'manifest.json'
 dotnet run --project src/MFFemulator.Server -c Release --no-launch-profile -- --urls http://127.0.0.1:5080 --MFF:DataDirectory $dataDir --MFF:BundleEachDirectory $bundleDir --MFF:BundleEachManifest $manifest
 ```
 
-服务启动后，打开管理页选测试账号，打开健康检查确认显示 `running`。结束测试时，在启动窗口按 **Ctrl+C**。下次用同一个 `$dataDir`，资源和进度会保留。 [管理页](http://127.0.0.1:5080/) · [健康检查](http://127.0.0.1:5080/health)
+服务启动后，打开管理页选 `E17 2026-12-16 acceptance`，打开健康检查确认显示 `running`。结束测试时，在启动窗口按 **Ctrl+C**。下次用同一个 `$dataDir`，资源和进度会保留。要回到 E17 验收起点，请用对应的基线备份。 [管理页](http://127.0.0.1:5080/) · [物品与资源](http://127.0.0.1:5080/Items) · [装备定制](http://127.0.0.1:5080/Equipment) · [健康检查](http://127.0.0.1:5080/health)
 
 若提示 5080 被占用，先看管理页是否已经在运行正确的存档。需要查后台进程时，可运行 `Get-NetTCPConnection -LocalPort 5080 -State Listen` 看 PID，再到任务管理器确认。
 
 ## 3. 在本地服和官服之间切换
 
-启动 MuMu，完整退出游戏。下面每条命令都可以从任意 PowerShell 窗口直接复制，脚本会用本机默认 ADB 地址。命令里的 `phase34-mailbox-agent` 是连接记录目录。启动服务时仍用第 2 节的 `phase37-war-fresh` 存档目录。
+启动 MuMu，完整退出游戏。下面每条命令都可以从任意 PowerShell 窗口直接复制，脚本会用本机默认 ADB 地址。命令里的 `phase34-mailbox-agent` 是连接记录目录，账号存档由第 2 节的 `$dataDir` 决定。
 
 **切到本地服**，先启动服务，再执行这条。
 

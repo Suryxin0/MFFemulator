@@ -1,0 +1,1429 @@
+{
+  "schemaVersion": 1,
+  "sourceVersion": "12.4.1",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "starterTasks": [
+    1011080,
+    1011090,
+    1011050,
+    1011070,
+    1011060
+  ],
+  "definitions": [
+    {
+      "id": 110000,
+      "group": 0,
+      "activity": 20,
+      "goal": 5,
+      "value1": 1,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 25
+        }
+      ]
+    },
+    {
+      "id": 1011050,
+      "group": 1001,
+      "activity": 25,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1011060,
+      "group": 1001,
+      "activity": 183,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1011070,
+      "group": 1001,
+      "activity": 83,
+      "goal": 10,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1011080,
+      "group": 1001,
+      "activity": 165,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1011090,
+      "group": 1001,
+      "activity": 166,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1011100,
+      "group": 1001,
+      "activity": 62,
+      "goal": 10000,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1011110,
+      "group": 1001,
+      "activity": 8,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1014020,
+      "group": 1004,
+      "activity": 25,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1014030,
+      "group": 1004,
+      "activity": 6,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 99999,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1014050,
+      "group": 1004,
+      "activity": 12,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1014070,
+      "group": 1004,
+      "activity": 43,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1014090,
+      "group": 1004,
+      "activity": 41,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1014100,
+      "group": 1004,
+      "activity": 166,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1014110,
+      "group": 1004,
+      "activity": 165,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1015020,
+      "group": 1005,
+      "activity": 25,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1015030,
+      "group": 1005,
+      "activity": 6,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 99999,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1015050,
+      "group": 1005,
+      "activity": 12,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1015070,
+      "group": 1005,
+      "activity": 43,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1015090,
+      "group": 1005,
+      "activity": 41,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1015130,
+      "group": 1005,
+      "activity": 166,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1015150,
+      "group": 1005,
+      "activity": 165,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1015160,
+      "group": 1005,
+      "activity": 45,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1016020,
+      "group": 1006,
+      "activity": 25,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1016030,
+      "group": 1006,
+      "activity": 6,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 99999,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1016050,
+      "group": 1006,
+      "activity": 12,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1016070,
+      "group": 1006,
+      "activity": 43,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1016090,
+      "group": 1006,
+      "activity": 41,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1016100,
+      "group": 1006,
+      "activity": 3,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1016150,
+      "group": 1006,
+      "activity": 166,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1016170,
+      "group": 1006,
+      "activity": 165,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1016180,
+      "group": 1006,
+      "activity": 268,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1017020,
+      "group": 1007,
+      "activity": 25,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1017030,
+      "group": 1007,
+      "activity": 6,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 99999,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1017050,
+      "group": 1007,
+      "activity": 12,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1017070,
+      "group": 1007,
+      "activity": 43,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1017090,
+      "group": 1007,
+      "activity": 41,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1017100,
+      "group": 1007,
+      "activity": 3,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1017110,
+      "group": 1007,
+      "activity": 68,
+      "goal": 1,
+      "value1": 99998,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1017150,
+      "group": 1007,
+      "activity": 45,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 30
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 700
+        }
+      ]
+    },
+    {
+      "id": 1017160,
+      "group": 1007,
+      "activity": 166,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1017180,
+      "group": 1007,
+      "activity": 165,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1017190,
+      "group": 1007,
+      "activity": 239,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1017200,
+      "group": 1007,
+      "activity": 268,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1018020,
+      "group": 1008,
+      "activity": 25,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1018030,
+      "group": 1008,
+      "activity": 12,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1018050,
+      "group": 1008,
+      "activity": 13,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1018070,
+      "group": 1008,
+      "activity": 43,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1018090,
+      "group": 1008,
+      "activity": 41,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1018100,
+      "group": 1008,
+      "activity": 3,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1018110,
+      "group": 1008,
+      "activity": 68,
+      "goal": 1,
+      "value1": 99998,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1018150,
+      "group": 1008,
+      "activity": 45,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 30
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 700
+        }
+      ]
+    },
+    {
+      "id": 1018160,
+      "group": 1008,
+      "activity": 166,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1018170,
+      "group": 1008,
+      "activity": 122,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 99999,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1018180,
+      "group": 1008,
+      "activity": 165,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1018190,
+      "group": 1008,
+      "activity": 239,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1018200,
+      "group": 1008,
+      "activity": 268,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1019020,
+      "group": 1009,
+      "activity": 25,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1019040,
+      "group": 1009,
+      "activity": 13,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1019060,
+      "group": 1009,
+      "activity": 43,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1019080,
+      "group": 1009,
+      "activity": 41,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1019090,
+      "group": 1009,
+      "activity": 3,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1019100,
+      "group": 1009,
+      "activity": 12,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1019140,
+      "group": 1009,
+      "activity": 46,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 30
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 700
+        }
+      ]
+    },
+    {
+      "id": 1019150,
+      "group": 1009,
+      "activity": 82,
+      "goal": 1,
+      "value1": 1,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 50
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 1000
+        }
+      ]
+    },
+    {
+      "id": 1019160,
+      "group": 1009,
+      "activity": 68,
+      "goal": 1,
+      "value1": 99998,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1019170,
+      "group": 1009,
+      "activity": 166,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    },
+    {
+      "id": 1019180,
+      "group": 1009,
+      "activity": 122,
+      "goal": 1,
+      "value1": 99999,
+      "value2": 99999,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 700
+        }
+      ]
+    },
+    {
+      "id": 1019190,
+      "group": 1009,
+      "activity": 165,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 1000
+        }
+      ]
+    },
+    {
+      "id": 1019200,
+      "group": 1009,
+      "activity": 239,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 420
+        }
+      ]
+    },
+    {
+      "id": 1019210,
+      "group": 1009,
+      "activity": 268,
+      "goal": 1,
+      "value1": 0,
+      "value2": 0,
+      "rewards": [
+        {
+          "type": 2,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 999,
+          "value": 0,
+          "quantity": 560
+        }
+      ]
+    }
+  ]
+}

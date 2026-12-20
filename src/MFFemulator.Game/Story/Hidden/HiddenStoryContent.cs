@@ -1,12 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Game.Story;
 
 public sealed record HiddenStoryDay(int Group, int Dungeon, int OpenLimit, int JoinLimit, int DailyRewardGroup);
 public sealed record HiddenStoryDungeon(int Id, int Chapter, int Grade, int ClearLimit, int PointTarget, int Duration, int RewardGroup);
-public sealed record HiddenStoryDrop(int Type, int Item, int Minimum, int Maximum);
+public sealed record HiddenStoryDrop(int Type, int Item, int Minimum, int Maximum)
+{
+    public int Weight { get; init; } = WeightedRewardChoice.UniformWeight;
+}
 
 public sealed record HiddenStoryContent(int UnlockStage, IReadOnlyDictionary<int, HiddenStoryDay> Days,
     IReadOnlyDictionary<int, WarReward> OpeningPrices,

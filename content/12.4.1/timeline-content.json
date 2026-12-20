@@ -1,0 +1,765 @@
+{
+  "schemaVersion": 2,
+  "sourceVersion": "12.4.1",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "startingKeys": 5,
+  "cardGroup": 12,
+  "challengerPreviewSize": 3,
+  "leagues": [
+    {
+      "id": 1,
+      "promotionType": 2,
+      "promotion": 2099,
+      "promotionLeague": 2,
+      "demotionType": 0,
+      "demotion": 0,
+      "demotionLeague": 1,
+      "size": 0
+    },
+    {
+      "id": 2,
+      "promotionType": 2,
+      "promotion": 2099,
+      "promotionLeague": 3,
+      "demotionType": 2,
+      "demotion": 2000,
+      "demotionLeague": 1,
+      "size": 0
+    },
+    {
+      "id": 3,
+      "promotionType": 2,
+      "promotion": 2099,
+      "promotionLeague": 4,
+      "demotionType": 2,
+      "demotion": 2000,
+      "demotionLeague": 2,
+      "size": 0
+    },
+    {
+      "id": 4,
+      "promotionType": 2,
+      "promotion": 2099,
+      "promotionLeague": 5,
+      "demotionType": 2,
+      "demotion": 2000,
+      "demotionLeague": 3,
+      "size": 0
+    },
+    {
+      "id": 5,
+      "promotionType": 1,
+      "promotion": 25,
+      "promotionLeague": 6,
+      "demotionType": 2,
+      "demotion": 2000,
+      "demotionLeague": 4,
+      "size": 0
+    },
+    {
+      "id": 6,
+      "promotionType": 0,
+      "promotion": 0,
+      "promotionLeague": 6,
+      "demotionType": 1,
+      "demotion": 25,
+      "demotionLeague": 5,
+      "size": 50
+    }
+  ],
+  "rankRewards": [
+    {
+      "league": 1,
+      "rankType": 1,
+      "minimum": 1,
+      "maximum": 1,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1000
+        }
+      ]
+    },
+    {
+      "league": 1,
+      "rankType": 1,
+      "minimum": 2,
+      "maximum": 10,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 500
+        }
+      ]
+    },
+    {
+      "league": 1,
+      "rankType": 1,
+      "minimum": 11,
+      "maximum": 50,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 250
+        }
+      ]
+    },
+    {
+      "league": 1,
+      "rankType": 1,
+      "minimum": 51,
+      "maximum": 100,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 125
+        }
+      ]
+    },
+    {
+      "league": 1,
+      "rankType": 2,
+      "minimum": 0,
+      "maximum": 199,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 70
+        }
+      ]
+    },
+    {
+      "league": 1,
+      "rankType": 2,
+      "minimum": 200,
+      "maximum": 1099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 50
+        }
+      ]
+    },
+    {
+      "league": 1,
+      "rankType": 2,
+      "minimum": 1100,
+      "maximum": 3099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 30
+        }
+      ]
+    },
+    {
+      "league": 1,
+      "rankType": 2,
+      "minimum": 3100,
+      "maximum": 5099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "league": 1,
+      "rankType": 2,
+      "minimum": 5100,
+      "maximum": 10000,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 10
+        }
+      ]
+    },
+    {
+      "league": 2,
+      "rankType": 1,
+      "minimum": 1,
+      "maximum": 1,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1500
+        }
+      ]
+    },
+    {
+      "league": 2,
+      "rankType": 1,
+      "minimum": 2,
+      "maximum": 10,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 750
+        }
+      ]
+    },
+    {
+      "league": 2,
+      "rankType": 1,
+      "minimum": 11,
+      "maximum": 50,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 300
+        }
+      ]
+    },
+    {
+      "league": 2,
+      "rankType": 1,
+      "minimum": 51,
+      "maximum": 100,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 150
+        }
+      ]
+    },
+    {
+      "league": 2,
+      "rankType": 2,
+      "minimum": 0,
+      "maximum": 199,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 100
+        }
+      ]
+    },
+    {
+      "league": 2,
+      "rankType": 2,
+      "minimum": 200,
+      "maximum": 1099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 60
+        }
+      ]
+    },
+    {
+      "league": 2,
+      "rankType": 2,
+      "minimum": 1100,
+      "maximum": 3099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 40
+        }
+      ]
+    },
+    {
+      "league": 2,
+      "rankType": 2,
+      "minimum": 3100,
+      "maximum": 5099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 30
+        }
+      ]
+    },
+    {
+      "league": 2,
+      "rankType": 2,
+      "minimum": 5100,
+      "maximum": 10000,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "league": 3,
+      "rankType": 1,
+      "minimum": 1,
+      "maximum": 1,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 2000
+        }
+      ]
+    },
+    {
+      "league": 3,
+      "rankType": 1,
+      "minimum": 2,
+      "maximum": 10,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1000
+        }
+      ]
+    },
+    {
+      "league": 3,
+      "rankType": 1,
+      "minimum": 11,
+      "maximum": 50,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 500
+        }
+      ]
+    },
+    {
+      "league": 3,
+      "rankType": 1,
+      "minimum": 51,
+      "maximum": 100,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 250
+        }
+      ]
+    },
+    {
+      "league": 3,
+      "rankType": 2,
+      "minimum": 0,
+      "maximum": 199,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 125
+        }
+      ]
+    },
+    {
+      "league": 3,
+      "rankType": 2,
+      "minimum": 200,
+      "maximum": 1099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 70
+        }
+      ]
+    },
+    {
+      "league": 3,
+      "rankType": 2,
+      "minimum": 1100,
+      "maximum": 3099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 60
+        }
+      ]
+    },
+    {
+      "league": 3,
+      "rankType": 2,
+      "minimum": 3100,
+      "maximum": 5099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 50
+        }
+      ]
+    },
+    {
+      "league": 3,
+      "rankType": 2,
+      "minimum": 5100,
+      "maximum": 10000,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 40
+        }
+      ]
+    },
+    {
+      "league": 4,
+      "rankType": 1,
+      "minimum": 1,
+      "maximum": 1,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 2500
+        }
+      ]
+    },
+    {
+      "league": 4,
+      "rankType": 1,
+      "minimum": 2,
+      "maximum": 10,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1250
+        }
+      ]
+    },
+    {
+      "league": 4,
+      "rankType": 1,
+      "minimum": 11,
+      "maximum": 50,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 600
+        }
+      ]
+    },
+    {
+      "league": 4,
+      "rankType": 1,
+      "minimum": 51,
+      "maximum": 100,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 300
+        }
+      ]
+    },
+    {
+      "league": 4,
+      "rankType": 2,
+      "minimum": 0,
+      "maximum": 199,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 150
+        }
+      ]
+    },
+    {
+      "league": 4,
+      "rankType": 2,
+      "minimum": 200,
+      "maximum": 1099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 120
+        }
+      ]
+    },
+    {
+      "league": 4,
+      "rankType": 2,
+      "minimum": 1100,
+      "maximum": 3099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 100
+        }
+      ]
+    },
+    {
+      "league": 4,
+      "rankType": 2,
+      "minimum": 3100,
+      "maximum": 5099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 80
+        }
+      ]
+    },
+    {
+      "league": 4,
+      "rankType": 2,
+      "minimum": 5100,
+      "maximum": 10000,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 60
+        }
+      ]
+    },
+    {
+      "league": 5,
+      "rankType": 1,
+      "minimum": 1,
+      "maximum": 1,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 3500
+        }
+      ]
+    },
+    {
+      "league": 5,
+      "rankType": 1,
+      "minimum": 2,
+      "maximum": 10,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1750
+        }
+      ]
+    },
+    {
+      "league": 5,
+      "rankType": 1,
+      "minimum": 11,
+      "maximum": 50,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 875
+        }
+      ]
+    },
+    {
+      "league": 5,
+      "rankType": 1,
+      "minimum": 51,
+      "maximum": 100,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 440
+        }
+      ]
+    },
+    {
+      "league": 5,
+      "rankType": 2,
+      "minimum": 0,
+      "maximum": 199,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 220
+        }
+      ]
+    },
+    {
+      "league": 5,
+      "rankType": 2,
+      "minimum": 200,
+      "maximum": 1099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 200
+        }
+      ]
+    },
+    {
+      "league": 5,
+      "rankType": 2,
+      "minimum": 1100,
+      "maximum": 3099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 180
+        }
+      ]
+    },
+    {
+      "league": 5,
+      "rankType": 2,
+      "minimum": 3100,
+      "maximum": 5099,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 140
+        }
+      ]
+    },
+    {
+      "league": 5,
+      "rankType": 2,
+      "minimum": 5100,
+      "maximum": 10000,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 120
+        }
+      ]
+    },
+    {
+      "league": 6,
+      "rankType": 1,
+      "minimum": 1,
+      "maximum": 1,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 4000
+        },
+        {
+          "type": 100,
+          "value": 115,
+          "quantity": 480
+        }
+      ]
+    },
+    {
+      "league": 6,
+      "rankType": 1,
+      "minimum": 2,
+      "maximum": 5,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 3000
+        },
+        {
+          "type": 100,
+          "value": 115,
+          "quantity": 380
+        }
+      ]
+    },
+    {
+      "league": 6,
+      "rankType": 1,
+      "minimum": 6,
+      "maximum": 10,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 2000
+        },
+        {
+          "type": 100,
+          "value": 115,
+          "quantity": 300
+        }
+      ]
+    },
+    {
+      "league": 6,
+      "rankType": 1,
+      "minimum": 11,
+      "maximum": 20,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1500
+        },
+        {
+          "type": 100,
+          "value": 115,
+          "quantity": 240
+        }
+      ]
+    },
+    {
+      "league": 6,
+      "rankType": 1,
+      "minimum": 21,
+      "maximum": 30,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1000
+        },
+        {
+          "type": 100,
+          "value": 115,
+          "quantity": 210
+        }
+      ]
+    },
+    {
+      "league": 6,
+      "rankType": 1,
+      "minimum": 31,
+      "maximum": 50,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 500
+        },
+        {
+          "type": 100,
+          "value": 115,
+          "quantity": 180
+        }
+      ]
+    }
+  ]
+}

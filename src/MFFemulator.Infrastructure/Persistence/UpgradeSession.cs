@@ -24,17 +24,7 @@ public sealed class UpgradeSession(GameDbContext db, string backupDirectory)
         {
             // Publish only a closed, verified SQLite backup. A failed copy cannot
             // be mistaken for a recovery point after a process interruption.
-            await using (var target = new SqliteConnection(new SqliteConnectionStringBuilder
-                { DataSource = path + ".partial", Pooling = false }.ToString()))
-            {
-                await target.OpenAsync(token);
-                source.BackupDatabase(target);
-                await using var check = target.CreateCommand();
-                check.CommandText = "PRAGMA quick_check";
-                if (await check.ExecuteScalarAsync(token) as string != "ok")
-                    throw new InvalidDataException("SQLite upgrade backup failed quick_check.");
-            }
-            File.Move(path + ".partial", path);
+            await SqliteBackup.PublishAsync(source, path, token);
             BackupPath = path;
             return path;
         }

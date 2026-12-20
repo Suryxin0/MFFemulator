@@ -177,6 +177,7 @@ public sealed class EquipmentService(IHeroGrowthAccountStore accounts, Equipment
         if (upgraded)
         {
             EquipmentRankChanges.Advance(equipment, content.Equipment[edge.Target], content, draw);
+            DailyAchievementEvents.Record(account, DailyAchievementActivity.GearUpgraded);
             ep = 0;
         }
         equipment["ep"] = ep;

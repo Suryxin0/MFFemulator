@@ -14,7 +14,7 @@ public sealed record ZombieFinish(string GameKey, int Step, int Alive, int Norma
 public sealed record ZombieScore(int Step, int Score, int Base, int Survivors, int Normal, int Large, int Elite, int Kills,
     bool Top, int AutoAttempt, InventoryAmount? Ticket, ZombieObjectiveProgress[] Objectives);
 public sealed record ZombieObjectiveProgress(int Id, int Count, int State);
-public sealed record ZombieRankProfile(long Representative, int Icon);
+public sealed record ZombieRankProfile(long Representative, int Icon, string Nickname);
 public sealed record ZombieRank(int Rank, ZombieStanding Standing, ZombieRankProfile? Profile = null);
 public sealed record ZombieRankDetail(ZombieStanding Season, int HistoricalStep, int HistoricalScore);
 public sealed record ZombieInfo(ZombieSeason Season, int SkillLock, ZombieUpgrade[] Upgrades, ZombieRank? Rank,
@@ -113,7 +113,7 @@ public sealed class ZombieSurvivalService(IZombieAccountStore accounts, ZombieRu
                     }).ToArray()).ToJsonString();
                 row.ScoredAt = now;
                 var profile = AccountProgressFragments.Read(account, "accountInfo");
-                row.Nickname = (string?)profile?["nick"] ?? "";
+                row.Nickname = PlayerProfile.EncodedNickname(account);
                 row.Representative = (long?)profile?["repHeroId"] ?? 0;
             }
             InventoryAmount? ticket = (long?)saved["ticket"] is { } serial

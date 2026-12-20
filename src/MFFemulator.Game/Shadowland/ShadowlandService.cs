@@ -240,7 +240,10 @@ public sealed class ShadowlandService(IStoryAccountStore battles, IAccountReceip
                 CurrencyChanges.Spend(account, "gcoin", content.InfiniteChangePrice + (long)content.InfiniteChangeIncrease * changes);
                 changes = checked(changes + 1);
             }
-            var offer = new ShadowlandOffer(floor, candidates[draw(candidates.Length)], changes);
+            var stage = content.InfiniteStageWeights is { } weights
+                ? WeightedRewardChoice.Pick(candidates, id => weights[id], draw)
+                : candidates[draw(candidates.Length)];
+            var offer = new ShadowlandOffer(floor, stage, changes);
             state["infiniteOffer"] = JsonSerializer.SerializeToNode(offer);
             AccountProgressFragments.Save(account, Fragment, state);
             return respond(account, View(state), offer, now);
@@ -298,7 +301,7 @@ public sealed class ShadowlandService(IStoryAccountStore battles, IAccountReceip
     }
 
     private WarReward? DrawQuestReward(bool qualifies) => qualifies && content.Quest is { } quest
-        ? quest.Candidates[draw(quest.Candidates.Length)] : null;
+        ? WeightedRewardChoice.Pick(quest.Candidates, content.QuestWeights, draw) : null;
 
     private bool QualifiesForQuest(Account account, IReadOnlyList<int> heroes, ShadowlandStage stage)
     {

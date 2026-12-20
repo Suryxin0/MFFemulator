@@ -1,6 +1,6 @@
 namespace MFFemulator.Game.Characters;
 
-public sealed record AgentRankSource(long AccountId, int Level, int Grade, long LeaderHero);
+public sealed record AgentRankSource(long AccountId, int Level, int Grade, long LeaderHero, string? Nickname = null);
 public sealed record AgentRankEntry(int Rank, AgentRankSource Agent);
 
 public static class AgentRanking

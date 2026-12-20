@@ -1,0 +1,1596 @@
+{
+  "schemaVersion": 1,
+  "sourceVersion": "12.4.1",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "stage": 720101,
+  "cardGroup": 25,
+  "initialScore": 1000,
+  "initialLeague": 1,
+  "matchCount": 3,
+  "rewardedPlays": 5,
+  "tokenItem": 334,
+  "rematchPrices": [
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000,
+    1100,
+    1200,
+    1300,
+    1400,
+    1500,
+    1600,
+    1700,
+    1800,
+    1900,
+    2000,
+    2100,
+    2200,
+    2300,
+    2400
+  ],
+  "rankRewards": [
+    {
+      "leagueId": 5,
+      "rankType": 1,
+      "rankMin": 0,
+      "rankMax": 1,
+      "groupId": 30001,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 3500
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1500000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2550
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 1,
+      "rankMin": 2,
+      "rankMax": 10,
+      "groupId": 30002,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1750
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1400000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2490
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 1,
+      "rankMin": 11,
+      "rankMax": 50,
+      "groupId": 30003,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 875
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1300000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2100
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 1,
+      "rankMin": 51,
+      "rankMax": 100,
+      "groupId": 30004,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 440
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1200000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2040
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 2,
+      "rankMin": 0,
+      "rankMax": 199,
+      "groupId": 30005,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 220
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1100000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1950
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 2,
+      "rankMin": 200,
+      "rankMax": 1099,
+      "groupId": 30006,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 200
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1000000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1500
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 2,
+      "rankMin": 1100,
+      "rankMax": 3099,
+      "groupId": 30007,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 180
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 900000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1350
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 2,
+      "rankMin": 3100,
+      "rankMax": 5099,
+      "groupId": 30008,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 140
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 800000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1200
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 2,
+      "rankMin": 5100,
+      "rankMax": 10000,
+      "groupId": 30009,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 120
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 750000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1050
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 3,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30054,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 4,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30055,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 14
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 5,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30066,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 20000
+        }
+      ]
+    },
+    {
+      "leagueId": 5,
+      "rankType": 6,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30067,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 14000
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 1,
+      "rankMin": 0,
+      "rankMax": 1,
+      "groupId": 30010,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 2500
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1200000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2250
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 1,
+      "rankMin": 2,
+      "rankMax": 10,
+      "groupId": 30011,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1250
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1100000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2190
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 1,
+      "rankMin": 11,
+      "rankMax": 50,
+      "groupId": 30012,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 600
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1000000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1800
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 1,
+      "rankMin": 51,
+      "rankMax": 100,
+      "groupId": 30013,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 300
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 900000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1740
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 2,
+      "rankMin": 0,
+      "rankMax": 199,
+      "groupId": 30014,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 150
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 800000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1650
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 2,
+      "rankMin": 200,
+      "rankMax": 1099,
+      "groupId": 30015,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 120
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 700000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1200
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 2,
+      "rankMin": 1100,
+      "rankMax": 3099,
+      "groupId": 30016,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 100
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 600000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1050
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 2,
+      "rankMin": 3100,
+      "rankMax": 5099,
+      "groupId": 30017,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 80
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 500000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 900
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 2,
+      "rankMin": 5100,
+      "rankMax": 10000,
+      "groupId": 30018,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 60
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 450000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 750
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 3,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30056,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 4,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30057,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 14
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 5,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30068,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 20000
+        }
+      ]
+    },
+    {
+      "leagueId": 4,
+      "rankType": 6,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30069,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 14000
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 1,
+      "rankMin": 0,
+      "rankMax": 1,
+      "groupId": 30019,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 2000
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1000000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1950
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 1,
+      "rankMin": 2,
+      "rankMax": 10,
+      "groupId": 30020,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1000
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 900000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1850
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 1,
+      "rankMin": 11,
+      "rankMax": 50,
+      "groupId": 30021,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 500
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 800000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1600
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 1,
+      "rankMin": 51,
+      "rankMax": 100,
+      "groupId": 30022,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 250
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 700000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1500
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 2,
+      "rankMin": 0,
+      "rankMax": 199,
+      "groupId": 30023,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 125
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 600000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1350
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 2,
+      "rankMin": 200,
+      "rankMax": 1099,
+      "groupId": 30024,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 70
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 500000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1050
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 2,
+      "rankMin": 1100,
+      "rankMax": 3099,
+      "groupId": 30025,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 60
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 400000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 900
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 2,
+      "rankMin": 3100,
+      "rankMax": 5099,
+      "groupId": 30026,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 50
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 300000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 750
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 2,
+      "rankMin": 5100,
+      "rankMax": 10000,
+      "groupId": 30027,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 40
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 250000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 600
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 3,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30058,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 4,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30059,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 14
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 5,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30070,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 20000
+        }
+      ]
+    },
+    {
+      "leagueId": 3,
+      "rankType": 6,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30071,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 14000
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 1,
+      "rankMin": 0,
+      "rankMax": 1,
+      "groupId": 30028,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1500
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 900000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1600
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 1,
+      "rankMin": 2,
+      "rankMax": 10,
+      "groupId": 30029,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 750
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 800000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1500
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 1,
+      "rankMin": 11,
+      "rankMax": 50,
+      "groupId": 30030,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 300
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 700000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1400
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 1,
+      "rankMin": 51,
+      "rankMax": 100,
+      "groupId": 30031,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 150
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 600000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1300
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 2,
+      "rankMin": 0,
+      "rankMax": 199,
+      "groupId": 30032,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 100
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 500000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1100
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 2,
+      "rankMin": 200,
+      "rankMax": 1099,
+      "groupId": 30033,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 60
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 400000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 950
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 2,
+      "rankMin": 1100,
+      "rankMax": 3099,
+      "groupId": 30034,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 40
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 300000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 800
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 2,
+      "rankMin": 3100,
+      "rankMax": 5099,
+      "groupId": 30035,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 30
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 200000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 650
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 2,
+      "rankMin": 5100,
+      "rankMax": 10000,
+      "groupId": 30036,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 150000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 500
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 3,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30060,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 4,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30061,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 14
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 5,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30072,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 20000
+        }
+      ]
+    },
+    {
+      "leagueId": 2,
+      "rankType": 6,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30073,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 14000
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 1,
+      "rankMin": 0,
+      "rankMax": 1,
+      "groupId": 30037,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1000
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 800000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1350
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 1,
+      "rankMin": 2,
+      "rankMax": 10,
+      "groupId": 30038,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 500
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 700000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1290
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 1,
+      "rankMin": 11,
+      "rankMax": 50,
+      "groupId": 30039,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 250
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 600000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1200
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 1,
+      "rankMin": 51,
+      "rankMax": 100,
+      "groupId": 30040,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 125
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 500000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1140
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 2,
+      "rankMin": 0,
+      "rankMax": 199,
+      "groupId": 30041,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 70
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 400000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 1050
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 2,
+      "rankMin": 200,
+      "rankMax": 1099,
+      "groupId": 30042,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 50
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 300000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 900
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 2,
+      "rankMin": 1100,
+      "rankMax": 3099,
+      "groupId": 30043,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 30
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 200000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 750
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 2,
+      "rankMin": 3100,
+      "rankMax": 5099,
+      "groupId": 30044,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 20
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 100000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 600
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 2,
+      "rankMin": 5100,
+      "rankMax": 10000,
+      "groupId": 30045,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 10
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 50000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 450
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 3,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30062,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 4,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30063,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 14
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 5,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30074,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 20000
+        }
+      ]
+    },
+    {
+      "leagueId": 1,
+      "rankType": 6,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30075,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 14000
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 1,
+      "rankMin": 0,
+      "rankMax": 1,
+      "groupId": 30046,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 4000
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1800000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2850
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 1,
+      "rankMin": 2,
+      "rankMax": 5,
+      "groupId": 30047,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 3000
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1700000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2790
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 1,
+      "rankMin": 6,
+      "rankMax": 10,
+      "groupId": 30048,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 2000
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1600000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2550
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 1,
+      "rankMin": 11,
+      "rankMax": 20,
+      "groupId": 30049,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1500
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1500000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2400
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 1,
+      "rankMin": 21,
+      "rankMax": 30,
+      "groupId": 30050,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 1000
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1400000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2250
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 1,
+      "rankMin": 31,
+      "rankMax": 50,
+      "groupId": 30051,
+      "rewards": [
+        {
+          "type": 4,
+          "value": 0,
+          "quantity": 500
+        },
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 1350000
+        },
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 2100
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 3,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30052,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 4,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30053,
+      "rewards": [
+        {
+          "type": 100,
+          "value": 334,
+          "quantity": 14
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 5,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30064,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 20000
+        }
+      ]
+    },
+    {
+      "leagueId": 6,
+      "rankType": 6,
+      "rankMin": 0,
+      "rankMax": 0,
+      "groupId": 30065,
+      "rewards": [
+        {
+          "type": 3,
+          "value": 0,
+          "quantity": 14000
+        }
+      ]
+    }
+  ]
+}

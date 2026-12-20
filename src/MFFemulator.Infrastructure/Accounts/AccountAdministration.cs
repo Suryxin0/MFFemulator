@@ -6,6 +6,8 @@ using MFFemulator.Game.Characters;
 using MFFemulator.Game.CinematicBattle;
 using MFFemulator.Game.Inventory;
 using MFFemulator.Game.ZombieSurvival;
+using MFFemulator.Game.Alliance;
+using MFFemulator.Game.Social;
 using MFFemulator.Infrastructure.Persistence;
 using MFFemulator.Infrastructure.Content;
 using Microsoft.Data.Sqlite;
@@ -13,13 +15,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MFFemulator.Infrastructure.Accounts;
 
-public sealed class AccountAdministration(
+public sealed partial class AccountAdministration(
     IDbContextFactory<GameDbContext> contexts,
     AccountTemplate template,
     TimeProvider clock,
     string backupDirectory,
-    EpicQuestActivities? epicActivities = null, BurningRecovery? burning = null) : IAccountAdministration, IGameAccountStore,
-    IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IZombieAccountStore, ICinematicAccountStore, IDisposable
+    EpicQuestActivities? epicActivities = null, BurningRecovery? burning = null,
+    DailyAchievementContent? dailyAchievements = null, PopularityRanking? popularity = null) : IAccountAdministration, IGameAccountStore,
+    IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IZombieAccountStore, ICinematicAccountStore,
+    IAllianceAccountStore, IFriendshipStore, IDisposable
 {
     // Known compatibility fields for partial pre-import saves. Adding another
     // fragment to the new-account template must not extend old-account defaults.
@@ -61,13 +65,14 @@ public sealed class AccountAdministration(
             x.Id,
             Agent = x.Progress.Where(p => p.Name == "aro").Select(p => p.ValueJson).SingleOrDefault(),
             Profile = x.Progress.Where(p => p.Name == "accountInfo").Select(p => p.ValueJson).SingleOrDefault(),
+            Nickname = x.Progress.Where(p => p.Name == PlayerProfile.NicknameFragment).Select(p => p.ValueJson).SingleOrDefault(),
         }).ToListAsync(cancellationToken);
         return AgentRanking.Order(rows.Where(x => x.Agent is not null).Select(x =>
         {
             var agent = JsonNode.Parse(x.Agent!)!;
             var profile = x.Profile is null ? null : JsonNode.Parse(x.Profile);
             return new AgentRankSource(x.Id, (int)agent["aglv"]!, (int)agent["aggr"]!,
-                (long?)profile?["repHeroId"] ?? 0);
+                (long?)profile?["repHeroId"] ?? 0, PlayerProfile.Nickname(x.Id, x.Nickname));
         }));
     }
 
@@ -309,7 +314,9 @@ public sealed class AccountAdministration(
             .Where(row => row.Name == CinematicBattleService.ScoreField && row.AccountId != accountId)
             .Select(row => new CinematicStandingSource(row.AccountId, row.ValueJson, db.Progress
                 .Where(profile => profile.AccountId == row.AccountId && profile.Name == "accountInfo")
-                .Select(profile => profile.ValueJson).FirstOrDefault())).ToArrayAsync(cancellationToken);
+                .Select(profile => profile.ValueJson).FirstOrDefault(),
+                db.Progress.Where(profile => profile.AccountId == row.AccountId && profile.Name == PlayerProfile.NicknameFragment)
+                    .Select(profile => profile.ValueJson).FirstOrDefault())).ToArrayAsync(cancellationToken);
     }
 
     private sealed class ZombieStandings(GameDbContext db, AccountSession session) : IZombieStandings
@@ -325,13 +332,19 @@ public sealed class AccountAdministration(
 
         public async Task<IReadOnlyDictionary<long, ZombieRankProfile>> ReadProfilesAsync(long[] accountIds, CancellationToken token)
         {
-            var profiles = await db.Progress.AsNoTracking()
-                .Where(row => row.Name == "accountInfo" && accountIds.Contains(row.AccountId))
-                .ToDictionaryAsync(row => row.AccountId, row => row.ValueJson, token);
-            return profiles.ToDictionary(entry => entry.Key, entry =>
+            var profiles = await db.Accounts.AsNoTracking().Where(account => accountIds.Contains(account.Id))
+                .Select(account => new
+                {
+                    account.Id,
+                    Profile = account.Progress.Where(row => row.Name == "accountInfo").Select(row => row.ValueJson).FirstOrDefault(),
+                    Nickname = account.Progress.Where(row => row.Name == PlayerProfile.NicknameFragment)
+                        .Select(row => row.ValueJson).FirstOrDefault(),
+                }).ToArrayAsync(token);
+            return profiles.ToDictionary(entry => entry.Id, entry =>
             {
-                var profile = JsonNode.Parse(entry.Value);
-                return new ZombieRankProfile((long?)profile?["repHeroId"] ?? 0, (int?)profile?["repIconId"] ?? 0);
+                var profile = entry.Profile is null ? null : JsonNode.Parse(entry.Profile);
+                return new ZombieRankProfile((long?)profile?["repHeroId"] ?? 0, (int?)profile?["repIconId"] ?? 0,
+                    PlayerProfile.Nickname(entry.Id, entry.Nickname));
             });
         }
 
@@ -437,8 +450,11 @@ public sealed class AccountAdministration(
             account.Progress.AddRange(defaults.Select(x => x.Fragment));
             var now = clock.GetUtcNow().ToUnixTimeSeconds();
             SettleResources(account, now);
+            var thresholdsBefore = popularity?.CaptureHeroThresholds(account);
             var result = await operation(account, db, now, cancellationToken);
             if (result is null) return null;
+            if (thresholdsBefore is not null) popularity!.RecordHeroThresholds(account, thresholdsBefore, now);
+            if (dailyAchievements is not null) DailyAchievements.Apply(account, dailyAchievements, now);
             epicActivities?.Apply(account);
             foreach (var (fragment, original) in defaults)
             {
@@ -491,12 +507,11 @@ public sealed class AccountAdministration(
         var name = $"before-reset-{accountId}-{clock.GetUtcNow():yyyyMMddTHHmmss}-{Guid.NewGuid():N}.db";
         var path = Path.Combine(backupDirectory, name);
         await db.Database.OpenConnectionAsync(cancellationToken);
-        using var backup = new SqliteConnection(new SqliteConnectionStringBuilder
+        try
         {
-            DataSource = path, Pooling = false
-        }.ToString());
-        await backup.OpenAsync(cancellationToken);
-        ((SqliteConnection)db.Database.GetDbConnection()).BackupDatabase(backup);
+            await SqliteBackup.PublishAsync((SqliteConnection)db.Database.GetDbConnection(), path, cancellationToken);
+        }
+        finally { await db.Database.CloseConnectionAsync(); }
         return path;
     }
 

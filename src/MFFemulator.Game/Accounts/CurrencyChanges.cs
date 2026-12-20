@@ -21,7 +21,12 @@ public static class CurrencyChanges
         ArgumentOutOfRangeException.ThrowIfNegative(cost);
         var balance = Add(account, resource, checked(-cost));
         if (resource == "gcoin")
+        {
             account.GoldSpent = checked(account.GoldSpent + cost);
+            DailyAchievementEvents.Record(account, DailyAchievementActivity.GoldSpent, cost);
+        }
+        if (resource == "ge")
+            DailyAchievementEvents.Record(account, DailyAchievementActivity.EnergySpent, cost);
         return balance;
     }
 

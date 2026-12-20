@@ -88,10 +88,10 @@ public sealed class HigherGrowthWebTests
                     ItemId = 9982, ItemType = 353, Quantity = 1000000, DetailsJson = "{\"lockYN\":0}" });
                 return new JsonObject();
             });
-            var original = (await accounts.LoadGameAccountAsync(session.Binding))!;
             var login = await Send(client, "Login?", session.Binding.Token, session.PacketKey, true);
             var enabled = (int)login["desc"]!["levelupPopupTabOpenYn"]!;
             Assert.Equal(1, enabled);
+            var original = (await accounts.LoadGameAccountAsync(session.Binding))!;
             foreach (var i in Enumerable.Range(0, 3))
             {
                 var renew = await Send(client, $"RenewData?cKey=refresh{i}", session.Binding.Token, session.PacketKey);

@@ -1,16 +1,18 @@
-using System.Text;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Story;
+using MFFemulator.Game.Warzone;
+using MFFemulator.Server.Protocol.Warzone;
 
 namespace MFFemulator.Server.Protocol;
 
 public sealed class AccountResponses(StartupResponses responses, ComicCardService? cards = null, SwordService? swords = null,
     EmblemService? emblems = null, SquadService? squads = null, ShopResponses? shop = null, WarMissionService? missions = null,
     DynamicStoryService? dynamicStory = null, DispatchService? dispatch = null, EpicQuestService? epic = null,
-    HiddenStoryService? hiddenStory = null, WarBattleService? battles = null, PowerSavingThemeService? themes = null)
+    HiddenStoryService? hiddenStory = null, WarBattleService? battles = null, PowerSavingThemeService? themes = null,
+    WarzoneService? warzone = null, LobbyThemeService? lobbyThemes = null)
 {
     public JsonObject Project(string operation, Account account, long now,
         IReadOnlyDictionary<string, string>? parameters = null)
@@ -18,6 +20,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         var response = responses.Copy(operation == "RenewData" ? "SyncData" : operation, now);
         var desc = response["desc"]!.AsObject();
         var progress = account.Progress.ToDictionary(x => x.Name, x => x.ValueJson, StringComparer.Ordinal);
+        if (epic is not null && (operation is "Login" or "Login2" or "GetAchievementList" || desc.ContainsKey("eqInfo")))
+            desc["eqInfo"] = epic.Info(account);
         var ugi = CurrencyChanges.Project(account);
         if (operation is not ("SyncData" or "RenewData")) desc["ugi"] = ugi;
         if (desc.ContainsKey("aro") && progress.TryGetValue("aro", out var agent)) desc["aro"] = JsonNode.Parse(agent);
@@ -25,6 +29,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         if (operation is "SyncData" or "RenewData")
         {
             desc["inventory"] = ProjectInventory(account);
+            if (operation == "SyncData" && warzone is not null) WarzoneRequests.WriteLobby(desc, warzone.Lobby(account, now));
             // RenewData.LoadJson uses defaults when these fields are absent.
             // Keep the 12.4.1 values present in both Login and official RenewData.
             if (operation == "RenewData")
@@ -55,8 +60,10 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
 
         if (operation == "GetAchievementList")
         {
-            if (epic is not null) desc["eqInfo"] = epic.Info(account);
             var profileState = JsonNode.Parse(progress["accountInfo"])!.AsObject();
+            if (progress.TryGetValue("achievementList", out var achievements) &&
+                JsonNode.Parse(achievements)?["progressList"] is JsonArray entries)
+                desc["achievement"] = entries.DeepClone();
             desc["energy"] = ugi["ge"]!.DeepClone();
             desc["maxEnergy"] = ugi["gmaxE"]!.DeepClone();
             desc["energyChargeTime"] = ugi["geCTime"]!.DeepClone();
@@ -72,10 +79,15 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
 
         if (operation == "Login2")
         {
+            foreach (var field in new[] { AccountGuideService.TipPopupField, AccountGuideService.TipRewardField })
+                if (progress.TryGetValue(field, out var guides)) desc[field] = JsonNode.Parse(guides);
             if (themes is not null) PowerSavingThemeResponses.WriteList(desc, themes.Project(account));
+            if (lobbyThemes is not null) LobbyThemeResponses.WriteList(desc, lobbyThemes.Project(account));
             if (SpecialEquipmentService.SavedConfirmation(account) is { } confirmation)
                 desc[SpecialEquipmentService.ConfirmationField] = confirmation;
             desc["cardContents"] = JsonNode.Parse(progress["cardContents"]);
+            if (progress.TryGetValue("swordContents", out var swordContents))
+                desc["swordContents"] = JsonNode.Parse(swordContents);
             desc[UniformService.FirstPurchaseField] = UniformService.FirstPriceEligible(account) ? 1 : 0;
             shop?.WriteCounts(desc, account, now);
             shop?.WriteMileage(desc, account, now);
@@ -88,7 +100,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
 
 
         var profile = JsonNode.Parse(progress["accountInfo"])!.AsObject();
-        profile["nick"] = Nickname(account.Id);
+        profile["nick"] = PlayerProfile.EncodedNickname(account);
         profile["llTime"] = now;
         profile["coin"] = ugi["gcoin"]!.DeepClone();
         profile["cash"] = ugi["gcashFree"]!.GetValue<long>() + ugi["gcashPay"]!.GetValue<long>();
@@ -102,7 +114,15 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         }
         if (operation == "Login")
         {
+            if (progress.TryGetValue("achievementList", out var achievements))
+                desc["achievementList"] = JsonNode.Parse(achievements);
+            if (progress.TryGetValue("repIconList", out var repIcons))
+                desc["repIconList"] = JsonNode.Parse(repIcons);
+            if (progress.TryGetValue("iso8Stats", out var iso8Stats))
+                desc["stats"] = JsonNode.Parse(iso8Stats);
             UniformCollectionRequests.WriteProgress(desc, account);
+            if (progress.TryGetValue(AccountGuideService.GrowthMissionField, out var growthMission))
+                desc[AccountGuideService.GrowthMissionField] = JsonNode.Parse(growthMission);
             foreach (var field in new[] { "vip", "fInfo" })
                 if (progress.TryGetValue(field, out var saved)) desc[field] = JsonNode.Parse(saved);
             if (missions is not null)
@@ -115,7 +135,6 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
             if (epic is not null)
             {
                 var collection = EpicQuestService.Collection(account);
-                desc["eqInfo"] = epic.Info(account);
                 desc["eqcpList"] = collection.Parts;
                 desc["eqcrList"] = collection.Claimed;
                 desc["eqsrList"] = epic.DeluxeClaims(account);
@@ -168,7 +187,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         return response;
     }
 
-    internal static string Nickname(long accountId) => Convert.ToBase64String(Encoding.UTF8.GetBytes($"Agent{accountId}"));
+    internal static string Nickname(long accountId) => PlayerProfile.EncodedNickname(accountId, null);
 
     private static void WriteTermServices(Account account, JsonObject desc)
     {
@@ -182,7 +201,10 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
 
     private JsonArray ProjectInventory(Account account)
     {
-        var rows = new JsonArray(account.Items.Where(x => shop is null || x.ItemId != ShopPointItem.Id)
+        // The synthetic shop point item replaces the captured token only for
+        // accounts with a configured local shop wallet.
+        var localShopWallet = shop is not null && account.Balances.Any(row => row.Resource == ShopPoints.Resource);
+        var rows = new JsonArray(account.Items.Where(x => !localShopWallet || x.ItemId != ShopPointItem.Id)
             .OrderBy(x => x.InstanceId).Select(item =>
             {
                 var value = JsonNode.Parse(item.DetailsJson)!.AsObject();
@@ -192,7 +214,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
                 value["qty"] = item.Quantity;
                 return (JsonNode)value;
             }).ToArray());
-        if (shop is not null && ShopPoints.Balance(account) > 0)
+        if (localShopWallet && ShopPoints.Balance(account) > 0)
             rows.Add(ShopPointItem.Project(account));
         return rows;
     }

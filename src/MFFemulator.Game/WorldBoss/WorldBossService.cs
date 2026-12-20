@@ -40,7 +40,7 @@ public sealed partial class WorldBossService(IStoryAccountStore battles, IAccoun
     HigherGrowthContent higher, StageCollectionService collections, Func<int, int>? draw = null)
 {
     public const string Progress = "worldBoss";
-    private const string RunField = "worldBossRaidId";
+    public const string RunField = "worldBossRaidId";
     private readonly int[] beginnerOrder = content.Stages.Values.Where(stage => stage.Type == 0)
         .OrderBy(stage => stage.StageId).Select(stage => stage.RaidId).ToArray();
 
@@ -121,8 +121,12 @@ public sealed partial class WorldBossService(IStoryAccountStore battles, IAccoun
             RaidScore score = new(null, null);
             RaidMissionState[] missionChanges = [];
             IReadOnlyList<RaidPotentialProgress> potentialChanges = [];
+            DailyAchievementEvents.Record(account, DailyAchievementActivity.WorldBossPlayed);
+            if (stage.Type == content.UltimateType || content.IsLegendOrMythic(stage))
+                DailyAchievementEvents.Record(account, DailyAchievementActivity.WorldBossUltimatePlayed);
             if (won)
             {
+                DailyAchievementEvents.Record(account, DailyAchievementActivity.WorldBossCleared);
                 var clears = StoryClearProgress.Project(account);
                 var first = !StoryClearProgress.HasCleared(clears, stage.StageId);
                 var day = Today(progress, now);

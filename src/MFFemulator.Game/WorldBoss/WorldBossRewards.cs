@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Story;
 
 namespace MFFemulator.Game.WorldBoss;
@@ -30,13 +31,14 @@ public sealed partial class WorldBossService
         AwardCommon(account, stage, normalRows, normal, now, today: false);
         AwardCommon(account, stage, dailyRows, daily, now, today: true);
         if (content.DailyType(stage) != 0) AwardRecord(account, progress, normalRows, normal, now);
-        if (Roll(20) == 0)
+        if (Roll(20) < content.RareChance)
         {
             var eligible = normalRows.Concat(dailyRows).Distinct().Where(IsRare).ToArray();
             if (eligible.Length == 0) return;
             var selected = eligible[Roll(eligible.Length)];
             var reward = content.RarePicks.TryGetValue(selected.Pool, out var candidates)
-                ? candidates[Roll(candidates.Length)] : new(selected.Type, selected.Value, 1);
+                ? WeightedRewardChoice.Pick(candidates, content.RarePickWeights.GetValueOrDefault(selected.Pool), Roll)
+                : new(selected.Type, selected.Value, 1);
             Deliver(account, reward, normalRows.Contains(selected) ? normal : daily, now);
         }
     }
@@ -80,17 +82,17 @@ public sealed partial class WorldBossService
         var pool = candidates.Select(row => content.BookPools.GetValueOrDefault(row.Pool)).FirstOrDefault(items => items is not null);
         if (direct is null && pool is null) return;
         var count = (int?)progress["bonusCount"] ?? 0;
-        var obtained = Roll(10) == 0 &&
+        var obtained = Roll(10) < content.RecordChance &&
             Deliver(account, new(100, direct ?? DrawRecord(pool!), 1), result, now);
         progress["bonusCount"] = obtained ? 0 : Math.Min(content.BonusLimit, count + 1);
     }
 
     private int DrawRecord(RaidBook[] pool)
     {
-        var roll = Roll(pool.Sum(book => book.Favored ? 2 : 1));
+        var roll = Roll(pool.Sum(book => book.Weight));
         foreach (var book in pool)
         {
-            roll -= book.Favored ? 2 : 1;
+            roll -= book.Weight;
             if (roll < 0) return book.Item;
         }
         throw new InvalidDataException("Titan's Record weights did not cover the draw.");

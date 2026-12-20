@@ -35,7 +35,10 @@ public sealed record ItemIndexContent(
             .Select(row => row.ItemId).Distinct().Order().ToArray();
     }
 
-    public IReadOnlyList<ItemDefinition> Search(string? query, string? category, int take = 100)
+    public IReadOnlyList<ItemDefinition> Search(string? query, string? category, int take = 100) =>
+        Matches(query, category).Take(Math.Clamp(take, 1, 500)).ToArray();
+
+    public IEnumerable<ItemDefinition> Matches(string? query, string? category)
     {
         var normalized = query?.Trim();
         var byType = normalized?.StartsWith("type:", StringComparison.OrdinalIgnoreCase) == true;
@@ -46,7 +49,7 @@ public sealed record ItemIndexContent(
                 || item.NameZh.Contains(normalized, StringComparison.OrdinalIgnoreCase)
                 || item.TypeName.Contains(normalized, StringComparison.OrdinalIgnoreCase)
                 || item.TypeAliases.Contains(normalized, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(x => x.ItemId.ToString() == normalized).ThenBy(x => x.ItemId).Take(Math.Clamp(take, 1, 500)).ToArray();
+            .OrderByDescending(x => x.ItemId.ToString() == normalized).ThenBy(x => x.ItemId);
     }
 }
 

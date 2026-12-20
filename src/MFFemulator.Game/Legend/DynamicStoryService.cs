@@ -152,7 +152,7 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
         }
         var emblemPool = drops.Where(row => row.Kind == 3 && emblems.IsEmblem(row.Item))
             .Select(row => row.Item).Distinct().ToArray();
-        var gainedEmblems = emblemPool.Length > 0 && draw(100) < 80 ? emblems.GrantShopRewards(account,
+        var gainedEmblems = emblemPool.Length > 0 && draw(100) < content.LegendEmblemDropPercent ? emblems.GrantShopRewards(account,
             Enumerable.Range(0, 2).Select(_ => new ShopReward(100, emblemPool[draw(emblemPool.Length)], 1)).ToArray(), now) : null;
         var items = rewards.SelectMany(reward => awards.Grant(account, reward)).Concat(gainedEmblems?.Items ?? [])
             .DistinctBy(item => item.InstanceId).ToArray();
@@ -219,10 +219,12 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
                 }
                 else if (candidate.Type == 300)
                 {
+                    var choices = packages.Draws[candidate.Value];
+                    var totalWeight = choices.Sum(choice => choice.Weight);
                     for (var copy = 0; copy < candidate.Quantity; copy++)
                     {
-                        var roll = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1_000_000);
-                        var reward = packages.Draws[candidate.Value].First(choice => (roll -= choice.Weight) < 0);
+                        var roll = System.Security.Cryptography.RandomNumberGenerator.GetInt32(totalWeight);
+                        var reward = choices.First(choice => (roll -= choice.Weight) < 0);
                         Add(reward.Type, reward.Value, reward.Quantity);
                     }
                 }

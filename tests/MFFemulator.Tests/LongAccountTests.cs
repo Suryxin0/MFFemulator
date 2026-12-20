@@ -40,6 +40,9 @@ public sealed partial class WarWebTests(ITestOutputHelper output)
             var boxes = server.Services.GetRequiredService<ItemPackageContent>().NonInventoryDraws;
             var gm = server.Services.GetRequiredService<GameMasterDelivery>();
             await gm.GrantAsync(1, (await store.ReadGameMasterStateAsync(1))!.Generation, 503008201);
+            var mail = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
+            var artifact = Assert.Single(mail, entry => (int?)entry?["aID"] == 503008201)!;
+            await Send(client, token, key, $"AcquireMailItem?mailNo={artifact["no"]}&chosenType=2&cKey=claim-artifact");
             var serial = (await store.ReadGameMasterStateAsync(1))!.Items.Single(i => i.ItemId == 503008201).InstanceId;
             await Play(client, token, key, 450101, "warmup");
             await store.ExecuteManagementAsync(1, "long-account-fixture", (account, now) =>

@@ -28,12 +28,16 @@ public sealed class StoryPiecesService(IHeroGrowthAccountStore accounts, WarCont
         if (rule is null) return null;
         var pool = content.Candidates[rule.Pool].Where(row => inventory.CanGrantFixed(row.Type, row.Value)).ToArray();
         if (pool.Length == 0) return null;
-        var pieces = content.StoryPieceRecipes[(stage.ThemeId, stage.IsUltimate ? 2 : 1)]
+        var difficulty = stage.IsUltimate ? 2 : 1;
+        var pieces = content.StoryPieceRecipes[(stage.ThemeId, difficulty)]
             .Select(row => row.Item).ToHashSet();
         var piece = pool.FirstOrDefault(row => pieces.Contains(row.Value));
         var materials = pool.Where(row => !pieces.Contains(row.Value)).ToArray();
-        if (piece is not null && (materials.Length == 0 || draw(0, 100) < 25 * (rule.Bonus + 1))) return piece;
-        return materials.Length == 0 ? null : materials[draw(0, materials.Length)];
+        if (piece is not null && (materials.Length == 0 || draw(0, 100) < content.StoryPieceChance(rule.Bonus))) return piece;
+        if (materials.Length == 0) return null;
+        return content.StoryPieceMaterialWeights.TryGetValue((stage.ThemeId, difficulty, rule.Pool), out var weights)
+            ? WeightedRewardChoice.Pick(materials, row => weights[row], count => draw(0, count))
+            : materials[draw(0, materials.Length)];
     }
 
     internal IReadOnlyList<AccountItem> Grant(Account account, WarReward reward) =>

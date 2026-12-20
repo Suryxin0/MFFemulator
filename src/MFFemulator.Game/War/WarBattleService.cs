@@ -12,17 +12,19 @@ public sealed record WarBattleFinish(int Stage, string GameKey, bool Cleared, in
 public sealed record WarBattleStarted(int Stage, int GameKey, bool EpicProgressChanged, InventoryAmount? HiddenTicket = null);
 public sealed record WarSweep(InventoryAmount Ticket, long TicketCost, IReadOnlyList<WarBattleFinished> Clears,
     bool Dimension, bool EpicProgressChanged, InventoryAmount? HiddenTicket = null, bool Legend = false,
-    int? TodayPlays = null);
+    int? TodayPlays = null, ShieldBattleExperience? Shield = null);
 public sealed record WarBattleFinished(int Stage, bool Cleared, IReadOnlyList<WarReward> Rewards,
     IReadOnlyList<AccountItem> Items, int Contribution = 0, EpisodeCompletion? Episode = null,
     JsonArray? DispatchObjectives = null, bool EpicProgressChanged = false, WarReward? DimensionTarget = null,
     EpicPartDrop? CollectionPart = null, DispatchExperience? DispatchExperience = null, WarReward? HiddenReward = null,
     LegendBattleLoot? LegendLoot = null, IReadOnlyList<int>? EpicSearchGroups = null,
-    InventoryAmount? HiddenTicket = null, int? TodayPlays = null);
+    InventoryAmount? HiddenTicket = null, int? TodayPlays = null,
+    ShieldBattleExperience? Shield = null, StageCollectionDrop? Archive = null);
 
 public sealed class WarBattleService(IStoryAccountStore accounts, IAccountReceiptStore receiptsStore,
     WarContent content, RewardInventory inventory, WarMissionService missions, DynamicStoryService dynamicStory,
-    DispatchService dispatch, EpicQuestService epic, Func<int, int>? random = null)
+    DispatchService dispatch, EpicQuestService epic, Func<int, int>? random = null,
+    ShieldProgression? shield = null, StageCollectionService? archives = null)
 {
     private readonly Func<int, int> draw = random ?? RandomNumberGenerator.GetInt32;
     private const string EpicPlayWindow = "epicStagePlayWindow";
@@ -62,6 +64,7 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IAccountReceip
             while (await runs.FindAsync(gameKey.ToString(), token) is not null);
             var response = respond(account, new(stage.Id, gameKey, epic.RecordEnergySpend(account, cost), hiddenConsumed), now);
             var state = new JsonObject { ["war"] = true, ["start"] = response.DeepClone(), ["spentEnergy"] = cost > 0,
+                ["spentEnergyAmount"] = cost,
                 ["episode"] = episode is { Type: 2 } ? episode.Id : dynamicStory.ActiveBattle(account, stage.Id) };
             if (hiddenConsumed is not null) state["usedHiddenTicket"] = true;
             if (content.DispatchObjectives.Contains(stage.Id))
@@ -98,6 +101,8 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IAccountReceip
             WarReward? hiddenReward = null;
             LegendBattleLoot? legendLoot = null;
             IReadOnlyList<int> epicSearchGroups = [];
+            ShieldBattleExperience? shieldExperience = null;
+            StageCollectionDrop? archive = null;
             var today = TodayPlays(account, stage, now);
             if (request.Cleared && (today is null || today < stage.DailyPlayLimit))
             {
@@ -109,6 +114,7 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IAccountReceip
                     rewards.AddRange(content.FirstClearRewards[stage.Id].Where(x => inventory.CanGrantFixed(x.Type, x.Value)));
                 if ((bool?)state["spentEnergy"] == true && content.DimensionStages.GetValueOrDefault(stage.Id) is { } dimension)
                 {
+                    DailyAchievementEvents.Record(account, DailyAchievementActivity.DimensionCleared);
                     rewards.AddRange(DimensionDrops(stage.Id, dimension.Difficulty));
                     if ((bool?)state["usedHiddenTicket"] == true && HiddenPool(stage.Id) is { } pool)
                     {
@@ -136,7 +142,12 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IAccountReceip
                 dispatchExperience = dispatch.AwardExperience(account, stage, request.Rank, now);
                 epicProgressChanged = epic.RecordClear(account, stage.Id, stage.Type, stage.Chapter);
                 if ((bool?)state["spentEnergy"] == true)
+                {
                     epicSearchGroups = epic.RecordSearch(account, stage.Type, draw);
+                    archive = archives?.RollWarClear(account, stage.Id, stage.Type, now);
+                }
+                if ((long?)state["spentEnergyAmount"] is long spent)
+                    shieldExperience = shield?.AwardBattle(account, spent, now);
                 epicProgressChanged |= epicSearchGroups.Count > 0;
                 collectionPart = epic.RollCollectionPart(account, stage, draw);
             }
@@ -146,7 +157,8 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IAccountReceip
             var response = respond(account, new(stage.Id, request.Cleared, rewards,
                 changed.Values.ToArray(),
                 contribution, episodeResult, dispatchObjectives, epicProgressChanged, dimensionTarget,
-                collectionPart, dispatchExperience, hiddenReward, legendLoot, epicSearchGroups, hiddenBalance, today), now);
+                collectionPart, dispatchExperience, hiddenReward, legendLoot, epicSearchGroups, hiddenBalance, today,
+                shieldExperience, archive), now);
             state["finish"] = response.DeepClone();
             run.ValueJson = state.ToJsonString();
             return response;
@@ -211,14 +223,17 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IAccountReceip
                 var episode = legend is null ? null : dynamicStory.CompleteBattle(account, legend.Id, stage.Id, now);
                 var loot = legend is null ? null : dynamicStory.AwardChallengeLoot(account, stage, now, draw);
                 results.Add(new(stageId, true, rewards, items, contribution, episode, DimensionTarget: hero,
-                    CollectionPart: part, HiddenReward: hidden, LegendLoot: loot, EpicSearchGroups: search));
+                    CollectionPart: part, HiddenReward: hidden, LegendLoot: loot, EpicSearchGroups: search,
+                    Archive: energy > 0 ? archives?.RollWarClear(account, stage.Id, stage.Type, now) : null));
             }
             StoryClearProgress.RecordClear(account, clears, stageId, 0, count);
             missions.AddDimensionScore(account, checked(contribution * count), now);
+            if (dimension is not null) DailyAchievementEvents.Record(account, DailyAchievementActivity.DimensionCleared, count);
             var epicProgressChanged = epic.RecordClear(account, stageId, stage.Type, stage.Chapter, count);
             if (today is not null) today = AddTodayPlays(account, stage, now, count);
+            var shieldExperience = shield?.AwardBattle(account, energy, now);
             var response = respond(account, new(consumed, required, results, dimension is not null,
-                epicProgressChanged || energyProgressChanged || searchChanged, hiddenConsumed, legend is not null, today), now);
+                epicProgressChanged || energyProgressChanged || searchChanged, hiddenConsumed, legend is not null, today, shieldExperience), now);
             if (key is not null) receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = response.ToJsonString() });
             return response;
         }, cancellationToken);
@@ -297,7 +312,7 @@ public sealed class WarBattleService(IStoryAccountStore accounts, IAccountReceip
             candidates.Remove(item);
             rewards.Add(new(100, item, 1));
         }
-        if (candidates.Count > 0 && draw(100) < 50)
+        if (candidates.Count > 0 && draw(100) < content.DimensionExtraDropPercent)
         {
             var groups = candidates.Order().GroupBy(inventory.ItemType).OrderBy(group => group.Key)
                 .Select(group => group.ToArray()).ToArray();

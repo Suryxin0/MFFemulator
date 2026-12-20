@@ -16,7 +16,6 @@ public sealed class StageCollectionService(IGameAccountStore accounts, IAccountR
     StageCollectionContent content, RewardInventory inventory, ComicCardService cards, Func<int, int>? random = null)
 {
     private const string Field = "stageCollection";
-    private const int DropChance = 10;
     private readonly Func<int, int> draw = random ?? RandomNumberGenerator.GetInt32;
 
     public StageCollectionView Project(Account account)
@@ -33,9 +32,13 @@ public sealed class StageCollectionService(IGameAccountStore accounts, IAccountR
         var state = Read(account);
         var candidates = content.StageDrops[stageId].Concat(content.TypeDrops[stageType]).Distinct()
             .Select(id => content.Pieces[id]).Where(piece => Quantity(state, piece.CollectionId) < piece.CollectionQty).ToArray();
-        if (candidates.Length == 0 || draw(100) >= DropChance) return null;
-        return Add(account, state, candidates.Length == 1 ? candidates[0] : candidates[draw(candidates.Length)], 1);
+        if (candidates.Length == 0 || draw(100) >= content.DropPercent) return null;
+        return Add(account, state, candidates.Length == 1 ? candidates[0] :
+            WeightedRewardChoice.Pick(candidates, piece => piece.Weight, draw), 1);
     }
+
+    internal StageCollectionDrop? RollWarClear(Account account, int stageId, int stageType, long now) =>
+        content.WarDropStages?.Contains(stageId) == true ? RollClear(account, stageId, stageType, now) : null;
 
     public Task<JsonObject?> ClaimAsync(AccountSession session, int rewardId, string? fingerprint,
         Func<Account, StageCollectionClaim, long, JsonObject> respond, CancellationToken token) =>

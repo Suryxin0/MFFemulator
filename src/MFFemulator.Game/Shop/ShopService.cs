@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using MFFemulator.Game.Alliance;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.CinematicBattle;
 using MFFemulator.Game.Inventory;
@@ -13,7 +14,9 @@ public sealed record ShopReward(int Type, int Value, int Quantity, int Highlight
 public sealed record ShopOffer(int Id, int PriceType, int PriceItem, int Price, int SalePrice, long Starts, long Ends,
     long SaleStarts, long SaleEnds, int DailyLimit, int Limit, int ResetType, int ResetValue, int RequiredLevel,
     ShopReward Reward, IReadOnlyList<ShopReward>? Candidates = null, IReadOnlyDictionary<int, int>? VipPrices = null,
-    IReadOnlyList<ShopReward>? Guaranteed = null, NativeHeroShopOffer? NativeHero = null)
+    IReadOnlyList<ShopReward>? Guaranteed = null, NativeHeroShopOffer? NativeHero = null, int AllianceShopLevel = 0,
+    AllianceExperienceTerm? AllianceExperience = null, int FreeMode = 0, int FreeCooldownSeconds = 0,
+    bool ArtifactDraw = false, ShopReward? BonusMail = null, int MaximumLevel = 0)
 {
     public int Quote(long now, int vipLevel)
     {
@@ -23,7 +26,7 @@ public sealed record ShopOffer(int Id, int PriceType, int PriceItem, int Price, 
     public bool IsOpen(long now) => Starts <= now && (Ends == 0 || now < Ends);
 }
 
-public sealed record ShopPurchase(int Goods, int Quantity, int? Selection);
+public sealed record ShopPurchase(int Goods, int Quantity, int? Selection, bool Free = false);
 public sealed record TimedShopReward(long Starts, long Ends, ShopReward Reward);
 public sealed record PointShopOffer(ShopOffer Offer, int Mileage, int VipGain, IReadOnlyList<ShopReward> Rewards,
     IReadOnlyList<TimedShopReward> Bonuses, WarPaidEntitlement? War = null)
@@ -31,17 +34,18 @@ public sealed record PointShopOffer(ShopOffer Offer, int Mileage, int VipGain, I
     public IReadOnlyList<ShopReward> At(long now) =>
         Rewards.Concat(Bonuses.Where(x => x.Starts <= now && now < x.Ends).Select(x => x.Reward)).ToArray();
 }
-public sealed record ShopCount(int Goods, int Daily, int Limited, long AvailableAt);
+public sealed record ShopCount(int Goods, int Daily, int Limited, long AvailableAt, long NextFreeAt = 0);
 public sealed record ShopPurchaseResult(int Goods, int Purchased, IReadOnlyList<ShopReward> Rewards,
     IReadOnlyList<AccountItem> Items, IReadOnlyList<ShopCount> Counts, ShopEmblemGrants? Emblems = null,
     bool UsedPoints = false, bool SelectionDeferred = false, bool CashBoxUpdated = false,
-    JsonObject? CinematicTerm = null, JsonArray? CinematicCostumes = null, NativeHeroShopGrant? Hero = null);
+    JsonObject? TimedAbility = null, JsonArray? CinematicCostumes = null, NativeHeroShopGrant? Hero = null,
+    bool Free = false, bool BonusMailed = false);
 
 public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDictionary<int, ShopOffer> offers,
     ItemIndexContent items, RewardInventory inventory, EmblemService emblems,
     IReadOnlyDictionary<int, PointShopOffer> pointOffers, PaidShopProgress paidProgress, MailboxService mailbox,
     NativeHeroShop nativeHeroes, Func<int, int>? random = null, CinematicBattleContent? cinematic = null,
-    UniformService? uniforms = null)
+    UniformService? uniforms = null, IAllianceAccountStore? allianceAccounts = null, AllianceContent? allianceContent = null)
 {
     private const string StateField = "shopPurchases";
     private static readonly TimeSpan ResetZone = TimeSpan.FromHours(9);
@@ -54,8 +58,21 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         Counts(AccountProgressFragments.Read(account, StateField)?.AsObject(), now);
 
     public Task<JsonObject?> ExecuteAsync(AccountSession session, string fingerprint, ShopPurchase request, int mileageGroup,
-        Func<Account, ShopPurchaseResult, long, JsonObject> project, CancellationToken cancellationToken) =>
-        accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
+        Func<Account, ShopPurchaseResult, long, JsonObject> project, CancellationToken cancellationToken)
+    {
+        var pointOffer = pointOffers.GetValueOrDefault(request.Goods);
+        var offer = pointOffer?.Offer ?? offers.GetValueOrDefault(request.Goods);
+        if (offer is { AllianceShopLevel: > 0 })
+            return allianceAccounts?.ExecuteAllianceAsync<JsonObject>(session,
+                (account, directory, receipts, _, now, token) => BuyAsync(account, receipts, directory, now, token),
+                cancellationToken) ?? Task.FromResult<JsonObject?>(null);
+
+        return accounts.ExecuteGrowthAsync<JsonObject>(session,
+            (account, receipts, now, token) => BuyAsync(account, receipts, null, now, token),
+            cancellationToken);
+
+        async Task<JsonObject?> BuyAsync(Account account, IHeroGrowthReceiptStore receipts,
+            IAllianceDirectory? directory, long now, CancellationToken token)
         {
             var key = "shop:BuyGoods:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));
             if (await receipts.FindAsync(key, token) is { } saved)
@@ -64,10 +81,25 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
                 if (offers.GetValueOrDefault(request.Goods) is { NativeHero: { } recruitment } direct &&
                     previous["desc"] is JsonObject bought)
                     return project(account, ReplayNativePurchase(account, direct.Id, recruitment, bought, now), now);
+                if (previous["desc"]?["fpi"] is JsonArray freeTimers)
+                    AdvanceFreeTimers(freeTimers, Counts(account, now));
+                if (offer is { AllianceExperience: { } term } &&
+                    AllianceExperienceTerm.Latest(account, term.Group) is { } latest &&
+                    previous["desc"]?["newTermService"] is JsonArray { Count: 1 } notifications &&
+                    notifications[0] is JsonObject notified &&
+                    (long?)notified["newAbilityExpireTime"] < (long?)latest["expireTime"])
+                {
+                    // The stored transaction result remains immutable, while a late
+                    // notification must not shorten the client's already extended term.
+                    notified["newAbilityExpireTime"] = latest["expireTime"]!.DeepClone();
+                }
                 return previous;
             }
-            var pointOffer = pointOffers.GetValueOrDefault(request.Goods);
-            var offer = pointOffer?.Offer ?? offers.GetValueOrDefault(request.Goods);
+            if (offer is { AllianceShopLevel: > 0 } && (directory is null || allianceContent is null ||
+                await directory.MembershipAsync(account.Id, token) is not { Role: not AllianceRole.Applicant } member ||
+                await directory.FindAsync(member.AllianceId, token) is not { } alliance ||
+                allianceContent.ShopLevel(alliance.ShopExperience) < offer.AllianceShopLevel)) return null;
+
             if (offer is null || Purchase(account, offer, request, now, pointOffer) is not { } result)
                 return null;
             if (pointOffer is { Offer.PriceType: 6 })
@@ -79,7 +111,22 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
             var response = project(account, result, now);
             receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = response.ToJsonString() });
             return response;
-        }, cancellationToken);
+        }
+    }
+
+    private static void AdvanceFreeTimers(JsonArray response, IReadOnlyList<ShopCount> counts)
+    {
+        // The client consumes this entire timer list. A replay carries its original
+        // purchase result, but must not reopen a claim that has since been renewed.
+        foreach (var count in counts.Where(x => x.NextFreeAt > 0))
+        {
+            var previous = response.OfType<JsonObject>().SingleOrDefault(row => (int?)row["goodsID"] == count.Goods);
+            if (previous is null)
+                response.Add(new JsonObject { ["goodsID"] = count.Goods, ["nextTime"] = count.NextFreeAt });
+            else if ((long?)previous["nextTime"] < count.NextFreeAt)
+                previous["nextTime"] = count.NextFreeAt;
+        }
+    }
 
     public Task<JsonObject?> ClaimFirstPurchaseAsync(AccountSession session,
         Func<Account, ShopReward, long, JsonObject> project, CancellationToken cancellationToken) =>
@@ -117,7 +164,8 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
                 MailboxService.HasPendingPaidGoods(account, offer.Id, now, entitlement))) return null;
         var pointRewards = pointOffer?.At(now);
         var profile = AccountProgressFragments.Read(account, "accountInfo")!.AsObject();
-        if (offer.RequiredLevel > 0 && ((int?)profile["sLv"] ?? 0) < offer.RequiredLevel) return null;
+        var shieldLevel = (int?)profile["sLv"] ?? 0;
+        if (shieldLevel < offer.RequiredLevel || offer.MaximumLevel > 0 && shieldLevel > offer.MaximumLevel) return null;
 
         var state = AccountProgressFragments.Read(account, StateField)?.AsObject() ?? new JsonObject();
         var id = offer.Id.ToString(CultureInfo.InvariantCulture);
@@ -129,6 +177,10 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         var count = request.Quantity;
         if (offer.DailyLimit > 0 && count > offer.DailyLimit - daily ||
             offer.Limit > 0 && count > offer.Limit - limited) return null;
+        var free = request.Free;
+        if (free && (offer.FreeMode == 0 || count != 1 || (long?)entry["nextFreeAt"] > now) ||
+            !free && offer.FreeMode == 2)
+            return null;
 
         // A selector's chosen reward is tied to this product's current pool.
         var deferSelection = offer.Reward.Type == 307 && request.Selection is null;
@@ -140,7 +192,7 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         {
             if (!ShopPoints.TrySpend(account, checked((long)offer.Price * count))) return null;
         }
-        else
+        else if (!free)
         {
             var vipLevel = (int?)AccountProgressFragments.Read(account, "vip")?["level"] ?? 0;
             if (!Spend(account, profile, offer, checked((long)offer.Quote(now, vipLevel) * count), changed)) return null;
@@ -188,6 +240,8 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         {
             if (deluxe is not null && reward.Type == 500)
                 term = WarPaidEntitlement.ActivateAbility(account, deluxe.AbilityId, 2, now);
+            else if (offer.AllianceExperience is { } benefit && reward.Type == 500)
+                term = benefit.Extend(account, now, reward.Quantity);
             else if (recruitment is not null && reward.Type == 200)
                 hero = nativeHeroes.Grant(account, recruitment, now);
             else if (costumes is not null && reward.Type == 700)
@@ -203,6 +257,14 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         var emblemResult = emblemRewards.Count == 0 ? null : emblems.GrantShopRewards(account, emblemRewards, now);
         if (emblemResult is not null)
             foreach (var item in emblemResult.Items) changed[item.InstanceId] = item;
+        if (offer.BonusMail is { } bonus)
+        {
+            const int shopBonus = 13;
+            const int bonusLifetimeSeconds = 60 * 24 * 60 * 60;
+            for (var copy = 0; copy < count; copy++)
+                mailbox.QueueNormal(account, shopBonus, now, checked(now + bonusLifetimeSeconds),
+                    new MailReward(bonus.Type, bonus.Value, bonus.Quantity));
+        }
 
         var total = checked(((int?)entry["total"] ?? 0) + count);
         entry["total"] = total;
@@ -216,11 +278,14 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
             entry["limited"] = checked(limited + count);
             entry["periodEnd"] = period;
         }
+        if (free && offer.FreeCooldownSeconds > 0)
+            entry["nextFreeAt"] = checked(now + offer.FreeCooldownSeconds);
         if (state[id] is null) state[id] = entry;
         AccountProgressFragments.Save(account, StateField, state);
         return new ShopPurchaseResult(offer.Id, offer.Limit > 0 ? limited + count : total,
             rewards, changed.Values.ToArray(), Counts(state, now), emblemResult, SelectionDeferred: deferSelection,
-            CashBoxUpdated: reserveChest, CinematicTerm: term, CinematicCostumes: costumes, Hero: hero);
+            CashBoxUpdated: reserveChest, TimedAbility: term, CinematicCostumes: costumes, Hero: hero,
+            Free: free, BonusMailed: offer.BonusMail is not null);
     }
 
     private bool Spend(Account account, JsonObject profile, ShopOffer offer, long cost,
@@ -261,7 +326,7 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
 
     private ShopReward Roll(IReadOnlyList<ShopReward> candidates)
     {
-        var roll = draw(1_000_000);
+        var roll = draw(candidates.Sum(reward => reward.Weight));
         foreach (var reward in candidates)
         {
             roll -= reward.Weight;
@@ -283,8 +348,9 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
             var period = PeriodEnd(offer, now);
             var daily = offer.DailyLimit > 0 ? CurrentCount(entry, "dayEnd", "daily", day) : 0;
             var limited = offer.Limit > 0 ? CurrentCount(entry, "periodEnd", "limited", period) : 0;
-            if (daily != 0 || limited != 0)
-                result.Add(new(id, daily, limited, period != 0 && limited >= offer.Limit ? period : 0));
+            var nextFreeAt = (long?)entry["nextFreeAt"] ?? 0;
+            if (daily != 0 || limited != 0 || nextFreeAt != 0)
+                result.Add(new(id, daily, limited, period != 0 && limited >= offer.Limit ? period : 0, nextFreeAt));
         }
         return result.OrderBy(x => x.Goods).ToArray();
     }

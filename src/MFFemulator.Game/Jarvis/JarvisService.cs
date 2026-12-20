@@ -32,14 +32,14 @@ public sealed class JarvisService(IHeroGrowthAccountStore accounts, JarvisConten
 
     internal bool IsChip(int id) => data.Chips.ContainsKey(id);
 
-    internal JarvisGrants GrantRewards(Account account, IEnumerable<MailReward> rewards)
+    internal JarvisGrants GrantRewards(Account account, IEnumerable<(MailReward Reward, JsonObject? Details)> rewards)
     {
         var state = ReadState(account);
         var chips = state[ChipList]!.AsArray();
         var attached = new List<JsonObject>();
         var converted = new List<JarvisConversion>();
         var changed = new Dictionary<long, AccountItem>();
-        foreach (var reward in rewards)
+        foreach (var (reward, details) in rewards)
         {
             var id = reward.Value;
             for (var index = 0; index < reward.Quantity; index++)
@@ -48,7 +48,8 @@ public sealed class JarvisService(IHeroGrowthAccountStore accounts, JarvisConten
                 {
                     var chip = new JsonObject
                     {
-                        ["id"] = id, ["upgradeLevel"] = 0, ["optionData"] = data.RollOptions(id, 0, draw),
+                        ["id"] = id, ["upgradeLevel"] = (int?)details?["enLv"] ?? 0,
+                        ["optionData"] = (string?)details?["opt"] ?? data.RollOptions(id, 0, draw),
                     };
                     chips.Add(chip);
                     attached.Add(chip.DeepClone().AsObject());

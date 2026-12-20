@@ -634,7 +634,7 @@ public sealed partial class AccountProgressionWebTests
         Assert.Equal(status, response.StatusCode);
         if (status != HttpStatusCode.OK) return new JsonObject();
         var result = JsonNode.Parse(codec.ReadResponse(await response.Content.ReadAsByteArrayAsync(), session.PacketKey,
-            wire.Split('?')[0] is "Login" or "Login2"))!.AsObject();
+            wire.Split('?')[0] is "Login" or "Login2" or "GetGoodsList" or "GetShieldLevelUpInfo"))!.AsObject();
         Assert.Equal(error, (int)result["err"]!);
         return result;
     }

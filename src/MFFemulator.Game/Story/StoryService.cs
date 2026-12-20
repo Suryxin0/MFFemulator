@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Alliance;
 using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Characters;
 
@@ -11,7 +12,7 @@ namespace MFFemulator.Game.Story;
 public sealed class StoryService(IStoryAccountStore accounts, StoryContent content,
     Func<int, int, int>? random = null, HeroGrowthContent? growth = null,
     MailboxService? mailbox = null, UniformService? uniforms = null, SquadService? squads = null,
-    EpicQuestService? epic = null, StoryPiecesService? pieces = null)
+    EpicQuestService? epic = null, StoryPiecesService? pieces = null, ShieldProgression? shield = null)
 {
     private MailboxService Mailbox => mailbox ?? throw new InvalidDataException("Story reward requires MailboxService.");
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
@@ -81,7 +82,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
         }).ToArray());
         var run = new JsonObject
         {
-            ["stageID"] = stage.StageId, ["heroes"] = JsonSerializer.SerializeToNode(gids),
+            ["stageID"] = stage.StageId, ["heroes"] = JsonSerializer.SerializeToNode(gids), ["spentEnergyAmount"] = stage.EnergyCost,
             ["start"] = response.DeepClone(), ["finish"] = null
         };
         runs.Add(new StoryRun { GameKey = gameKey.ToString(), StageId = stage.StageId,
@@ -107,6 +108,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
         var updated = new Dictionary<long, AccountItem>();
         var mailed = false;
         var epicProgress = false;
+        ShieldBattleExperience? shieldExperience = null;
         if (cleared)
         {
             var rewards = (first ? stage.FirstRewards : []).Select(reward => (Reward: reward, Dest: firstAttachments))
@@ -159,6 +161,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
             }
             var stageInfo = StoryClearProgress.Project(account, state);
             StoryClearProgress.RecordClear(account, stageInfo, stage.StageId, rank);
+            DailyAchievementEvents.Record(account, DailyAchievementActivity.StoryCleared);
             epicProgress = epic?.RecordClear(account, stage.StageId, stage.IsUltimate ? 50 : 49, stage.Chapter) == true;
             ApplyUnlocks(state, stageInfo);
             run["clearRank"] = rank;
@@ -169,14 +172,23 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
                 {
                     var gid = (long)slots[index]!;
                     var hero = account.Characters.Single(x => (long)JsonNode.Parse(x.DetailsJson)!["gid"]! == gid);
-                    HeroExperience.Add(hero, (long)experience[index]!["exp"]!, growth, draw);
+                    var exp = AllianceExperienceTerm.AddBattleBonus(account, (long)experience[index]!["exp"]!, now);
+                    HeroExperience.Add(hero, exp, growth, draw);
                 }
             }
+            if ((long?)run["spentEnergyAmount"] is long spent)
+                shieldExperience = shield?.AwardBattle(account, spent, now);
         }
         var response = Envelope(account, state, now);
         var desc = response["desc"]!.AsObject();
         if (content.FinishInfo is { } finishInfo)
             foreach (var field in finishInfo) desc[field.Key] = field.Value?.DeepClone();
+        if (shieldExperience is { } gained)
+        {
+            desc["sLv"] = gained.Level;
+            desc["sExp"] = gained.Experience;
+            desc["addShieldExp"] = gained.Added;
+        }
         desc.Remove("sbhsList");
         desc.Remove("sbhsEndTime");
         var gids = run["heroes"]!.AsArray().Select(x => x!.GetValue<long>()).ToArray();

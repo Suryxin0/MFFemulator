@@ -48,6 +48,20 @@ td small { display: block; color: #8f9db0; margin-top: 4px; max-width: 360px; }
 .compact-form { flex-wrap: nowrap; min-width: 190px; }
 .compact-form input { min-width: 90px !important; width: 100px; flex: 0 1 100px !important; }
 .compact-form button { padding: 8px 12px; }
+.inventory-adjustment { margin-top: 12px; padding-top: 8px; }
+.inventory-adjustment form { margin-top: 8px; }
+.configuration-section { margin-top: 24px; }
+.configuration-form { display: grid; gap: 12px; }
+.configuration-form .help { margin: 0; }
+.configuration-form textarea {
+    width: 100%;
+    font: 14px/1.6 ui-monospace, monospace;
+    color: #e3eaf3;
+    background: #101722;
+    border: 1px solid #425168;
+    border-radius: 5px;
+    padding: 11px 13px;
+}
 @media (max-width: 640px) {
     main { padding: 28px 18px; }
     .site-header { padding: 0 18px; }
@@ -57,4 +71,28 @@ td small { display: block; color: #8f9db0; margin-top: 4px; max-width: 360px; }
     .account-title { align-items: start; }
     .inline-form label { width: 100%; }
     input:not([type=checkbox]) { min-width: 0; width: 100%; }
+}
+
+.workbench-tabs, .workbench-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+.workbench-tabs { margin-bottom: 1rem; }
+.workbench-tabs > a { padding: .5rem .8rem; border-radius: .5rem; }
+.workbench-tabs > a[aria-current="page"] { outline: 1px solid currentColor; font-weight: 700; }
+.workbench-pagination { margin-top: 1rem; justify-content: center; }
+.workbench-pagination input[type="number"] { width: 5rem; }
+
+.equipment-workbench { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+.equipment-results { list-style: none; padding: 0; margin: 0; }
+.equipment-results a { display: block; padding: .5rem .65rem; border-radius: .4rem; }
+.equipment-results a[aria-current="page"] { font-weight: 700; outline: 1px solid currentColor; }
+.equipment-slot { display: grid; gap: .5rem; min-width: 0; margin: 0 0 .8rem; padding: .8rem; border: 1px solid #75839a; border-radius: .5rem; }
+.equipment-slot select { width: 100%; }
+.equipment-value input, .equipment-actions input { width: 8rem; }
+.equipment-actions { margin-top: 1rem; }
+@media (max-width: 760px) {
+    .equipment-workbench { grid-template-columns: minmax(0, 1fr); }
 }

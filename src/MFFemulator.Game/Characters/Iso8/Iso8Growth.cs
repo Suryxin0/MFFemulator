@@ -7,10 +7,12 @@ namespace MFFemulator.Game.Characters;
 
 public sealed partial class Iso8Service
 {
+    public const int IndividualEnhancementMaterialType = 304;
+
     private JsonObject? Enchant(Account account, IReadOnlyDictionary<string, string> p)
     {
         if (!Number(p, "sourceISN", out var serial) || FindStone(account, serial) is not { } source
-            || Materials(account, p, serial, 304, 319) is not { } materials) return null;
+            || Materials(account, p, serial, IndividualEnhancementMaterialType, 319) is not { } materials) return null;
         var grade = Grade(source);
         var state = ItemState(source);
         var level = (int?)state["enLv"] ?? 0;
@@ -42,6 +44,7 @@ public sealed partial class Iso8Service
         state["enPt"] = points;
         source.DetailsJson = state.ToJsonString();
         Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.Iso8Enhanced, 1);
+        DailyAchievementEvents.Record(account, DailyAchievementActivity.Iso8Enhanced);
         return new JsonObject { ["isn"] = serial, ["enPt"] = points, ["enLv"] = level,
             ["opt"] = state["opt"]?.DeepClone(), ["mISNq"] = MaterialString(materials),
             ["cri"] = critical, ["stats"] = AddStat(account, 9, 1), ["coin"] = coin };
@@ -115,6 +118,7 @@ public sealed partial class Iso8Service
         desc["stats"] = AddStat(account, 10, choices.Count);
         desc["coin"] = coin;
         Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.Iso8Combined, choices.Count);
+        DailyAchievementEvents.Record(account, DailyAchievementActivity.Iso8Combined, choices.Count);
         return desc;
     }
 

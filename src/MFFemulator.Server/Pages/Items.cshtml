@@ -1,150 +1,210 @@
 @page
 @using MFFemulator.Game.Inventory
-@using MFFemulator.Infrastructure.Content
+@using MFFemulator.Game.Accounts
 @model ItemsModel
 @{
     ViewData["Title"] = "物品与资源";
-    var quantities = Model.State?.Items.GroupBy(x => x.ItemId)
-        .ToDictionary(x => x.Key, x => x.Sum(row => row.Quantity)) ?? new Dictionary<int, long>();
+    var state = Model.State;
+    var accountId = Model.SelectedAccountId;
+    var views = new[] { ("catalog", "物品目录"), ("inventory", "账号背包"), ("resources", "货币余额") };
 }
 <section class="page-heading">
-    <div><p class="eyebrow">开发测试工具</p><h1>物品与资源</h1></div>
-    <p class="help">目录来源为 @Model.Index.ClientVersion。发放前请确认目标账号。</p>
+    <h1>物品与资源</h1>
+    <a asp-page-handler="Audit" download="item-audit.json">导出物品索引</a>
 </section>
 @if (Model.Notice is not null) { <p class="notice" role="status">@Model.Notice</p> }
+<nav class="workbench-tabs" aria-label="物品与资源">
+    @foreach (var tab in views)
+    {
+        <a asp-page="/Items" asp-route-accountId="@accountId" asp-route-query="@Model.Query"
+           asp-route-category="@Model.Category" asp-route-view="@tab.Item1"
+           aria-current="@(Model.View == tab.Item1 ? "page" : null)">@tab.Item2</a>
+    }
+    <a asp-page="/Equipment" asp-route-accountId="@accountId">装备定制</a>
+</nav>
 <section class="create-panel">
     <form method="get" class="toolbar">
-        <label for="accountId">测试账号</label>
+        <input type="hidden" name="view" value="@Model.View" />
+        <label for="accountId">目标账号</label>
         <select id="accountId" name="accountId">
             @foreach (var account in Model.Accounts)
             {
-                <option value="@account.Id" selected="@(account.Id == Model.SelectedAccountId)">@account.Label · #@account.Id</option>
+                <option value="@account.Id" selected="@(account.Id == accountId)">@account.Label · #@account.Id</option>
             }
         </select>
-        <label for="query">名称、ID 或类型</label>
-        <input id="query" name="query" value="@Model.Query" placeholder="例如 13515 或 type:300" />
-        <label for="category">类别</label>
-        <select id="category" name="category">
-            <option value="">全部类别</option>
-            @foreach (var category in Model.Categories)
-            {
-                <option value="@category" selected="@(category == Model.Category)">@category</option>
-            }
-        </select>
-        <button type="submit">搜索</button>
-    </form>
-</section>
-@if (Model.State is null)
-{
-    <p class="empty">可浏览目录。创建账号后可发放物品。</p>
-}
-else
-{
-    <section class="create-panel">
-        <div class="section-title"><h2>@Model.State.Label · 账号 #@Model.State.AccountId</h2><span class="metadata">代次 @Model.State.Generation</span></div>
-        @if (Model.UnknownDefinitions.Length > 0)
+        @if (Model.View != "resources")
         {
-            <p class="notice">以下库存的定义缺失或类型不符，已保留原值。@string.Join("、", Model.UnknownDefinitions)</p>
-        }
-        <form method="post" asp-page-handler="AdjustBalance" class="toolbar">
-            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="generation" value="@Model.State.Generation" />
-            <input type="hidden" name="query" value="@Model.Query" />
-            <input type="hidden" name="category" value="@Model.Category" />
-            <label for="resource">货币</label>
-            <select id="resource" name="resource">
-                @foreach (var balance in Model.State.Balances.Where(x => x.Key != MFFemulator.Game.Accounts.ShopPoints.Resource).OrderBy(x => x.Key))
+            <label for="query">搜索</label>
+            <input id="query" type="search" name="query" value="@Model.Query" placeholder="物品名称、ID 或类型" />
+            <label for="category">类别</label>
+            <select id="category" name="category">
+                <option value="">全部类别</option>
+                @foreach (var category in Model.Categories)
                 {
-                    <option value="@balance.Key">@balance.Key · @balance.Value</option>
+                    <option value="@category" selected="@(category == Model.Category)">@category</option>
                 }
             </select>
-            <label for="balance-delta">调整量</label>
-            <input id="balance-delta" name="delta" type="number" step="1" required placeholder="正数增加，负数扣减" />
-            <button type="submit">调整余额</button>
-        </form>
-    </section>
+            @if (!string.IsNullOrEmpty(Model.Query) || !string.IsNullOrEmpty(Model.Category))
+            {
+                <a asp-route-accountId="@accountId" asp-route-view="@Model.View">清除筛选</a>
+            }
+        }
+        <button type="submit">@(Model.View == "resources" ? "查看账号" : "搜索")</button>
+    </form>
+</section>
+@if (state is null)
+{
+    <p class="empty">选择账号后可以发放物品或管理库存。</p>
+}
+@if (Model.View == "resources" && state is not null)
+{
     <section class="create-panel">
-        <h2>当前背包 · @Model.State.Items.Count 条实例</h2>
-        @if (Model.State.Items.Count == 0)
+        <h2>@state.Label · 货币余额</h2>
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>资源</th><th>余额</th><th>调整量</th></tr></thead>
+                <tbody>
+                @foreach (var balance in state.Balances.Where(x => x.Key != ShopPoints.Resource).OrderBy(x => x.Key))
+                {
+                    <tr><td>@ItemsModel.ResourceName(balance.Key)</td><td>@balance.Value.ToString("N0")</td><td>
+                        <form method="post" asp-page-handler="AdjustBalance" asp-route-accountId="@accountId" class="compact-form">
+                            <input type="hidden" name="generation" value="@state.Generation" />
+                            <input type="hidden" name="resource" value="@balance.Key" />
+                            <input name="delta" type="number" step="1" required placeholder="+ 增加 / − 扣除" aria-label="调整量" />
+                            <button type="submit" class="secondary">应用</button>
+                        </form>
+                    </td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+@if (Model.View != "resources")
+{
+    <section class="create-panel">
+        <div class="section-title">
+            <h2>@if (Model.View == "inventory") { <text>账号背包</text> } else { @Model.Index.ClientVersion<text>物品目录</text> }</h2>
+            <span class="metadata">共 @Model.MatchCount 条</span>
+        </div>
+        @if (Model.View == "inventory" && Model.UnknownDefinitions.Length > 0)
         {
-            <p class="empty">背包为空。</p>
+            <details><summary>@Model.UnknownDefinitions.Length 个库存定义仍待核对</summary><p>@string.Join("、", Model.UnknownDefinitions)</p></details>
+        }
+        @if (Model.MatchCount == 0)
+        {
+            <p class="empty">没有匹配的物品。</p>
+        }
+        else if (Model.View == "inventory")
+        {
+            <div class="table-scroll"><table>
+                <thead><tr><th>物品</th><th>类别</th><th>实例号</th><th>数量</th><th>操作</th></tr></thead>
+                <tbody>
+                @foreach (var stack in Model.Backpack)
+                {
+                    var item = Model.Definitions.GetValueOrDefault(stack.ItemId);
+                    <tr><td><strong>@(item?.NameZh ?? "未收录物品")</strong><small>@stack.ItemId</small></td>
+                        <td>@item?.Category</td><td>@stack.InstanceId</td><td>@stack.Quantity</td><td>
+                        @if (state is not null && item?.AdminStackGrantSupported == true)
+                        {
+                            <form method="post" asp-page-handler="AdjustItem" asp-route-accountId="@accountId"
+                                  asp-route-view="@Model.View" asp-route-query="@Model.Query" asp-route-category="@Model.Category"
+                                  asp-route-pageNumber="@Model.PageNumber" class="compact-form">
+                                <input type="hidden" name="generation" value="@state.Generation" />
+                                <input type="hidden" name="itemId" value="@stack.ItemId" />
+                                <input name="delta" type="number" step="1" required placeholder="±数量" aria-label="库存调整量" />
+                                <button type="submit" class="secondary">应用</button>
+                            </form>
+                        }
+                    </td></tr>
+                }
+                </tbody>
+            </table></div>
         }
         else
         {
-            <div class="table-scroll"><table><thead><tr><th>ID / 名称</th><th>类别</th><th>实例号</th><th>数量</th><th>数量调整</th></tr></thead><tbody>
-            @foreach (var stack in Model.State.Items.OrderBy(x => x.ItemId).ThenBy(x => x.InstanceId))
-            {
-                var definition = Model.Index.Items.FirstOrDefault(x => x.ItemId == stack.ItemId);
-                <tr><td>@stack.ItemId · @(definition?.NameZh ?? "未收录静态定义")</td><td>@(definition?.Category ?? $"type {stack.ItemType}")</td><td>@stack.InstanceId</td><td>@stack.Quantity</td><td>
-                    @if (definition?.AdminStackGrantSupported == true)
-                    {
-                        <form method="post" asp-page-handler="AdjustItem" class="compact-form">
-                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="generation" value="@Model.State.Generation" /><input type="hidden" name="itemId" value="@stack.ItemId" />
-                            <input type="hidden" name="query" value="@Model.Query" /><input type="hidden" name="category" value="@Model.Category" />
-                            <input name="delta" type="number" step="1" required placeholder="±数量" /><button type="submit" class="secondary">应用</button>
-                        </form>
-                    }
-                    else { <span class="help">所属领域处理</span> }
-                </td></tr>
-            }
-            </tbody></table></div>
+            <div class="table-scroll"><table>
+                <thead><tr><th>物品</th><th>类别</th><th>库存</th><th>发放</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Results)
+                {
+                    var usage = Model.Audit.Rows[item.ItemId];
+                    var equipment = Model.EquipmentFamily(item.ItemId);
+                    <tr><td><strong>@(string.IsNullOrEmpty(item.NameZh) ? "未收录中文名称" : item.NameZh)</strong>
+                        <small>@item.ItemId</small>
+                        <details><summary>详情</summary>
+                            @if (!string.IsNullOrWhiteSpace(item.DescriptionZh)) { <small>@item.DescriptionZh</small> }
+                            <small>来源 · @(usage.Sources.Length > 0 ? string.Join("、", usage.Sources) : "未核实")</small>
+                            <small>用途 · @(usage.Uses.Length > 0 ? string.Join("、", usage.Uses) : "未核实")</small>
+                            <small>@usage.Status · @item.StackSemantics</small>
+                        </details>
+                        </td><td>@item.Category</td><td>@Model.Quantities.GetValueOrDefault(item.ItemId)</td><td>
+                        @if (state is not null && usage.Grant is not (GrantRoute.None or GrantRoute.Stack))
+                        {
+                            <form method="post" asp-page-handler="Grant" asp-route-accountId="@accountId"
+                                  asp-route-query="@Model.Query" asp-route-category="@Model.Category" asp-route-pageNumber="@Model.PageNumber"
+                                  class="compact-form">
+                                <input type="hidden" name="generation" value="@state.Generation" />
+                                <input type="hidden" name="itemId" value="@item.ItemId" />
+                                <input name="quantity" type="number" min="1" step="1" value="1" aria-label="发放数量" required />
+                                <button class="secondary" type="submit">@(usage.Grant switch
+                                {
+                                    GrantRoute.Supply => "发到邮箱（补给）",
+                                    GrantRoute.Selector => "发到邮箱（自选）",
+                                    GrantRoute.Package => "发到邮箱（商品）",
+                                    GrantRoute.Mail => "发到邮箱（礼物）",
+                                    _ => "发到背包",
+                                })</button>
+                            </form>
+                        }
+                        @if (state is not null && item.AdminStackGrantSupported && usage.Grant is GrantRoute.Stack or GrantRoute.Mail)
+                        {
+                            <details class="inventory-adjustment">
+                                <summary>调整库存</summary>
+                                <form method="post" asp-page-handler="AdjustItem" asp-route-accountId="@accountId"
+                                      asp-route-view="@Model.View" asp-route-query="@Model.Query" asp-route-category="@Model.Category"
+                                      asp-route-pageNumber="@Model.PageNumber" class="compact-form">
+                                    <input type="hidden" name="generation" value="@state.Generation" />
+                                    <input type="hidden" name="itemId" value="@item.ItemId" />
+                                    <input name="delta" type="number" step="1" required placeholder="±数量" aria-label="库存调整量" />
+                                    <button type="submit" class="secondary">应用</button>
+                                </form>
+                            </details>
+                        }
+                        @if (equipment is not null)
+                        {
+                            <a asp-page="/Equipment" asp-route-accountId="@accountId" asp-route-family="@equipment"
+                               asp-route-itemId="@item.ItemId">定制并发放</a>
+                        }
+                        else if (usage.Grant == GrantRoute.None) { <span class="help">暂不可发放</span> }
+                    </td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+        @if (Model.PageCount > 1)
+        {
+            <nav class="workbench-pagination" aria-label="物品列表分页">
+                @if (Model.PageNumber > 1)
+                {
+                    <a asp-route-accountId="@accountId" asp-route-view="@Model.View" asp-route-query="@Model.Query"
+                       asp-route-category="@Model.Category" asp-route-pageNumber="@(Model.PageNumber - 1)">上一页</a>
+                }
+                <form method="get" class="compact-form">
+                    <input type="hidden" name="accountId" value="@accountId" />
+                    <input type="hidden" name="view" value="@Model.View" />
+                    <input type="hidden" name="query" value="@Model.Query" />
+                    <input type="hidden" name="category" value="@Model.Category" />
+                    <label for="page-number">第</label><input id="page-number" name="pageNumber" type="number" min="1"
+                        max="@Model.PageCount" value="@Model.PageNumber" required aria-label="页码" />
+                    <span>页 / 共 @Model.PageCount 页</span><button type="submit" class="secondary">跳转</button>
+                </form>
+                @if (Model.PageNumber < Model.PageCount)
+                {
+                    <a asp-route-accountId="@accountId" asp-route-view="@Model.View" asp-route-query="@Model.Query"
+                       asp-route-category="@Model.Category" asp-route-pageNumber="@(Model.PageNumber + 1)">下一页</a>
+                }
+            </nav>
         }
     </section>
 }
-<section class="create-panel">
-    <details>
-        <summary>剧情三星神器补给 · @LocalRewardPool.Id · @(Model.Pool.Overridden ? "本地覆盖" : "默认规则")</summary>
-        <p class="help">按百万分比显示。更改存档目录中的 local-rewards.json 后重启。移走文件并重启可恢复默认。</p>
-        <table><thead><tr><th>候选物品</th><th>默认权重</th><th>当前权重</th></tr></thead><tbody>
-        @foreach (var baseline in Model.Pool.Baseline)
-        {
-            var candidate = Model.Index.Items.Single(x => x.ItemId == baseline.Value);
-            <tr><td>@candidate.ItemId · @candidate.NameZh</td><td>@baseline.Weight</td>
-            <td>@(Model.Pool.Effective.SingleOrDefault(x => x.Value == baseline.Value)?.Weight ?? 0)</td></tr>
-        }
-        </tbody></table>
-    </details>
-</section>
-    <section class="create-panel">
-        <div class="section-title"><h2>@(Model.Index.ClientVersion)物品目录</h2><span class="metadata">显示 @Model.Results.Count 条（最多100条）</span></div>
-        <p class="help">共 @Model.Audit.Rows.Count 个定义。入口来自当前加载的配置，具体开放条件随账号和活动而变。<a asp-page-handler="Audit" download="item-audit.json">导出全量索引</a></p>
-        @if (Model.Results.Count == 0) { <p class="empty">没有匹配的物品。</p> }
-        else
-        {
-            <div class="table-scroll"><table><thead><tr><th>ID / 名称</th><th>类别 / 类型</th><th>库存</th><th>管理方式</th><th>数量调整</th></tr></thead><tbody>
-            @foreach (var item in Model.Results)
-            {
-                var usage = Model.Audit.Rows[item.ItemId];
-                <tr><td><strong>@item.ItemId · @(string.IsNullOrEmpty(item.NameZh) ? "（无中文名称）" : item.NameZh)</strong><small>@item.DescriptionZh</small></td>
-                    <td>@item.Category<small>@item.TypeName (@item.ItemType)</small></td>
-                    <td>@quantities.GetValueOrDefault(item.ItemId)</td><td>
-                    <details><summary>@usage.Status</summary>
-                    <small>来源　@(usage.Sources.Length > 0 ? string.Join("、", usage.Sources) : "未核实")</small>
-                    <small>用途　@(usage.Uses.Length > 0 ? string.Join("、", usage.Uses) : "未核实")</small>
-                    <small>玩法发放实证　@(usage.Earned ?? "待逐条登记") · 使用实证　@(usage.Used ?? "待逐条登记")</small>
-                    <small>@item.StackSemantics</small>
-                    <small>关联值 @item.UseValue · 自动证据 @(usage.Automated ?? "待逐条登记") · 实机 @(usage.Device ?? "待逐条登记")</small>
-                    </details></td><td>
-                    @if (Model.State is null) { <span>未选择账号</span> }
-                    else if (usage.Grant == GrantRoute.Stack)
-                    {
-                        <form method="post" asp-page-handler="AdjustItem" class="compact-form">
-                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="generation" value="@Model.State.Generation" /><input type="hidden" name="itemId" value="@item.ItemId" />
-                            <input type="hidden" name="query" value="@Model.Query" /><input type="hidden" name="category" value="@Model.Category" />
-                            <input name="delta" type="number" step="1" required placeholder="±数量" /><button type="submit" class="secondary">应用</button>
-                        </form>
-                    }
-                    else if (usage.Grant != GrantRoute.None)
-                    {
-                        <form method="post" asp-page-handler="Grant" class="compact-form">
-                            <input type="hidden" name="accountId" value="@Model.State.AccountId" /><input type="hidden" name="generation" value="@Model.State.Generation" />
-                            <input type="hidden" name="itemId" value="@item.ItemId" />
-                            <input type="hidden" name="query" value="@Model.Query" /><input type="hidden" name="category" value="@Model.Category" />
-                            <button class="secondary" type="submit">@(usage.Grant switch { GrantRoute.Supply => "发补给", GrantRoute.Selector => "发自选", _ => "发到背包" }) ×1 · #@Model.State.AccountId</button>
-                        </form>
-                    }
-                    else { <span class="help">暂不可直接发放</span> }
-                </td></tr>
-            }
-            </tbody></table></div>
-        }
-    </section>

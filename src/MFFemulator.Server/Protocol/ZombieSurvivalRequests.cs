@@ -122,7 +122,9 @@ internal sealed class ZombieSurvivalRequests(ZombieSurvivalService survival)
     private static JsonArray Ranks(IEnumerable<ZombieRank> rows) => new(rows.Select(row => (JsonNode)new JsonObject
     {
         ["rank"] = row.Rank, ["uID"] = row.Standing.AccountId, ["seasonScore"] = row.Standing.Score,
-        ["seasonStep"] = row.Standing.ScoreStep, ["nickName"] = AccountResponses.Nickname(row.Standing.AccountId),
+        ["seasonStep"] = row.Standing.ScoreStep,
+        ["nickName"] = row.Profile is { } profile
+            ? PlayerProfile.EncodeNickname(profile.Nickname) : PlayerProfile.EncodedNickname(row.Standing.AccountId, null),
         ["repHeroId"] = row.Profile?.Representative ?? row.Standing.Representative, ["repIconId"] = row.Profile?.Icon ?? 0,
         ["allianceName"] = "", ["wdwStatus"] = 0,
     }).ToArray());

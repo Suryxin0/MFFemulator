@@ -14,10 +14,13 @@ internal static class MailboxAgentFixture
         var emblem = EmblemContent.Load(PathFor("emblem-content.json.gz"), index);
         var artifact = ArtifactContent.Load(PathFor("artifact-content.json"), index);
         var cards = ComicCardContent.Load(PathFor("comic-card-content.json.gz"), index);
+        var shield = new ShieldProgression(ShieldLevelContent.Load(PathFor("shield-level-content.json"), index.ClientVersion,
+            index.Source.BundleSha256));
         var rewards = new RewardInventory(index, new Iso8Service(accounts, Iso8Content.Load(PathFor("iso8-content.json"))),
             new SpecialEquipmentService(accounts, SpecialEquipmentContent.Load(PathFor("special-equipment-content.json"), index), index),
             new ArtifactService(accounts, artifact, index, ArtifactPrimaryWeights.Load(PathFor("artifact-primary-weights.json"), artifact)),
-            new ComicCardService(accounts, cards, index, ComicCardProbabilities.Load(PathFor("official-probability-catalog.json.gz"), cards)));
+            new ComicCardService(accounts, cards, index, ComicCardProbabilities.Load(PathFor("official-probability-catalog.json.gz"), cards)),
+            shield);
         var mailbox = new MailboxService(accounts, emblem, MailboxContent.Load(PathFor("mailbox-content.json.gz"), index), rewards,
             new EmblemService(accounts, emblem, index, rewards));
         var agent = AgentContent.Load(PathFor("agent-content.json.gz"), index);

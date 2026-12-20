@@ -10,7 +10,7 @@ public sealed record DispatchStoreChange(JsonObject Store, IReadOnlyList<Account
     IReadOnlyList<InventoryAmount> Consumed, DispatchStoreGoods? Purchase = null, bool? UsedToken = null);
 
 public sealed class DispatchStoreService(IAccountReceiptStore accounts, WarContent content, RewardInventory inventory,
-    Func<int, int>? random = null)
+    Func<int, int>? random = null, Func<int, bool>? listed = null)
 {
     private const string Field = "dispatchStore";
     private const int GaugeUnits = 18;
@@ -36,7 +36,7 @@ public sealed class DispatchStoreService(IAccountReceiptStore accounts, WarConte
             if (operation == "buy")
             {
                 var bought = state["purchaseList"]!.AsArray();
-                if ((long?)state["storeVersion"] != version || !goods.TryGetValue(goodsId, out purchase) ||
+                if ((long?)state["storeVersion"] != version || !IsListed(goodsId) || !goods.TryGetValue(goodsId, out purchase) ||
                     purchase.Special != flag || bought.Any(row => (int?)row == goodsId) ||
                     (flag ? (int?)state["ssgi"] != goodsId : !state["storeItemList"]!.AsArray().Any(row => (int?)row == goodsId)) ||
                     !inventory.CanGrantFixed(100, purchase.Item)) return null;
@@ -49,16 +49,18 @@ public sealed class DispatchStoreService(IAccountReceiptStore accounts, WarConte
                     state["ssgs"] = 1;
                     state["gaugeUnits"] = 0;
                 }
-                else if ((int?)state["ssgi"] == 0)
+                else if (!IsListed((int)state["ssgi"]!) || (int?)state["ssgi"] == 0)
                 {
                     // Each normal purchase is 1/6. Three normal purchases total exactly 50%.
                     var critical = draw(100);
-                    var units = Math.Min(GaugeUnits, ((int?)state["gaugeUnits"] ?? 0) +
-                        (critical < 2 ? 6 : critical < 12 ? 5 : 3));
+                    var gain = content.StoreGaugeChances.First(outcome => (critical -= outcome.Weight) < 0).Units;
+                    var units = Math.Min(GaugeUnits, ((int?)state["gaugeUnits"] ?? 0) + gain);
                     state["gaugeUnits"] = units;
                     if (units == GaugeUnits)
-                        state["ssgi"] = Pick(content.StoreGoods[(level.Group, true)]
-                            .Where(row => inventory.CanGrantFixed(100, row.Item)).ToList()).Id;
+                    {
+                        var eligible = content.StoreGoods[(level.Group, true)].Where(CanSell).ToList();
+                        state["ssgi"] = eligible.Count == 0 ? 0 : Pick(eligible).Id;
+                    }
                 }
             }
             else if (operation == "refresh")
@@ -90,12 +92,16 @@ public sealed class DispatchStoreService(IAccountReceiptStore accounts, WarConte
                 Rotate(state, level, now);
             }
             AccountProgressFragments.Save(account, Field, state);
+            var special = (int)state["ssgi"]!;
+            var specialListed = IsListed(special);
             var view = new JsonObject
             {
                 ["machineID"] = 4, ["machineLV"] = level.Level,
                 ["sspg"] = ((long)(int)state["gaugeUnits"]! * content.StoreGaugeMaximum + GaugeUnits / 2) / GaugeUnits,
-                ["ssgi"] = state["ssgi"]!.DeepClone(), ["ssgs"] = state["ssgs"]!.DeepClone(),
-                ["storeItemList"] = state["storeItemList"]!.DeepClone(), ["purchaseList"] = state["purchaseList"]!.DeepClone(),
+                ["ssgi"] = specialListed ? special : 0,
+                ["ssgs"] = specialListed ? (int)state["ssgs"]! : 0,
+                ["storeItemList"] = VisibleGoods(state["storeItemList"]!.AsArray()),
+                ["purchaseList"] = VisibleGoods(state["purchaseList"]!.AsArray()),
                 ["freeRenew"] = state["freeRenew"]!.DeepClone(), ["renew"] = state["renew"]!.DeepClone(),
                 ["storeVersion"] = state["storeVersion"]!.DeepClone(),
             };
@@ -119,10 +125,9 @@ public sealed class DispatchStoreService(IAccountReceiptStore accounts, WarConte
 
     private void Rotate(JsonObject state, DispatchStoreLevel level, long now)
     {
-        var eligible = content.StoreGoods[(level.Group, false)].Where(row => inventory.CanGrantFixed(100, row.Item))
-            .ToList();
+        var eligible = content.StoreGoods[(level.Group, false)].Where(CanSell).ToList();
         var slots = new JsonArray();
-        for (var index = 0; index < level.Slots; index++)
+        for (var index = 0; index < level.Slots && eligible.Count > 0; index++)
         {
             var pick = Pick(eligible);
             slots.Add(pick.Id);
@@ -141,6 +146,13 @@ public sealed class DispatchStoreService(IAccountReceiptStore accounts, WarConte
         var roll = draw(eligible.Sum(row => row.Weight));
         return eligible.First(row => (roll -= row.Weight) < 0);
     }
+
+    private bool IsListed(int goodsId) => listed?.Invoke(goodsId) != false;
+
+    private bool CanSell(DispatchStoreGoods row) => IsListed(row.Id) && inventory.CanGrantFixed(100, row.Item);
+
+    private JsonArray VisibleGoods(JsonArray rows) => new(rows.Where(row => IsListed((int)row!))
+        .Select(row => row!.DeepClone()).ToArray());
 
     private static bool TrySpend(Account account, int type, int item, int amount, List<InventoryAmount> changed)
     {

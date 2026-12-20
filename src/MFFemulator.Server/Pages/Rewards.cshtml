@@ -1,0 +1,118 @@
+@page
+@model RewardsModel
+@{
+    ViewData["Title"] = "概率配置";
+}
+<section class="page-heading">
+    <h1>概率配置</h1>
+</section>
+@if (Model.Notice is not null) { <p class="notice" role="status">@Model.Notice</p> }
+@if (Model.Error is not null) { <p class="validation" role="alert">@Model.Error</p> }
+@if (Model.Selected is { } selected)
+{
+    var pool = selected.Pool;
+    <p><a asp-page="./Rewards">返回概率列表</a></p>
+    <section class="create-panel">
+        <div class="section-title"><h2>@Model.PoolName(pool)</h2><span class="metadata">@pool.Key</span></div>
+        @if (selected.Pending)
+        {
+            <p class="status-note">保存值已变化，重启服务后生效。</p>
+        }
+        @if (pool.Independent)
+        {
+            <p class="help">每行独立判定，@pool.Scale 对应 100%。</p>
+        }
+        else
+        {
+            <p class="help">每次从池中抽一项，全部权重之和须为 @pool.Scale。@(pool.MinimumWeight == 0 ? "权重 0 表示该项不会被抽中。" : $"每项权重至少为 {pool.MinimumWeight}。")</p>
+        }
+        @if (pool.Mechanics is not null) { <p class="help">@pool.Mechanics</p> }
+        <form method="post" asp-page-handler="Save">
+            <input type="hidden" name="pool" value="@pool.Key" />
+            <input type="hidden" name="editVersion" value="@selected.EditVersion" />
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th scope="col">结果</th><th scope="col">数量</th><th scope="col">默认概率</th><th scope="col">生效概率</th><th scope="col">保存权重</th></tr></thead>
+                    <tbody>
+                    @for (var index = 0; index < pool.Default.Count; index++)
+                    {
+                        var row = pool.Default[index];
+                        var label = Model.RowName(pool, row);
+                        <tr>
+                            <th scope="row">@label @(row.Type == 100 && row.Value > 0 ? $"· {row.Value}" : "")</th>
+                            <td>@Model.RowAmount(row)</td>
+                            <td>@(pool.EqualDefault ? RewardsModel.Percent(1, pool.Default.Count) : RewardsModel.Percent(row.Weight, pool.Scale))</td>
+                            <td>@(pool.EqualDefault && !selected.ActiveOverride
+                                ? RewardsModel.Percent(1, pool.Default.Count) : RewardsModel.Percent(selected.Active[index], pool.Scale))</td>
+                            <td><input type="number" name="weights" min="@pool.MinimumWeight" max="@pool.Scale" step="1" aria-label="@label 权重"
+                                       value="@(Model.Attempt?[index] ?? selected.Saved[index])" required /></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p><button type="submit">保存权重</button></p>
+        </form>
+        @if (selected.SavedOverride)
+        {
+            <form method="post" asp-page-handler="Restore">
+                <input type="hidden" name="pool" value="@pool.Key" />
+                <input type="hidden" name="editVersion" value="@selected.EditVersion" />
+                <button class="secondary" type="submit">恢复默认权重</button>
+            </form>
+        }
+    </section>
+}
+else
+{
+    @if (Model.Pending > 0)
+    {
+        <p class="status-note">@Model.Pending 个概率组等待重启生效。</p>
+    }
+    <section class="create-panel">
+        <form method="get" class="toolbar">
+            <label for="query">名称或编号</label>
+            <input id="query" name="query" value="@Model.Query" />
+            <label for="group">分类</label>
+            <select id="group" name="group">
+                <option value="">全部</option>
+                @foreach (var group in Model.Groups)
+                {
+                    <option value="@group" selected="@(group == Model.Group)">@group</option>
+                }
+            </select>
+            <button type="submit">搜索</button>
+        </form>
+        <p class="help">符合条件 @Model.MatchCount 项，共 @Model.Total 项。修改保存到当前服务器数据目录。</p>
+        <div class="table-scroll"><table>
+            <thead><tr><th scope="col">名称</th><th scope="col">编号</th><th scope="col">结果数</th><th scope="col">配置</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Pools)
+            {
+                var status = Model.Statuses.GetValueOrDefault(row.Key);
+                <tr>
+                    <th scope="row"><a asp-page="./Rewards" asp-route-pool="@row.Key">@Model.PoolName(row)</a></th>
+                    <td>@row.Key</td><td>@row.Default.Count</td>
+                    <td>@(status?.Pending == true ? "待重启" : status?.ActiveOverride == true ? "已配置" : row.EqualDefault ? "本地等权" : "默认")</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+        @if (Model.PageCount > 1)
+        {
+            <nav class="toolbar" aria-label="概率列表分页">
+                @if (Model.PageNumber > 1)
+                {
+                    <a asp-page="./Rewards" asp-route-query="@Model.Query" asp-route-group="@Model.Group"
+                       asp-route-pageNumber="@(Model.PageNumber - 1)">上一页</a>
+                }
+                <span>第 @Model.PageNumber / @Model.PageCount 页</span>
+                @if (Model.PageNumber < Model.PageCount)
+                {
+                    <a asp-page="./Rewards" asp-route-query="@Model.Query" asp-route-group="@Model.Group"
+                       asp-route-pageNumber="@(Model.PageNumber + 1)">下一页</a>
+                }
+            </nav>
+        }
+    </section>
+}

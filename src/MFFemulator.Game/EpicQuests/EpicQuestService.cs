@@ -133,7 +133,7 @@ public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarConten
     {
         if (!stage.IsEpicQuest ||
             content.EpicCollectionSources.GetValueOrDefault((stage.Type, stage.Chapter)) is not { Length: > 0 } pool ||
-            draw(100) >= 10) return null;
+            draw(100) >= content.EpicMaterialDropPercent) return null;
         var part = pool[draw(pool.Length)];
         var parts = ReadList(account, CollectionParts);
         var row = parts.OfType<JsonObject>().SingleOrDefault(x => (int?)x["partsID"] == part);

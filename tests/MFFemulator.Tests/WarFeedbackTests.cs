@@ -152,6 +152,12 @@ public sealed partial class WarWebTests
                     account.Balances.Single(x => x.Resource == "ge").Amount = 123;
                     account.Balances.Single(x => x.Resource == "gbp").Amount = 100;
                     account.Items.Single(x => x.ItemId == 2001).Quantity = 298;
+                    // Isolate the burning-cost regression from level-up energy restoration.
+                    var profile = account.Progress.Single(row => row.Name == "accountInfo");
+                    var state = JsonNode.Parse(profile.ValueJson)!.AsObject();
+                    state["sLv"] = 70;
+                    state["sExp"] = 0;
+                    profile.ValueJson = state.ToJsonString();
                     return new JsonObject();
                 });
                 const string start = "StartStages?stageID=450707&useEnergy=1&cKey=burn-start";

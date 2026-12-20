@@ -8,7 +8,7 @@ using static MFFemulator.Server.Protocol.WarFields;
 
 namespace MFFemulator.Server.Protocol;
 
-internal sealed class StageCollectionRequests(StageCollectionService collection)
+internal sealed class StageCollectionRequests(StageCollectionService collection, EventTokenArchiveService eventTokens)
 {
     public Task<JsonObject?> HandleAsync(AccountSession session, string operation, IReadOnlyDictionary<string, string> fields,
         CancellationToken token)
@@ -16,6 +16,10 @@ internal sealed class StageCollectionRequests(StageCollectionService collection)
         var fingerprint = fields.ContainsKey("cKey") ? MutationFingerprint.For(fields) : null;
         if (operation == "GetCollectionInfo")
             return collection.InfoAsync(session, (_, view, now) => Reply(now, new() { ["collectionInfo"] = Info(view) }), token);
+        if (operation == "GetCollectionTokenInfo")
+            return eventTokens.InfoAsync(session, (groups, now) => Reply(now, new() { ["ctInfo"] = TokenRows(groups) }), token);
+        if (operation == "GetCollectionTokenReward" && Number(fields, "groupID", out var group))
+            return eventTokens.ClaimAsync(session, group, fingerprint, ClaimedTokens, token);
         if (operation == "GetCollectionReward" && Number(fields, "rewardID", out var reward))
             return collection.ClaimAsync(session, reward, fingerprint, Claimed, token);
         if (operation == "ConvertCollection" && Number(fields, "collectionID", out var id) &&
@@ -28,6 +32,8 @@ internal sealed class StageCollectionRequests(StageCollectionService collection)
     {
         foreach (var (key, value) in Info(collection.Project(account))) desc[key] = value?.DeepClone();
     }
+
+    public void WriteTokens(JsonObject desc, Account account) => desc["ctInfo"] = TokenRows(eventTokens.Project(account));
 
     internal static void WriteDrop(JsonObject desc, StageCollectionDrop? drop)
     {
@@ -66,6 +72,20 @@ internal sealed class StageCollectionRequests(StageCollectionService collection)
         ["updateItemList"] = new JsonArray(result.Items.Select(InventoryChanges.ProjectItem).ToArray()),
         ["ugi"] = CurrencyChanges.Project(account),
     });
+
+    private static JsonObject ClaimedTokens(EventTokenClaim claim, long now) => Reply(now, new()
+    {
+        ["ctrID"] = claim.Reward.GroupId, ["ctrType"] = claim.Reward.RewardType, ["ctrValue"] = claim.Reward.RewardValue,
+        ["ctrQty"] = claim.Reward.RewardQty, ["isSendMail"] = 0, ["ctInfo"] = TokenRows(claim.Groups),
+        ["updateItemList"] = new JsonArray(claim.Items.Select(InventoryChanges.ProjectItem).ToArray()),
+    });
+
+    private static JsonArray TokenRows(IEnumerable<EventTokenGroupState> groups) => new(groups
+        .Select(group => (JsonNode)new JsonObject
+        {
+            ["ctGId"] = group.GroupId, ["ctRwd"] = group.Claimed ? 1 : 0,
+            ["ctIds"] = new JsonArray(group.CollectedIds.Select(id => (JsonNode?)JsonValue.Create(id)).ToArray()),
+        }).ToArray());
 
     private static JsonArray Quantities(IEnumerable<KeyValuePair<int, int>> rows) => new(rows
         .Select(row => (JsonNode)new JsonObject { ["cID"] = row.Key, ["qty"] = row.Value }).ToArray());

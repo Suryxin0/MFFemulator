@@ -15,4 +15,4 @@ public interface ICinematicStandings
     Task<CinematicStandingSource[]> ReadOthersAsync(CancellationToken cancellationToken);
 }
 
-public sealed record CinematicStandingSource(long AccountId, string ScoresJson, string? ProfileJson);
+public sealed record CinematicStandingSource(long AccountId, string ScoresJson, string? ProfileJson, string? NicknameJson = null);

@@ -17,7 +17,7 @@ public sealed record CinematicBattleResult(int StageId, long BattleScore, long G
     IReadOnlyList<ShopReward> DailyRewards, IReadOnlyList<ShopReward> BonusRewards, JsonObject RewardView,
     StageCollectionDrop? Collection);
 
-public sealed record CinematicPlayerScore(long AccountId, long Score, long RepresentativeHero, int RepresentativeIcon);
+public sealed record CinematicPlayerScore(long AccountId, long Score, long RepresentativeHero, int RepresentativeIcon, string Nickname);
 
 public sealed record CinematicRank(CinematicPlayerScore Player, int Rank);
 
@@ -44,11 +44,12 @@ public sealed class CinematicBattleService(IStoryAccountStore battles, IAccountR
             var score = Score(AccountProgressFragments.Read(account, ScoreField), key);
             var ranked = (await standings.ReadOthersAsync(token)).Select(row => new
                 {
-                    row.AccountId, Score = Score(JsonNode.Parse(row.ScoresJson), key), row.ProfileJson,
+                    row.AccountId, Score = Score(JsonNode.Parse(row.ScoresJson), key), row.ProfileJson, row.NicknameJson,
                 })
                 .Where(row => row.Score > 0)
-                .Select(row => Player(row.AccountId, row.Score, row.ProfileJson is null ? null : JsonNode.Parse(row.ProfileJson)))
-                .Append(Player(account.Id, score, AccountProgressFragments.Read(account, "accountInfo")))
+                .Select(row => Player(row.AccountId, row.Score, row.ProfileJson is null ? null : JsonNode.Parse(row.ProfileJson),
+                    PlayerProfile.Nickname(row.AccountId, row.NicknameJson)))
+                .Append(Player(account.Id, score, AccountProgressFragments.Read(account, "accountInfo"), PlayerProfile.Nickname(account)))
                 .Where(player => player.Score > 0)
                 .OrderByDescending(player => player.Score).ThenBy(player => player.AccountId);
             var top = new List<CinematicRank>();
@@ -308,8 +309,8 @@ public sealed class CinematicBattleService(IStoryAccountStore battles, IAccountR
 
     private static long Score(JsonNode? scores, string stage) => (long?)scores?[stage] ?? 0;
 
-    private static CinematicPlayerScore Player(long account, long score, JsonNode? profile) =>
-        new(account, score, (long?)profile?["repHeroId"] ?? 0, (int?)profile?["repIconId"] ?? 0);
+    private static CinematicPlayerScore Player(long account, long score, JsonNode? profile, string nickname) =>
+        new(account, score, (long?)profile?["repHeroId"] ?? 0, (int?)profile?["repIconId"] ?? 0, nickname);
 
     private static string Key(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

@@ -93,7 +93,7 @@ public sealed partial class ArtifactService
         return result;
     }
 
-    private string OptionsAtLevel(int id, JsonObject details, int level)
+    private string OptionsAtLevel(int id, JsonObject details, int level, bool preservePrimary = false)
     {
         var option = (string?)details["opt"] ?? "";
         if (option.Length == 0) return GenerateOptions(id, level);
@@ -103,6 +103,7 @@ public sealed partial class ArtifactService
             !int.TryParse(primary[1], NumberStyles.None, CultureInfo.InvariantCulture, out var ability) ||
             !content.Items[id].Primary.ContainsKey(ability))
             throw new InvalidDataException("Saved artifact has an unrecognized primary option.");
+        if (preservePrimary) return option;
         entries[0] = $"0-{ability}-{content.GradeLevels[content.Items[id].Grade][level]}";
         return string.Join(',', entries);
     }

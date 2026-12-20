@@ -2,6 +2,18 @@
 
 ## 本次交接
 
+Phase50 的 5092 隔离版已接游戏商城上下架、组合包发货、概率配置和 GM 邮件批量发放。主动使用的补给、选择器、组合包及待补路径见 [Phase50 游戏商城与道具](docs/phase50-shop-items-config.md)。
+
+Phase51 重建 12 月 16 日 E17 大号验收档，补齐制服、VIP 等有证据的进度。GM 提供分页物品工作台和七类装备定制邮件。启动方式见[本地服操作手册](docs/local-server-operation.md)，存档和自动验证情况见 [Phase51 交接](docs/phase51-e17-gm-equipment.md)。
+
+Phase49 当前使用 12 月 16 日的 E17 大号做隔离验收。已补回主题任务和向导状态，后台样式已恢复并获用户确认。当前服务、存档恢复点和原版待验项目见 [E17 验收交接](docs/phase49-main-account-repair.md)。
+
+Phase48 巨型首领实机已打开参加英雄选择页，确认阵容后提示「无法加入游戏」。Phase47 准备的最新大号采集暂缓。 [巨型首领实机交接](docs/phase45-giant-boss.md#原版实机状态与房间交接) · [大号采集与导入](docs/main-account-test-import.md)
+
+Phase46 接入时间线、彼界与团队战竞技场的本地对局、联盟周榜和占领战，以及神盾局自然经验、好友合作点与实际成长排行。巨型首领单人结算领域已通过隔离回归。 [已实现范围、测试与待补分支](docs/handoff-2026-12-20-phase46.md)
+
+Phase41–43 覆盖玩家资料及神盾局等级、好友和排名、联盟及联盟战斗、神盾局存档。 [开发接续](docs/handoff-2026-12-20-phase41-43.md) · [原版集中验收](docs/phase41-43-acceptance.md)
+
 Phase39 接入五项常驻挑战，暗夜比邻星碎片招募已通过原版实机复测。用户将五项挑战的剩余实机安排到后续和其他功能一并验收。Phase40 补齐了一批队伍与英雄操作，原版集中验收清单已记录。[挑战五项](docs/phase39-challenge.md) · [队伍与英雄](docs/phase40-heroes-teams.md) · [接续交接](docs/handoff-2026-12-20-phase40.md)
 
 ## Phase38 存档、资源与道具整改已验收

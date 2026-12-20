@@ -9,6 +9,7 @@ using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Shadowland;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Persistence;
+using MFFemulator.Server.Catalog;
 using MFFemulator.Server.Protocol;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -81,7 +82,8 @@ public sealed partial class ShopWebTests
                     services.GetRequiredService<RewardInventory>(), services.GetRequiredService<EmblemContent>(),
                     services.GetRequiredService<ShopRedemptionContent>(),
                     services.GetRequiredService<NativeHeroShop>(),
-                    services.GetRequiredService<MFFemulator.Game.CinematicBattle.CinematicBattleContent>());
+                    services.GetRequiredService<MFFemulator.Game.CinematicBattle.CinematicBattleContent>(),
+                    allianceDrawsPath: Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "alliance-shop-draws.json"));
             }
             var originalRow = artifact["goods"]![AgentMarks.ToString()]!.AsObject();
             artifact["goods"]![AgentMarks.ToString()] = new JsonObject(originalRow.Reverse()
@@ -938,7 +940,8 @@ public sealed partial class ShopWebTests
                 services.AddSingleton(services => new ShopService(services.GetRequiredService<IHeroGrowthAccountStore>(),
                     services.GetRequiredService<ShopCatalog>().Offers, services.GetRequiredService<ItemIndexContent>(),
                     services.GetRequiredService<RewardInventory>(), services.GetRequiredService<EmblemService>(),
-                    services.GetRequiredService<ShopRedemptionContent>().Offers, services.GetRequiredService<ShopRedemptionContent>().Progress,
+                    services.GetRequiredService<LocalShopConfiguration>().Redemption.Offers,
+                    services.GetRequiredService<ShopRedemptionContent>().Progress,
                     services.GetRequiredService<MailboxService>(), services.GetRequiredService<NativeHeroShop>(), _ => 0));
                 services.RemoveAll<ItemPackageService>();
                 services.AddSingleton(services => new ItemPackageService(services.GetRequiredService<IHeroGrowthAccountStore>(),

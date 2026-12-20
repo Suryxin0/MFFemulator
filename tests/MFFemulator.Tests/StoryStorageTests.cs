@@ -135,6 +135,47 @@ public sealed class StoryStorageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SocialTablesUpgradeKeepsPhase40AccountArchiveAndReceiptsInRecoveryPoint()
+    {
+        const string phase40 = "20261220091646_ZombieSeasonStandings";
+        const string archive = """{"pieces":{"10190002":2},"points":{"10190000":2},"unknown":[null,42]}""";
+        const string receipt = """{"err":0,"desc":{"extra":null}}""";
+        await using var db = contexts.CreateDbContext();
+        await db.Progress.Where(row => row.Name == "story").ExecuteDeleteAsync();
+        await db.GetService<IMigrator>().MigrateAsync(phase40);
+        db.Progress.Add(new AccountProgress { AccountId = session.AccountId, Name = "stageCollection", ValueJson = archive });
+        db.HeroGrowthReceipts.Add(new HeroGrowthReceipt { AccountId = session.AccountId, Generation = session.Generation,
+            RequestKey = "stageCollection:claim:prior", ValueJson = receipt });
+        await db.SaveChangesAsync();
+        var original = await Snapshot();
+
+        var upgrade = new UpgradeSession(db, Backups);
+        await upgrade.ApplySchemaAsync();
+        var backup = Assert.Single(Directory.GetFiles(Backups, "*.db"));
+        Assert.Equal(backup, upgrade.BackupPath);
+        Assert.Empty(Directory.GetFiles(Backups, "*.partial"));
+        Assert.Equal(original, await Snapshot(Factory(backup)));
+        Assert.Empty(await db.Alliances.ToArrayAsync());
+        Assert.Empty(await db.AllianceMemberships.ToArrayAsync());
+        Assert.Empty(await db.AllianceDominationRegistrations.ToArrayAsync());
+        Assert.Empty(await db.Friendships.ToArrayAsync());
+        Assert.Equal(archive, (await db.Progress.SingleAsync(row => row.Name == "stageCollection")).ValueJson);
+        Assert.Equal(receipt, (await db.HeroGrowthReceipts.SingleAsync()).ValueJson);
+
+        var restoredPath = Path.Combine(directory, "restored.db");
+        File.Copy(backup, restoredPath);
+        var restoredFactory = Factory(restoredPath);
+        Assert.Equal(original, await Snapshot(restoredFactory));
+        await using var restored = restoredFactory.CreateDbContext();
+        Assert.Equal(phase40, (await restored.Database.GetAppliedMigrationsAsync()).Last());
+        var restoredBackupDirectory = Path.Combine(directory, "restored-backups");
+        await new UpgradeSession(restored, restoredBackupDirectory).ApplySchemaAsync();
+        await new UpgradeSession(restored, restoredBackupDirectory).ApplySchemaAsync();
+        Assert.Single(Directory.GetFiles(restoredBackupDirectory, "*.db"));
+        Assert.Equal(await Snapshot(), await Snapshot(restoredFactory));
+    }
+
+    [Fact]
     public async Task LateFailureRestoresWholePreUpgradeDatabaseThenReplaysExactlyOnce()
     {
         await using (var seed = contexts.CreateDbContext())

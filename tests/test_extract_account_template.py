@@ -43,7 +43,7 @@ class AccountTemplateExtractionTests(unittest.TestCase):
                 extract(source, root / "starter.json")
             extract(source, root / "account.json", allow_progressed=True)
             result = json.loads((root / "account.json").read_bytes())
-            self.assertEqual("imported-12.4.1-account-v1", result["id"])
+            self.assertEqual("imported-12.4.1-account-v2", result["id"])
             self.assertEqual(12345, result["items"][0]["instanceId"])
             self.assertEqual(80, result["characters"][0]["level"])
             profile = json.loads(next(x["valueJson"] for x in result["progress"] if x["name"] == "accountInfo"))
@@ -63,3 +63,35 @@ class AccountTemplateExtractionTests(unittest.TestCase):
             result = json.loads((root / "starter.json").read_bytes())
             self.assertEqual(1, result["items"][0]["instanceId"])
             self.assertEqual(original, source.read_text(encoding="utf-8"))
+
+    def test_progressed_import_keeps_epic_and_popup_state_including_explicit_empty_lists(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sample = self.sample()
+            sample["profile"]["tutorial_completed"] = True
+            epic = {"isEnableEpicQuest": 1, "eqList": [
+                {"eqi": 9999999, "eqgi": 1, "eqv": "0", "futureField": None}
+            ]}
+            login = sample["operations"]["Login"]["response"]["desc"]
+            login2 = sample["operations"]["Login2"]["response"]["desc"]
+            login.update(eqInfo=epic, eqcrList=[], growthMissionInfo={"popUpCount": 1})
+            login2.update(eqInfo={"eqList": []}, guideTipPopUpList=[602], guideTipRewardList=[],
+                          lobbyThemeIDList=[18001, 18005], currentLobbyThemeID=18005)
+            source = root / "source.json"
+            source.write_text(json.dumps(sample), encoding="utf-8")
+            for progressed in (True, False):
+                output = root / f"{progressed}.json"
+                extract(source, output, allow_progressed=progressed)
+                result = json.loads(output.read_bytes())
+                fields = {row["name"]: json.loads(row["valueJson"]) for row in result["progress"]}
+                if progressed:
+                    self.assertEqual(epic, fields["eqInfo"])
+                    self.assertEqual([], fields["eqcrList"])
+                    self.assertEqual({"popUpCount": 1}, fields["growthMissionInfo"])
+                    self.assertEqual([602], fields["guideTipPopUpList"])
+                    self.assertEqual([], fields["guideTipRewardList"])
+                    self.assertEqual([18001, 18005], fields["lobbyThemeIDList"])
+                    self.assertEqual(18005, fields["currentLobbyThemeID"])
+                else:
+                    self.assertFalse(fields.keys() & {"eqInfo", "growthMissionInfo", "guideTipPopUpList"})
+                self.assertNotIn("eqcpList", fields)

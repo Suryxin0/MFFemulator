@@ -10,7 +10,7 @@ using static MFFemulator.Server.Protocol.WarFields;
 namespace MFFemulator.Server.Protocol.WorldBoss;
 
 internal sealed class WorldBossRequests(WorldBossService bosses, WorldBossContent content,
-    AccountAdministration accounts, WorldBossRankStore rankings, TimeProvider clock)
+    AccountAdministration accounts, WorldBossRankStore rankings, TimeProvider clock, StartupResponses startup)
 {
     public async Task<JsonObject?> HandleAsync(AccountSession session, string operation,
         IReadOnlyDictionary<string, string> fields, CancellationToken token)
@@ -104,12 +104,33 @@ internal sealed class WorldBossRequests(WorldBossService bosses, WorldBossConten
                 if (!Number(fields, "rGID", out var rankedGroup) || !Number(fields, "pg", out var page) ||
                     await rankings.ReadAsync(session, rankedGroup, token) is not { } standings) return null;
                 return Rank(session.AccountId, standings, page, clock.GetUtcNow().ToUnixTimeSeconds());
+            case "UsedHeroRank":
+                if (!Number(fields, "rankType", out var rankType) || rankType is not (3 or 4) ||
+                    !Number(fields, "value1", out var difficulty) || !Number(fields, "value2", out var popularGroup) ||
+                    await accounts.LoadGameAccountAsync(session, token) is not { } viewer ||
+                    await rankings.ReadPopularityAsync(session, popularGroup, difficulty, rankType == 4, token) is not { } popularity)
+                    return null;
+                return Popularity(viewer, rankType, difficulty, popularGroup, popularity, clock.GetUtcNow().ToUnixTimeSeconds());
             default:
                 return null;
         }
     }
 
     private static JsonObject Wallet(Account account) => new() { ["ugi"] = CurrencyChanges.Project(account) };
+
+    private JsonObject Popularity(Account account, int type, int difficulty, int group, RaidPopularityRow[] rows, long now) =>
+        Reply(now, new()
+        {
+            ["ranks"] = new JsonArray(rows.Select(row => (JsonNode)new JsonObject
+            {
+                ["id"] = row.HeroGroup, ["rank"] = row.Rank, ["rate"] = row.Rate,
+                // The client uses this sentinel when it has no previous rank to compare.
+                ["ud"] = -9_999_999,
+            }).ToArray()),
+            ["type"] = type, ["value1"] = difficulty, ["value2"] = group, ["updated"] = 1, ["version"] = now,
+            ["deckList"] = Deck(group, bosses.Deck(account, group)),
+            ["nslc"] = startup.Copy("SyncData", now)["desc"]!["nslc"]!.DeepClone(),
+        });
 
     private static JsonObject Lobby(Account account, RaidLobby state)
     {

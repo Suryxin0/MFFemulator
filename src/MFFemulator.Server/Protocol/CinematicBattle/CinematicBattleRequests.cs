@@ -48,7 +48,7 @@ internal sealed class CinematicBattleRequests(CinematicBattleService battle, IGa
             ["topRank"] = new JsonArray(result.Top.Select(row => (JsonNode)new JsonObject
             {
                 ["uID"] = row.Player.AccountId,
-                ["nick"] = AccountResponses.Nickname(row.Player.AccountId),
+                ["nick"] = PlayerProfile.EncodeNickname(row.Player.Nickname),
                 ["repHeroId"] = row.Player.RepresentativeHero, ["repIconId"] = row.Player.RepresentativeIcon,
                 ["rank"] = row.Rank, ["score"] = row.Player.Score,
             }).ToArray()),

@@ -18,7 +18,8 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
         var desc = catalog.Catalogue(clientVersion);
         WriteEpicGoods(desc);
         desc["emblemToDataGoodsID"] = new JsonArray(catalog.Offers.Values
-            .Where(x => x.Candidates?.Any(candidate => catalog.EmblemIds.Contains(candidate.Value)) == true)
+            .Where(x => !catalog.HiddenGoods.Contains(x.Id) &&
+                x.Candidates?.Any(candidate => catalog.EmblemIds.Contains(candidate.Value)) == true)
             .Select(x => (JsonNode)JsonValue.Create(x.Id)!).ToArray());
         WriteCounts(desc, account, now);
         WriteMileage(desc, account, now);
@@ -87,10 +88,10 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
             selection = value;
         }
         if (parameters.ContainsKey("fpPurchseQty") && parameters.ContainsKey("purchseQty") ||
-            parameters.GetValueOrDefault("freePurchase") == "1" ||
             Number(parameters, "pAdID", out var advantage) && advantage != 0)
             return Task.FromResult<JsonObject?>(null);
-        return shop.ExecuteAsync(session, MutationFingerprint.For(parameters), new(id, quantity, selection), MileageGroup,
+        var free = parameters.GetValueOrDefault("freePurchase") == "1";
+        return shop.ExecuteAsync(session, MutationFingerprint.For(parameters), new(id, quantity, selection, free), MileageGroup,
             Purchase, cancellationToken);
     }
 
@@ -104,7 +105,7 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
             ["purchaseCount"] = result.Purchased,
             [UniformService.FirstPurchaseField] = UniformService.FirstPriceEligible(account) ? 1 : 0,
             ["isSendMail"] = result.SelectionDeferred ? 1 : 0,
-            ["bonusGoodsYN"] = 0,
+            ["bonusGoodsYN"] = result.BonusMailed ? 1 : 0,
             ["unreadMailCount"] = MailboxService.Count(account, now),
             ["coin"] = wallet["gcoin"]!.DeepClone(),
             ["energy"] = wallet["ge"]!.DeepClone(),
@@ -116,8 +117,11 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
             ["updateItemList"] = new JsonArray(result.Items.Select(x => (JsonNode)InventoryChanges.ProjectItem(x)).ToArray()),
         };
         var offer = catalog.Offers.GetValueOrDefault(result.Goods) ?? points.Offers[result.Goods].Offer;
+        var acquiredEnergy = offer.Reward.Type == 2 && (offer.AllianceShopLevel > 0 || result.Free);
+        if (acquiredEnergy)
+            desc["acquiredEnergy"] = result.Rewards.Where(reward => reward.Type == 2).Sum(reward => reward.Quantity);
         if (result.CashBoxUpdated) desc["dynamicStoryInfo"] = WarPaidEntitlement.CashBox(account);
-        if (result.CinematicTerm is { } term)
+        if (result.TimedAbility is { } term)
             desc["newTermService"] = new JsonArray(new JsonObject
             {
                 ["newAbilityID"] = term["abilityID"]!.DeepClone(), ["newAbilityValue"] = term["value"]!.DeepClone(),
@@ -135,9 +139,10 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
             {
                 ["type"] = x.Type, ["value"] = x.Value, ["qty"] = x.Quantity,
                 ["hl"] = x.Highlight, ["jp"] = x.Jackpot, ["ahgi"] = 0,
-                ["cx"] = x.Type == 100 && catalog.EmblemIds.Contains(x.Value) ? 5 : 0,
+                ["cx"] = offer.ArtifactDraw ? 4 : x.Type == 100 && catalog.EmblemIds.Contains(x.Value) ? 5 :
+                    x.Type == 100 && result.Items.Any(item => item.ItemId == x.Value && item.ItemType == ComicCardService.ItemType) ? 3 : 0,
             }).ToArray());
-        else
+        else if (!acquiredEnergy)
             desc["attachedItemList"] = new JsonArray(result.Rewards.Select(x => (JsonNode)new JsonObject
             {
                 ["type"] = x.Type, ["value"] = x.Value, ["qty"] = x.Quantity,
@@ -168,6 +173,8 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
         desc["pll"] = CountRows(counts, x => x.Limited);
         desc["plnat"] = new JsonArray(counts.Where(x => x.AvailableAt > 0).Select(x => (JsonNode)new JsonObject
             { ["goodsID"] = x.Goods, ["naTime"] = x.AvailableAt }).ToArray());
+        desc["fpi"] = new JsonArray(counts.Where(x => x.NextFreeAt > 0).Select(x => (JsonNode)new JsonObject
+            { ["goodsID"] = x.Goods, ["nextTime"] = x.NextFreeAt }).ToArray());
     }
 
     private static JsonArray CountRows(IReadOnlyList<ShopCount> counts, Func<ShopCount, int> amount) =>

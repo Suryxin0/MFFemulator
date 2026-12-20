@@ -5,6 +5,7 @@ using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Inventory;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Infrastructure.Persistence;
+using MFFemulator.Server.Catalog;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -32,27 +33,189 @@ public sealed class GameMasterWebTests
             var page = await client.GetStringAsync($"/Items?accountId={id}&query=503008201");
             Assert.Contains("503008201", page);
             var token = Token(page);
-            foreach (var (item, version) in new[] { (503008201, generation + 1), (503008201, generation), (2248, generation) })
+            Assert.Contains("发到邮箱（礼物）", WebUtility.HtmlDecode(page));
+            foreach (var (item, version, quantity) in new[]
+            {
+                (503008201, generation + 1, 1), (503008201, generation, 1),
+                (2248, generation, 2), (1000022, generation, 7),
+            })
                 await PostAsync(client, token, "Grant", new()
                 {
-                    ["accountId"] = id.ToString(), ["generation"] = version.ToString(), ["itemId"] = item.ToString()
+                    ["accountId"] = id.ToString(), ["generation"] = version.ToString(), ["itemId"] = item.ToString(),
+                    ["quantity"] = quantity.ToString(),
                 });
             var state = (await service.ReadAccountAsync(id))!;
-            var artifact = Assert.Single(state.Items, r => r.ItemId == 503008201);
-            Assert.False(string.IsNullOrEmpty((string?)JsonNode.Parse(artifact.DetailsJson)!["opt"]));
+            Assert.DoesNotContain(state.Items, r => r.ItemId == 503008201);
             Assert.DoesNotContain(state.Items, r => r.ItemId == 2248);
             Assert.DoesNotContain((await service.ReadAccountAsync(other))!.Items, r => r.ItemId == 503008201);
             await using var db = await server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>()
                 .CreateDbContextAsync();
             var events = await db.AdministrationEvents.Where(e => e.Operation == "gm.domain.grant")
                 .OrderBy(e => e.Id).ToListAsync();
-            Assert.Equal(2, events.Count);
+            Assert.Equal(3, events.Count);
             Assert.All(events, e => Assert.Equal(id, e.AccountId));
-            Assert.Equal(artifact.InstanceId, (long)JsonNode.Parse(events[0].Details)!["reference"]!);
             var mail = await db.Progress.SingleAsync(r => r.Name == "mailboxMessages" && r.AccountId == id);
-            var attachment = Assert.Single(JsonNode.Parse(mail.ValueJson)!.AsArray())!;
-            Assert.Equal(2248, (int)attachment["aID"]!);
-            Assert.Equal((long)attachment["no"]!, (long)JsonNode.Parse(events[1].Details)!["reference"]!);
+            var deliveries = JsonNode.Parse(mail.ValueJson)!.AsArray();
+            var artifactMail = Assert.Single(deliveries, row => (int?)row?["aID"] == 503008201)!;
+            Assert.Equal((long)artifactMail["no"]!, (long)JsonNode.Parse(events[0].Details)!["reference"]!);
+            var selectors = deliveries.Where(row => (int?)row?["aID"] == 2248).ToArray();
+            Assert.Equal(2, selectors.Length);
+            Assert.All(selectors, row => Assert.Equal(1, (int)row!["aQty"]!));
+            Assert.NotEqual((long)selectors[0]!["no"]!, (long)selectors[1]!["no"]!);
+            Assert.Equal((long)selectors[0]!["no"]!, (long)JsonNode.Parse(events[1].Details)!["reference"]!);
+            var stackMail = Assert.Single(deliveries, row => (int?)row?["aID"] == 1000022)!;
+            Assert.Equal(7, (int)stackMail["aQty"]!);
+
+            var gameAccounts = server.Services.GetRequiredService<AccountAdministration>();
+            await gameAccounts.SelectAsync(id);
+            var session = await gameAccounts.OpenSelectedGameSessionAsync();
+            var mailbox = server.Services.GetRequiredService<MailboxService>();
+            foreach (var row in new[] { artifactMail, stackMail })
+            {
+                var number = (long)row["no"]!;
+                var opened = await mailbox.ReceiveAsync(session.Binding, $"gm-mail-{number}",
+                    new ReceiveMail(number, null, 2), (_, _, _) => new JsonObject { ["no"] = number },
+                    (_, _, _) => null, CancellationToken.None);
+                Assert.NotNull(opened);
+            }
+            var claimed = (await service.ReadAccountAsync(id))!;
+            var artifact = Assert.Single(claimed.Items, r => r.ItemId == 503008201);
+            Assert.False(string.IsNullOrEmpty((string?)JsonNode.Parse(artifact.DetailsJson)!["opt"]));
+            Assert.Equal(state.Items.Where(row => row.ItemId == 1000022).Sum(row => row.Quantity) + 7,
+                claimed.Items.Where(row => row.ItemId == 1000022).Sum(row => row.Quantity));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task CustomEquipmentFormAndAllFamiliesDeliverSavedChoicesAfterRestart()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-gm-equipment", Guid.NewGuid().ToString("N"));
+        var pending = new Dictionary<EquipmentFamily, (EquipmentDesign Design, long Number, string Expected)>();
+        long accountId;
+        long otherId;
+        try
+        {
+            await using (var server = new TestServer(directory))
+            {
+                using var client = server.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+                var accounts = server.Services.GetRequiredService<AccountAdministration>();
+                accountId = await accounts.CreateAsync("Equipment target");
+                otherId = await accounts.CreateAsync("Equipment other");
+                var service = server.Services.GetRequiredService<GameMasterEquipment>();
+                var labels = server.Services.GetRequiredService<EquipmentLabels>();
+                var catalog = await client.GetStringAsync($"/Items?accountId={accountId}&query=type%3A8");
+                var next = await client.GetStringAsync($"/Items?accountId={accountId}&query=type%3A8&pageNumber=2");
+                Assert.Equal(25, Regex.Matches(catalog, @"name=""itemId""").Count);
+                Assert.Equal(25, Regex.Matches(next, @"name=""itemId""").Count);
+                Assert.NotEqual(Regex.Match(catalog, @"name=""itemId"" value=""(\d+)""").Value,
+                    Regex.Match(next, @"name=""itemId"" value=""(\d+)""").Value);
+                var probabilities = WebUtility.HtmlDecode(await client.GetStringAsync("/Rewards?pool=iso8.set%3A1"));
+                Assert.Contains("强化力量", probabilities);
+                Assert.Contains("无法停止的狂怒", probabilities);
+
+                foreach (var family in Enum.GetValues<EquipmentFamily>())
+                {
+                    var design = service.Items(family).Select(item => service.Design(item.ItemId, null, null)!)
+                        .First(row => family switch
+                        {
+                            EquipmentFamily.Uru => row.Item.ItemType == 122,
+                            EquipmentFamily.Card => row.CraftedSlots > 0,
+                            EquipmentFamily.Special => row.Slots.Count > 0 && row.Slots[0].Any(choice => labels.Scale(choice.Ability) == 100),
+                            EquipmentFamily.Sword => row.Slots.Count > 0 && row.MinimumLevel == row.MaximumLevel,
+                            _ => row.Slots.Count > 0
+                        });
+                    var picks = design.Slots.Select((choices, i) => new EquipmentPick(0, choices[0].Skill == 0 ? 4242 : null,
+                        i >= design.Slots.Count - design.CraftedSlots ? 2 : 0)).ToArray();
+                    if (family == EquipmentFamily.Special)
+                    {
+                        var id = design.Item.ItemId;
+                        var page = await client.GetStringAsync($"/Equipment?accountId={accountId}&itemId={id}");
+                        var fields = new Dictionary<string, string>
+                        {
+                            ["accountId"] = accountId.ToString(), ["generation"] = "0", ["itemId"] = id.ToString(),
+                            ["level"] = "0", ["quantity"] = "2", ["__RequestVerificationToken"] = Token(page),
+                        };
+                        for (var i = 0; i < picks.Length; i++)
+                        {
+                            var choice = i == 0 ? Array.FindIndex(design.Slots[i], row => row.Skill == 0 && labels.Scale(row.Ability) == 100) : 0;
+                            picks[i] = picks[i] with { Choice = choice };
+                            fields[$"picks[{i}].Choice"] = choice.ToString();
+                            if (picks[i].Value is not null || i == 0)
+                                fields[$"picks[{i}].Value"] = labels.Number(4242, design.Slots[i][choice].Ability);
+                        }
+                        using var posted = await client.PostAsync("/Equipment?handler=Send", new FormUrlEncodedContent(fields));
+                        Assert.Equal(HttpStatusCode.Redirect, posted.StatusCode);
+                        var session = await accounts.OpenSelectedGameSessionAsync();
+                        var saved = await accounts.LoadGameAccountAsync(session.Binding);
+                        var number = (long)MailboxService.List(saved!, DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+                            .Single(row => (int?)row?["aID"] == id)!["no"]!;
+                        pending.Add(family, (design, number, "-4242"));
+                    }
+                    else
+                    {
+                        var number = await service.SendAsync(accountId, 0, design.Item.ItemId, design.Level, design.Primary,
+                            1, picks, CancellationToken.None);
+                        var first = design.Slots.FirstOrDefault()?.First();
+                        var expected = first is null ? "" : first.Skill == 0 ? "-4242" : $"-{first.Skill}";
+                        if (family == EquipmentFamily.Card) expected = "";
+                        pending.Add(family, (design, number, expected));
+                    }
+                }
+                var original = await accounts.OpenSelectedGameSessionAsync();
+                Assert.Equal(accountId, original.Binding.AccountId);
+                var state = await accounts.LoadGameAccountAsync(original.Binding);
+                var mail = MailboxService.List(state!, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                Assert.Equal(7, mail.Count);
+                Assert.All(mail, row => Assert.Null(row?["equipmentSnapshot"]));
+            }
+
+            await using (var restarted = new TestServer(directory))
+            {
+                using var client = restarted.CreateClient();
+                var accounts = restarted.Services.GetRequiredService<AccountAdministration>();
+                var mailbox = restarted.Services.GetRequiredService<MailboxService>();
+                await accounts.SelectAsync(otherId);
+                var other = (await accounts.OpenSelectedGameSessionAsync()).Binding;
+                var equipmentMail = pending[EquipmentFamily.Iso8].Number;
+                Assert.Null(await mailbox.ReceiveAsync(other, "custom-iso", new(equipmentMail, null, 2),
+                    (_, _, _) => new(), (_, _, _) => null, CancellationToken.None));
+                await accounts.SelectAsync(accountId);
+                var session = (await accounts.OpenSelectedGameSessionAsync()).Binding;
+                var single = await mailbox.ReceiveAsync(session, "custom-iso", new(equipmentMail, null, 2),
+                    (_, claim, _) => InventoryChanges.ProjectItem(Assert.Single(claim.UpdatedItems)), (_, _, _) => null,
+                    CancellationToken.None);
+                Assert.Contains("-4242", (string)single!["opt"]!);
+                var replay = await mailbox.ReceiveAsync(session, "custom-iso", new(equipmentMail, null, 2),
+                    (_, _, _) => throw new InvalidOperationException(), (_, _, _) => null, CancellationToken.None);
+                Assert.True(JsonNode.DeepEquals(single, replay));
+                var bulk = await mailbox.ReceiveAllAsync(session, "custom-bulk", new(true), (_, claim, _) =>
+                {
+                    Assert.Equal(6, claim.Numbers.Count);
+                    var chip = pending[EquipmentFamily.Jarvis];
+                    var grantedChip = Assert.Single(claim.Jarvis!.Chips);
+                    Assert.Contains(chip.Expected, (string)grantedChip["optionData"]!);
+                    foreach (var family in pending.Keys.Where(family => family is not (EquipmentFamily.Jarvis or EquipmentFamily.Iso8)))
+                    {
+                        var expected = pending[family];
+                        var rows = claim.UpdatedItems.Where(item => item.ItemId == expected.Design.Item.ItemId).ToArray();
+                        Assert.Equal(family == EquipmentFamily.Special ? 2 : 1, rows.Length);
+                        Assert.All(rows, row =>
+                        {
+                            var details = JsonNode.Parse(row.DetailsJson)!;
+                            Assert.Contains(expected.Expected, (string)details["opt"]!);
+                            if (family == EquipmentFamily.Card)
+                                Assert.Equal(expected.Design.CraftedSlots, ((string)details["awakenColor"]!).Split(',').Length);
+                        });
+                    }
+                    return new() { ["remaining"] = claim.PendingCount };
+                }, CancellationToken.None);
+                Assert.Equal(0, (int)bulk!["remaining"]!);
+            }
         }
         finally
         {
@@ -101,7 +264,7 @@ public sealed class GameMasterWebTests
             Assert.Equal(service.Index.Items.Count, report.Rows.Count);
             Assert.Equal(GrantRoute.Supply, report.Rows[13515].Grant);
             Assert.Equal(GrantRoute.Selector, report.Rows[2248].Grant);
-            Assert.Equal(GrantRoute.Instance, report.Rows[503008201].Grant);
+            Assert.Equal(GrantRoute.Mail, report.Rows[503008201].Grant);
             Assert.Null(report.Rows[13515].Device);
             Assert.Equal("12.4.1", service.Index.ClientVersion);
             Assert.Equal(131, service.Index.TypeRows.Count);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.CinematicBattle;
@@ -145,7 +146,11 @@ public sealed class ItemAudit
             if (offer.PriceType == 100) Use(offer.PriceItem, "商城支付");
             if (cinematicOffers.TryGetValue(offer.Id, out var deluxe))
             {
-                if (deluxe.Primary.Type == 100) Source(deluxe.Primary.Value, "传奇战斗商城礼包定义");
+                if (deluxe.Primary.Type == 100)
+                {
+                    Source(deluxe.Primary.Value, "传奇战斗商城礼包定义");
+                    Use(deluxe.Primary.Value, "传奇战斗礼包领取");
+                }
                 foreach (var reward in deluxe.Contents) Reward(reward.Type, reward.Value, "传奇战斗极限礼包");
             }
             else if (offer.NativeHero is { } recruitment)
@@ -178,16 +183,22 @@ public sealed class ItemAudit
         var higher = Get<HigherGrowthContent>();
         Material(higher.Tiers.Values.SelectMany(x => x.Materials).Select(x => x.Id), "英雄升阶");
         Material(higher.Potentials.Values.SelectMany(x => x.Materials).Select(x => x.Id), "潜力");
+        Material(higher.LevelMaterials.Keys.Select(key =>
+            int.Parse(key.AsSpan(key.LastIndexOf(':') + 1), CultureInfo.InvariantCulture)), "英雄潜力开放后升级");
         var uniforms = Get<UniformContent>();
         Material(uniforms.Upgrades.Values.SelectMany(x => x.Materials).Select(x => x.Id), "制服升品");
         Material(uniforms.Consumables.Keys, "制服票券");
-        Material(Get<SpecialEquipmentContent>().Items.Keys, "特殊装备");
-        Material(Get<SpecialEquipmentContent>().Tickets.Keys, "特殊装备换券");
+        var special = Get<SpecialEquipmentContent>();
+        Material(special.Items.Keys, "特殊装备");
+        Material(special.Materials.Keys, "特殊装备强化材料");
+        Material(special.Tickets.Keys, "特殊装备换券");
         Material(Get<ComicCardContent>().Items.Keys, "漫画卡");
         Material(Get<ComicCardContent>().ReawakenTickets.Keys, "漫画卡精工");
         Material(Get<ArtifactContent>().Items.Keys, "神器");
-        Material(Get<UruContent>().Items.Keys, "乌鲁与奥丁");
-        Material(Get<UruContent>().Tickets, "乌鲁增幅");
+        var uru = Get<UruContent>();
+        Material(uru.Items.Keys, "乌鲁与奥丁");
+        Material(uru.Tickets, "乌鲁增幅");
+        Material(uru.Awaken.Values.Select(row => row.Dust), "乌鲁觉醒材料");
         Material(emblems.Emblems.Keys, "徽章");
         var agent = Get<AgentContent>().EnchantMaterials.Select(x => (x.ItemType, x.ItemGrade)).ToHashSet();
         Material(Get<HeroTypeContent>().Rules.Values.Select(x => x.MaterialId), "类型强化");
@@ -207,11 +218,28 @@ public sealed class ItemAudit
         Use(Get<ArtifactContent>().DustItemId, "神器强化");
         Use(Get<ComicCardContent>().CoreItem, "漫画卡精工");
         Use(Get<SpecialEquipmentContent>().CoreItem, "特殊装备精炼");
-        Use(Get<SwordContent>().BlankId, "刀剑附魔");
-        Use(Get<SwordContent>().SwordId, "刀剑");
+        var swords = Get<SwordContent>();
+        Use(swords.BlankId, "刀剑附魔");
+        Material(swords.Forms.Values, "刀剑装卸和培养");
+        Use(swords.UndoItemId, "刀剑还原附魔");
+        Material(swords.RuneWeights.Keys, "刀剑附魔符石");
+        var squads = Get<SquadContent>();
+        Use(squads.CommonToken, "协作收藏属性提升");
+        foreach (var group in squads.Groups)
+        {
+            Use(group.Value.Token, $"协作收藏 {group.Key} 属性提升");
+            Source(group.Value.Token, $"协作收藏 {group.Key} 成就与属性成长");
+        }
         var jarvis = Get<JarvisContent>();
+        Material(jarvis.Chips.Keys, "J.A.R.V.I.S. 芯片装配");
         Material(jarvis.Upgrades.Values.SelectMany(x => x).SelectMany(x => x.MaterialIds), "J.A.R.V.I.S. 升级");
         Material(jarvis.Reroll.Values.SelectMany(x => x.MaterialIds), "J.A.R.V.I.S. 词条");
+        var collections = Get<StageCollectionContent>();
+        Material(collections.Recipes.SelectMany(rows => rows).Select(row => row.Material), "神盾局存档转换");
+        foreach (var group in collections.Tokens)
+            Material(group.Select(x => x.ItemId), $"活动标志存档 {group.Key}");
+        foreach (var award in collections.TokenRewards.Values.Where(row => row.RewardType != 0))
+            Reward(award.RewardType, award.RewardValue, $"活动标志存档 {award.GroupId}");
         foreach (var id in war.StoryBoxDraws.Keys) Use(id, "剧情合成池键");
         var rows = new SortedDictionary<int, ItemUsage>();
         foreach (var item in definitions.Values)
@@ -220,18 +248,25 @@ public sealed class ItemAudit
             var route = delivery.Route(item);
             if (agent.Contains((type, item.Grade))) Use(id, "特工强化");
             if (HeroGrowthService.IsGrowthTicket(type)) Use(id, type is 308 or 310 ? "英雄升星" : "英雄精通");
+            if (type is 320 or 336 or 337) Use(id, "英雄类型强化券");
             if (HeroPromotionTicketService.Handles(type)) Use(id, "英雄晋升");
             if (PotentialTicketAction.ForItemType(type) is not null) Use(id, "潜力券");
             if (Iso8Service.IsIso8(type) || type == 340) Use(id, "ISO-8");
-            if (type is 304 or 319) Use(id, "ISO-8 强化");
+            if (type is Iso8Service.IndividualEnhancementMaterialType or 319) Use(id, "ISO-8 强化");
             if (type is 350 or 351) Use(id, "背包补充资源");
             if (type == 301) Use(id, "扫荡");
+            if (type == PlayerProfileService.NicknameTicketType && PlayerProfileService.IsNicknameTicket(id)) Use(id, "账号改名");
             if (type == 800) Use(id, "省电主题");
+            if (type == LobbyThemeService.ItemType) Use(id, "大厅主题激活与选用");
+            if (type == SpecialIconService.ItemType && route is GrantRoute.Instance or GrantRoute.Mail)
+                Use(id, "账号图标解锁与选用");
             if (type == 600 && id == 1) Use(id, "制作金币直接到账");
             if (type == 300 && emblems.Pools.TryGetValue(id, out var badge) && badge.Type == 300)
                 Use(id, "徽章抽选池");
             if (route == GrantRoute.Supply) Use(id, "邮箱补给");
             if (route == GrantRoute.Selector) Use(id, "邮箱自选");
+            if (route == GrantRoute.Package) Use(id, "邮箱商品组合包");
+            if (type == 300 && rewards.CanAdd(id)) Use(id, "背包随机补给");
             if (type is >= 400 and <= 403 && route == GrantRoute.Instance) Use(id, "背包开包");
             if (type is >= 400 and <= 403 && packages.Packages.TryGetValue(item.UseValue, out var contents))
             {
@@ -268,6 +303,9 @@ public sealed class ItemAudit
                 14009 => "FairyQueenDeluxeThemeCanBeClaimedActivatedAndSelectedAcrossRestart",
                 4010001 or 4020001 => "BothStoryBoxesUsePublishedPoolsAndReplayTheOriginalDraw",
                 2248 => "ConverterHeroSelectorGrantsUpgradesAndConvertsDuplicates",
+                8101 => "AdditionalTargetVersionIconCanBeGrantedConsumedSelectedAndReloaded",
+                8001 or 8002 => "LocalNicknameUsesStarterAndPurchasedTicketsAcrossRestart",
+                7001 => "IndividualIso8EnhancementMaterialsAreGrantedAndConsumedAsSeparateInstances",
                 10199001 => "LegacyStackMergeBacksUpFirstAndCanRecoverFromAnInterruptedWrite",
                 _ => null
             };

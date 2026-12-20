@@ -291,6 +291,8 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         if (result.TodayPlays is { } today) desc["todayStagePlayCount"] = today;
         if (result.CollectionPart is { } part)
             WriteEpicParts(account, desc, [PartRow(part, 0)]);
+        StageCollectionRequests.WriteDrop(desc, result.Archive);
+        WriteShield(desc, result.Shield);
         WriteEpicSearch(desc, result.EpicSearchGroups ?? []);
         if (result.EpicProgressChanged) desc["eqInfo"] = epic.Info(account);
         return Reply(now, desc);
@@ -383,6 +385,12 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
                     new JsonArray(),
             };
             if (clear.LegendLoot is { } loot) WriteLegendLoot(row, loot);
+            if (clear.Archive is { } archive)
+            {
+                StageCollectionRequests.WriteDrop(row, archive);
+                row.Remove("rCList");
+                row.Remove("rCPList");
+            }
             if (clear.Episode is { } episode)
             {
                 var rewards = new JsonObject();
@@ -396,6 +404,10 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         }).ToArray());
         var parts = result.Clears.Select((clear, step) => clear.CollectionPart is { } part ? PartRow(part, step) : null)
             .OfType<JsonObject>().ToArray();
+        var archives = result.Clears.Select(clear => clear.Archive).OfType<StageCollectionDrop>().ToArray();
+        StageCollectionRequests.WriteDrops(desc, archives);
+        desc.Remove("collectionReward");
+        WriteShield(desc, result.Shield);
         if (parts.Length > 0) WriteEpicParts(account, desc, parts);
         if (result.Dimension) desc["fInfo"] = missions.DimensionInfo(account, now);
         if (result.TodayPlays is { } today) desc["todayStagePlayCount"] = today;
@@ -536,10 +548,19 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         desc["storyHiddenInfo"] = result.Room;
         desc["firstRewardList"] = RewardRows(result.First.Rewards);
         StageCollectionRequests.WriteDrop(desc, result.Collection);
+        WriteShield(desc, result.Shield);
         if (result.ClearTicketsLeft is { } remaining) desc["clearTicketsLeft"] = remaining;
         desc["isSendMail"] = result.Mailed ? 1 : 0;
         if (result.Mailed) desc["unreadMailCount"] = MailboxService.Count(account, now);
         return Reply(now, desc);
+    }
+
+    private static void WriteShield(JsonObject desc, ShieldBattleExperience? earned)
+    {
+        if (earned is null) return;
+        desc["sLv"] = earned.Level;
+        desc["sExp"] = earned.Experience;
+        desc["addShieldExp"] = earned.Added;
     }
 
 }

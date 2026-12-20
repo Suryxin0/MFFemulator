@@ -42,7 +42,8 @@ internal static class AgentRequests
                 {
                     ["uid"] = x.Agent.AccountId, ["rank"] = x.Rank, ["aglv"] = x.Agent.Level,
                     ["aggr"] = x.Agent.Grade, ["leaderHeroID"] = x.Agent.LeaderHero,
-                    ["nick"] = Convert.ToBase64String(Encoding.UTF8.GetBytes($"Agent{x.Agent.AccountId}")),
+                    ["nick"] = x.Agent.Nickname is { } nickname
+                        ? PlayerProfile.EncodeNickname(nickname) : PlayerProfile.EncodedNickname(x.Agent.AccountId, null),
                 }).ToArray()),
             },
         };

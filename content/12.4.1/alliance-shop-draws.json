@@ -1,0 +1,1989 @@
+{
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "draws": {
+    "1041": [
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20003001,
+        "weight": 75000
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20103001,
+        "weight": 75000
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20203001,
+        "weight": 75000
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20303001,
+        "weight": 75000
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20403001,
+        "weight": 75000
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20503001,
+        "weight": 75000
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20603001,
+        "weight": 75000
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20703001,
+        "weight": 75000
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20004001,
+        "weight": 42500
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20104001,
+        "weight": 42500
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20204001,
+        "weight": 42500
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20304001,
+        "weight": 42500
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20404001,
+        "weight": 42500
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20504001,
+        "weight": 42500
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20604001,
+        "weight": 42500
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20704001,
+        "weight": 42500
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20005001,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20105001,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20205001,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20305001,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20405001,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20505001,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20605001,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20705001,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20006001,
+        "weight": 1250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20106001,
+        "weight": 1250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20206001,
+        "weight": 1250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20306001,
+        "weight": 1250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20406001,
+        "weight": 1250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20506001,
+        "weight": 1250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20606001,
+        "weight": 1250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 20706001,
+        "weight": 1250
+      }
+    ],
+    "1126": [
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000103,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000104,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000105,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000106,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000203,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000204,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000205,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000206,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000303,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000304,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000305,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000306,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000403,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000404,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000405,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000406,
+        "weight": 20834
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000503,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000504,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000505,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000506,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000603,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000604,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000605,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000606,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000703,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000704,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000705,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000706,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000803,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000804,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000805,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000806,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000903,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000904,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000905,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30000906,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001003,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001004,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001005,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001006,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001103,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001104,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001105,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001106,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001203,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001204,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001205,
+        "weight": 20833
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 30001206,
+        "weight": 20833
+      }
+    ],
+    "1129": [
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000013,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000014,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000015,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000016,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000023,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000024,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000025,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000026,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000033,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000034,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000035,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000036,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000043,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000044,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000045,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000046,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000053,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000054,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000055,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000056,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000063,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000064,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000065,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000066,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000073,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000074,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000075,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000076,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000083,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000084,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000085,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000086,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000093,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000094,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000095,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000096,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000103,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000104,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000105,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000106,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000113,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000114,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000115,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000116,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000123,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000124,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000125,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000126,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000133,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000134,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000135,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000136,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000143,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000144,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000145,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000146,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000153,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000154,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000155,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000156,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000163,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000164,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000165,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000166,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000173,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000174,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000175,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000176,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000183,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000184,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000185,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000186,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000193,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000194,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000195,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000196,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000203,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000204,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000205,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000206,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000213,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000214,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000215,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000216,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000223,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000224,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000225,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000226,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000233,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000234,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000235,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000236,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000243,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000244,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000245,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000246,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000253,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000254,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000255,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000256,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000263,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000264,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000265,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000266,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000273,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000274,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000275,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000276,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000283,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000284,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000285,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000286,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000293,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000294,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000295,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000296,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000353,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000354,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000355,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000356,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000363,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000364,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000365,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000366,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000373,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000374,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000375,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000376,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000383,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000384,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000385,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000386,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000393,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000394,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000395,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000396,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000403,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000404,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000405,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000406,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000413,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000414,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000415,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000416,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000423,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000424,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000425,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000426,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000433,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000434,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000435,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000436,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000443,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000444,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000445,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000446,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000453,
+        "weight": 6250
+      },
+      {
+        "highlight": 0,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000454,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000455,
+        "weight": 6250
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 300000456,
+        "weight": 6250
+      }
+    ],
+    "1130": [
+      {
+        "highlight": 0,
+        "jackpot": 0,
+        "quantity": 1,
+        "type": 100,
+        "value": 201010401,
+        "weight": 740000
+      },
+      {
+        "highlight": 0,
+        "jackpot": 0,
+        "quantity": 1,
+        "type": 100,
+        "value": 202010501,
+        "weight": 200000
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 203010601,
+        "weight": 50000
+      },
+      {
+        "highlight": 1,
+        "jackpot": 1,
+        "quantity": 1,
+        "type": 100,
+        "value": 204010701,
+        "weight": 10000
+      }
+    ]
+  },
+  "experienceTerms": {
+    "50010": {
+      "duration": 86400,
+      "effect": 10000,
+      "group": 50010,
+      "multiplierPercent": 100
+    },
+    "50011": {
+      "duration": 86400,
+      "effect": 10003,
+      "group": 50011,
+      "multiplierPercent": 100
+    }
+  },
+  "localEqualDraws": [
+    1126,
+    1129
+  ],
+  "probabilityRevision": "1797240165",
+  "publicGroups": {
+    "1041": 1802,
+    "1130": 1808
+  },
+  "sourceVersion": "12.4.1"
+}

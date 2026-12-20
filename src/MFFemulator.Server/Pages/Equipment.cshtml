@@ -1,0 +1,186 @@
+@page
+@using MFFemulator.Game.Inventory
+@model EquipmentModel
+@{
+    ViewData["Title"] = "装备定制";
+    var account = Model.SelectedAccount;
+    var design = Model.Design;
+}
+<section class="page-heading">
+    <div><h1>装备定制</h1><p class="help">选好装备和词条后发送到游戏邮箱的礼物栏。</p></div>
+    <a asp-page="/Items" asp-route-accountId="@account?.Id">返回物品与资源</a>
+</section>
+@if (Model.Notice is not null) { <p class="notice" role="status">@Model.Notice</p> }
+@if (Model.Error is not null) { <p class="notice" role="alert">@Model.Error</p> }
+<section class="create-panel">
+    <form method="get" class="toolbar">
+        <label for="equipment-account">目标账号</label>
+        <select id="equipment-account" name="accountId">
+            @foreach (var row in Model.Accounts)
+            {
+                <option value="@row.Id" selected="@(row.Id == account?.Id)">@row.Label · #@row.Id</option>
+            }
+        </select>
+        <label for="equipment-family">类别</label>
+        <select id="equipment-family" name="family">
+            @foreach (var family in EquipmentModel.Families)
+            {
+                <option value="@family.Key" selected="@(family.Key == Model.Family)">@family.Value</option>
+            }
+        </select>
+        <label for="equipment-query">装备名称</label>
+        <input id="equipment-query" type="search" name="query" value="@Model.Query" placeholder="搜索名称或物品 ID" />
+        <button type="submit">搜索</button>
+    </form>
+</section>
+<div class="equipment-workbench">
+    <section class="create-panel">
+        <div class="section-title"><h2>@EquipmentModel.Families[Model.Family]</h2><span class="metadata">@Model.MatchCount 件</span></div>
+        @if (Model.Results.Count == 0) { <p class="empty">没有匹配的装备。</p> }
+        <ul class="equipment-results">
+            @foreach (var item in Model.Results)
+            {
+                <li><a asp-page="/Equipment" asp-route-accountId="@account?.Id" asp-route-family="@Model.Family"
+                       asp-route-query="@Model.Query" asp-route-itemId="@item.ItemId" asp-route-pageNumber="@Model.PageNumber"
+                       aria-current="@(design?.Item.ItemId == item.ItemId ? "page" : null)">@Model.ItemName(item)</a></li>
+            }
+        </ul>
+        @if (Model.PageCount > 1)
+        {
+            <nav class="workbench-pagination" aria-label="装备目录分页">
+                @if (Model.PageNumber > 1)
+                {
+                    <a asp-route-accountId="@account?.Id" asp-route-family="@Model.Family" asp-route-query="@Model.Query"
+                       asp-route-pageNumber="@(Model.PageNumber - 1)">上一页</a>
+                }
+                <span>@Model.PageNumber / @Model.PageCount</span>
+                @if (Model.PageNumber < Model.PageCount)
+                {
+                    <a asp-route-accountId="@account?.Id" asp-route-family="@Model.Family" asp-route-query="@Model.Query"
+                       asp-route-pageNumber="@(Model.PageNumber + 1)">下一页</a>
+                }
+            </nav>
+        }
+    </section>
+    <section class="create-panel">
+        @if (design is null)
+        {
+            <p class="empty">选择一件装备开始定制。</p>
+        }
+        else
+        {
+            <h2>@Model.ItemName(design.Item)</h2>
+            @if (design.Family == EquipmentFamily.Jarvis)
+            {
+                <p class="help">首次领取时使用所选等级和词条。已拥有的同款芯片会按游戏规则转换为材料。</p>
+            }
+            @if (design.InnateSkill != 0)
+            {
+                <p><strong>装备固有效果</strong> · @Model.Labels.SkillName(design.InnateSkill)</p>
+            }
+            @if (Model.Labels.FixedStats.TryGetValue(design.Item.ItemId, out var stats))
+            {
+                <p><strong>装备固定属性</strong> · @stats</p>
+            }
+            @if (design.MinimumLevel < design.MaximumLevel || design.PrimaryAbilities.Count > 1)
+            {
+                var levelLabel = design.Family == EquipmentFamily.Card ? "品质" :
+                    design.Family == EquipmentFamily.Sword ? "附魔等级" : "强化等级";
+                <form method="get" class="toolbar">
+                    <input type="hidden" name="accountId" value="@account?.Id" />
+                    <input type="hidden" name="itemId" value="@design.Item.ItemId" />
+                    <input type="hidden" name="family" value="@Model.Family" />
+                    <input type="hidden" name="query" value="@Model.Query" />
+                    <input type="hidden" name="pageNumber" value="@Model.PageNumber" />
+                    @if (design.MinimumLevel < design.MaximumLevel)
+                    {
+                        <label for="equipment-level">@levelLabel</label>
+                        <select id="equipment-level" name="level">
+                            @for (var level = design.MinimumLevel; level <= design.MaximumLevel; level++)
+                            {
+                                <option value="@level" selected="@(level == design.Level)">@level</option>
+                            }
+                        </select>
+                    }
+                    @if (design.PrimaryAbilities.Count > 1)
+                    {
+                        <label for="equipment-primary">天赋</label>
+                        <select id="equipment-primary" name="primary">
+                            @foreach (var ability in design.PrimaryAbilities)
+                            {
+                                <option value="@ability" selected="@(ability == design.Primary)">@Model.Labels.AbilityName(ability)</option>
+                            }
+                        </select>
+                    }
+                    <button class="secondary" type="submit">载入对应词条</button>
+                </form>
+            }
+            @if (design.Slots.Count == 0)
+            {
+                <p class="help">这件装备使用游戏内的固定属性。</p>
+            }
+            else
+            {
+                <p class="help">留空采用所选词条的默认数值。固定技能的效果由所选档位决定。</p>
+            }
+            <form method="post" asp-page-handler="Send">
+                <input type="hidden" name="accountId" value="@account?.Id" />
+                <input type="hidden" name="generation" value="@account?.Generation" />
+                <input type="hidden" name="itemId" value="@design.Item.ItemId" />
+                <input type="hidden" name="level" value="@design.Level" />
+                <input type="hidden" name="primary" value="@design.Primary" />
+                <input type="hidden" name="family" value="@Model.Family" />
+                <input type="hidden" name="query" value="@Model.Query" />
+                <input type="hidden" name="pageNumber" value="@Model.PageNumber" />
+                @for (var index = 0; index < design.Slots.Count; index++)
+                {
+                    var slot = design.Slots[index];
+                    var previous = Model.Attempt.ElementAtOrDefault(index);
+                    var selected = Math.Clamp(previous?.Choice ?? 0, 0, slot.Length - 1);
+                    var isCrafted = index >= design.Slots.Count - design.CraftedSlots;
+                    <fieldset class="equipment-slot">
+                        <legend>@(isCrafted ? $"精工槽 {index + 1 - (design.Slots.Count - design.CraftedSlots)}" : $"词条 {index + 1}")</legend>
+                        <label for="equipment-option-@index">效果</label>
+                        <select id="equipment-option-@index" name="picks[@index].Choice" data-equipment-choice>
+                            @for (var candidate = 0; candidate < slot.Length; candidate++)
+                            {
+                                var choice = slot[candidate];
+                                var range = choice.Minimum == choice.Maximum ? Model.Labels.Amount(choice.Minimum, choice.Ability) :
+                                    $"{Model.Labels.Number(choice.Minimum, choice.Ability)}–{Model.Labels.Amount(choice.Maximum, choice.Ability)}";
+                                <option value="@candidate" selected="@(candidate == selected)"
+                                        data-unit="@(choice.Skill == 0 ? Model.Labels.Unit(choice.Ability) : "")"
+                                        data-step="@(Model.Labels.Scale(choice.Ability) == 100 ? "0.01" : "1")"
+                                        data-default="@Model.Labels.Number(choice.Minimum, choice.Ability)">
+                                    @Model.Labels.ChoiceName(choice)@(choice.Skill == 0 ? $"（常规值 {range}）" : "")
+                                </option>
+                            }
+                        </select>
+                        <label class="equipment-value">
+                            自定义数值 <span data-equipment-unit></span>
+                            <input name="picks[@index].Value" type="number" min="0" step="any" value="@previous?.Value" />
+                        </label>
+                        @if (isCrafted)
+                        {
+                            <label for="equipment-color-@index">精工颜色</label>
+                            <select id="equipment-color-@index" name="picks[@index].Color">
+                                @foreach (var color in Model.Labels.CardColors.OrderBy(row => row.Key))
+                                {
+                                    <option value="@color.Key" selected="@(color.Key == (previous?.Color ?? 2))">@color.Value</option>
+                                }
+                            </select>
+                        }
+                    </fieldset>
+                }
+                <div class="toolbar equipment-actions">
+                    <label for="equipment-quantity">数量</label>
+                    <input id="equipment-quantity" name="quantity" type="number" min="1" step="1" value="@Model.Quantity" required />
+                    @if (account is not null)
+                    {
+                        <button type="submit">发到邮箱 · #@account.Id</button>
+                    }
+                </div>
+            </form>
+        }
+    </section>
+</div>
+<script src="~/equipment.js" asp-append-version="true" defer></script>

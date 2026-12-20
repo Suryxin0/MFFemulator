@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Story;
 
 namespace MFFemulator.Game.Inventory;
 
@@ -35,7 +36,11 @@ public static class InventoryChanges
             item.Quantity = checked(item.Quantity + amount);
             quantity -= (int)amount;
             changed.Add(item);
-            if (quantity == 0) return changed;
+            if (quantity == 0)
+            {
+                if (itemType == EventTokenArchiveService.TokenItemType) EventTokenArchiveService.RememberOwnedToken(account, itemId);
+                return changed;
+            }
         }
         var serial = SerialState(account);
         var last = serial.Last;
@@ -52,6 +57,7 @@ public static class InventoryChanges
         }
         serial.State["last"] = last;
         serial.Fragment.ValueJson = serial.State.ToJsonString();
+        if (itemType == EventTokenArchiveService.TokenItemType) EventTokenArchiveService.RememberOwnedToken(account, itemId);
         return changed;
     }
 
@@ -74,6 +80,8 @@ public static class InventoryChanges
         SerialState(account); // Remember removed serials before dropping an exhausted stack.
         item.Quantity -= quantity;
         if (item.Quantity == 0) account.Items.Remove(item);
+        if (quantity > 0 && item.ItemType == EventTokenArchiveService.TokenItemType)
+            EventTokenArchiveService.RememberOwnedToken(account, item.ItemId);
         return new InventoryAmount(item.InstanceId, item.Quantity, lockYN);
     }
 

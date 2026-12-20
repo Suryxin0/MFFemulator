@@ -126,6 +126,160 @@ namespace MFFemulator.Infrastructure.Persistence.Migrations
                     b.ToTable("Progress");
                 });
 
+            modelBuilder.Entity("MFFemulator.Game.Alliance.AllianceBattleWeek", b =>
+                {
+                    b.Property<long>("StartedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StandingsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("StartedAt");
+
+                    b.ToTable("AllianceBattleWeeks");
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Alliance.AllianceDominationMatch", b =>
+                {
+                    b.Property<int>("Season")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("FirstAllianceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("SecondAllianceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StateJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TimeGroup")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Season", "FirstAllianceId");
+
+                    b.HasIndex("FirstAllianceId");
+
+                    b.HasIndex("SecondAllianceId");
+
+                    b.HasIndex("Season", "SecondAllianceId");
+
+                    b.ToTable("AllianceDominationMatches");
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Alliance.AllianceDominationRegistration", b =>
+                {
+                    b.Property<int>("Season")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("AllianceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("RegisteredAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TimeGroup")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("WithdrawnAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Season", "AllianceId");
+
+                    b.HasIndex("AllianceId");
+
+                    b.HasIndex("Season", "TimeGroup");
+
+                    b.ToTable("AllianceDominationRegistrations");
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Alliance.AllianceMembership", b =>
+                {
+                    b.Property<long>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("AllianceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("AttendedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Contribution")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("JoinedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("AccountId", "Generation");
+
+                    b.HasIndex("AllianceId", "Role");
+
+                    b.ToTable("AllianceMemberships");
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Alliance.AllianceRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AutoJoin")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("DisbandedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Emblem")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("JoinGrade")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("JoinShieldLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("LevelExperience")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notice")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Point")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ShopExperience")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Alliances");
+                });
+
             modelBuilder.Entity("MFFemulator.Game.Characters.HeroGrowthReceipt", b =>
                 {
                     b.Property<long>("AccountId")
@@ -144,6 +298,63 @@ namespace MFFemulator.Infrastructure.Persistence.Migrations
                     b.HasKey("AccountId", "Generation", "RequestKey");
 
                     b.ToTable("HeroGrowthReceipts");
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Social.FriendPointGift", b =>
+                {
+                    b.Property<long>("SenderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SenderGeneration")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("RecipientId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RecipientGeneration")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("DayEnding")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Received")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("SenderId", "SenderGeneration", "RecipientId", "RecipientGeneration", "DayEnding");
+
+                    b.HasIndex("RecipientId", "RecipientGeneration");
+
+                    b.ToTable("FriendPointGifts");
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Social.Friendship", b =>
+                {
+                    b.Property<long>("FirstAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FirstGeneration")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("SecondAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SecondGeneration")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Accepted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("RequestedBy")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("FirstAccountId", "FirstGeneration", "SecondAccountId", "SecondGeneration");
+
+                    b.HasIndex("SecondAccountId", "SecondGeneration");
+
+                    b.ToTable("Friendships");
                 });
 
             modelBuilder.Entity("MFFemulator.Game.Story.StoryRun", b =>
@@ -367,11 +578,80 @@ namespace MFFemulator.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MFFemulator.Game.Alliance.AllianceDominationMatch", b =>
+                {
+                    b.HasOne("MFFemulator.Game.Alliance.AllianceRecord", null)
+                        .WithMany()
+                        .HasForeignKey("FirstAllianceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MFFemulator.Game.Alliance.AllianceRecord", null)
+                        .WithMany()
+                        .HasForeignKey("SecondAllianceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Alliance.AllianceDominationRegistration", b =>
+                {
+                    b.HasOne("MFFemulator.Game.Alliance.AllianceRecord", null)
+                        .WithMany()
+                        .HasForeignKey("AllianceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Alliance.AllianceMembership", b =>
+                {
+                    b.HasOne("MFFemulator.Game.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MFFemulator.Game.Alliance.AllianceRecord", null)
+                        .WithMany()
+                        .HasForeignKey("AllianceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MFFemulator.Game.Characters.HeroGrowthReceipt", b =>
                 {
                     b.HasOne("MFFemulator.Game.Accounts.Account", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Social.FriendPointGift", b =>
+                {
+                    b.HasOne("MFFemulator.Game.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MFFemulator.Game.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MFFemulator.Game.Social.Friendship", b =>
+                {
+                    b.HasOne("MFFemulator.Game.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("FirstAccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MFFemulator.Game.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("SecondAccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

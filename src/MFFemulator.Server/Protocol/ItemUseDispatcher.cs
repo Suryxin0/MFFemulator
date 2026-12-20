@@ -13,7 +13,7 @@ public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroType
     HeroTypeResponses typeResponses, HeroGrowthService growth, HeroGrowthResponses growthResponses,
     PotentialTicketService potential, HeroPromotionTicketService promotion, UniformService uniforms, UruService uru,
     ArtifactService artifacts, SpecialEquipmentService specialEquipment, ComicCardService cards, ItemPackageService packages,
-    PowerSavingThemeService themes)
+    PowerSavingThemeService themes, PlayerProfileRequests playerProfile, LobbyThemeService lobbyThemes)
 {
     private const string Operation = "UseItem";
 
@@ -42,10 +42,17 @@ public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroType
             return new(true, await uniforms.HandleAsync(session, Operation, p, cancellationToken));
         if (int.TryParse(itemType, out var type) && (Iso8Service.IsIso8(type) || type == 340))
             return new(true, await iso8.HandleAsync(session, Operation, p, cancellationToken));
+        if (type == PlayerProfileService.NicknameTicketType)
+            return new(true, await playerProfile.RenameAsync(session, p, cancellationToken));
         if (type == PowerSavingThemeService.ItemType)
             return new(true, long.TryParse(p.GetValueOrDefault("isn"), out var themeSerial)
                 ? await themes.ActivateAsync(session, themeSerial, MutationFingerprint.For(p),
                     PowerSavingThemeResponses.Change, cancellationToken) : null);
+        if (type == LobbyThemeService.ItemType)
+            return new(true, long.TryParse(p.GetValueOrDefault("isn"), out var lobbyThemeSerial)
+                ? await lobbyThemes.ActivateAsync(session, lobbyThemeSerial,
+                    p.ContainsKey("cKey") ? MutationFingerprint.For(p) : null,
+                    LobbyThemeResponses.Change, cancellationToken) : null);
         if (type is 350 or 351 || ItemPackageContent.IsContainer(type))
         {
             if (!long.TryParse(p.GetValueOrDefault("isn"), out var packageSerial) ||
