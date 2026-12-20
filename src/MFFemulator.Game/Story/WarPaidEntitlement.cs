@@ -3,9 +3,10 @@ using MFFemulator.Game.Accounts;
 
 namespace MFFemulator.Game.Story;
 
-public enum WarPaidKind { EpicDeluxe = 1, LegendChest = 2 }
+public enum WarPaidKind { EpicDeluxe = 1, LegendChest = 2, LegendExtra = 3 }
 
-public sealed record WarPaidEntitlement(WarPaidKind Kind, int Ability, int Group, int StandardGoods = 0)
+public sealed record WarPaidEntitlement(WarPaidKind Kind, int Ability, int Group, int StandardGoods = 0,
+    bool ChestReserved = false)
 {
     public static JsonArray TermServices(Account account) =>
         AccountProgressFragments.Read(account, "termServiceList")?.AsArray() ?? new JsonArray();
@@ -19,7 +20,7 @@ public sealed record WarPaidEntitlement(WarPaidKind Kind, int Ability, int Group
 
     internal bool CanPurchase(Account account, long now) => Kind switch
     {
-        WarPaidKind.EpicDeluxe => !OwnsAbility(account, Ability, now),
+        WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra => !OwnsAbility(account, Ability, now),
         WarPaidKind.LegendChest => CashBox(account) is { } box &&
             (int?)box["maxCashBox"] is > 0 and var maximum && (int?)box["cashBox"] >= maximum,
         _ => false,
@@ -29,9 +30,7 @@ public sealed record WarPaidEntitlement(WarPaidKind Kind, int Ability, int Group
     {
         if (Kind == WarPaidKind.LegendChest)
         {
-            var box = CashBox(account) ?? throw new InvalidDataException("Paid legend chest has no saved balance.");
-            box["cashBox"] = 0;
-            AccountProgressFragments.Save(account, "dynamicStoryInfo", box);
+            if (!ChestReserved) ReserveChest(account);
             return;
         }
         var terms = TermServices(account);
@@ -44,5 +43,12 @@ public sealed record WarPaidEntitlement(WarPaidKind Kind, int Ability, int Group
             });
             AccountProgressFragments.Save(account, "termServiceList", terms);
         }
+    }
+
+    internal static void ReserveChest(Account account)
+    {
+        var box = CashBox(account) ?? throw new InvalidDataException("Paid legend chest has no saved balance.");
+        box["cashBox"] = 0;
+        AccountProgressFragments.Save(account, "dynamicStoryInfo", box);
     }
 }

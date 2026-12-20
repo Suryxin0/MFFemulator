@@ -11,7 +11,7 @@ namespace MFFemulator.Game.Story;
 public sealed class StoryService(IStoryAccountStore accounts, StoryContent content,
     Func<int, int, int>? random = null, HeroGrowthContent? growth = null,
     MailboxService? mailbox = null, UniformService? uniforms = null, SquadService? squads = null,
-    EpicQuestService? epic = null)
+    EpicQuestService? epic = null, StoryPiecesService? pieces = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
     private readonly Dictionary<int, StoryStage> stages = content.Stages.ToDictionary(stage => stage.StageId);
@@ -148,6 +148,13 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
             info["stageID"] = Math.Max(info["stageID"]!.GetValue<int>(), stage.NextStageId);
             var rank = parameters.TryGetValue("aliveCnt", out var aliveText) && int.TryParse(aliveText, out var alive)
                 ? alive : run["heroes"]!.AsArray().Count;
+            if (pieces?.DrawClear(account, stage, rank, run["heroes"]!.AsArray().Select(value => (long)value!).ToArray(),
+                    draw) is { } extra)
+            {
+                attachments.Add(new JsonObject { ["type"] = extra.Type, ["value"] = extra.Value,
+                    ["qty"] = extra.Quantity, ["id"] = 0, ["hl"] = 0, ["orderID"] = 0 });
+                foreach (var item in pieces.Grant(account, extra)) updated[item.InstanceId] = item;
+            }
             var stageInfo = StoryClearProgress.Project(account, state);
             StoryClearProgress.RecordClear(account, stageInfo, stage.StageId, rank);
             epicProgress = epic?.RecordClear(account, stage.StageId, stage.IsUltimate ? 50 : 49, stage.Chapter) == true;

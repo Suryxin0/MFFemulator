@@ -9,11 +9,20 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
 {
     private readonly Dictionary<int, ItemDefinition> definitions = inventory.Items.ToDictionary(x => x.ItemId);
 
+    internal int ItemType(int id) => definitions.GetValueOrDefault(id)?.ItemType ?? 0;
+
+    internal bool IsEquipment(int id)
+    {
+        var type = ItemType(id);
+        return type is ComicCardService.ItemType or SpecialEquipmentService.InventoryType or ArtifactService.ItemType
+            or 122 or 602 || Iso8Service.IsIso8(type);
+    }
+
     public bool CanAdd(int itemId) => definitions.TryGetValue(itemId, out var item) &&
         (CanAddOrdinary(item) || ContainerRewards(itemId) is not null);
 
     private static bool CanAddOrdinary(ItemDefinition item) =>
-        item.AdminStackGrantSupported || item.ItemType is 122 or 602 or SpecialEquipmentService.InventoryType
+        item.AdminStackGrantSupported || item.ItemType is 122 or 602 or PowerSavingThemeService.ItemType or SpecialEquipmentService.InventoryType
             or ArtifactService.ItemType or ComicCardService.ItemType || Iso8Service.IsIso8(item.ItemType);
 
     public bool CanGrantFixed(int type, int value) =>
@@ -24,7 +33,8 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
 
     internal IReadOnlyList<ShopReward>? ContainerRewards(int itemId)
     {
-        if (packages is null || !definitions.TryGetValue(itemId, out var item) || !ItemPackageContent.IsContainer(item.ItemType))
+        if (packages is null || packages.NonInventoryDraws.ContainsKey(itemId) ||
+            !definitions.TryGetValue(itemId, out var item) || !ItemPackageContent.IsContainer(item.ItemType))
             return null;
         var rows = item.ItemType == 300
             ? HasFixedDraw(item.UseValue) ? [new ShopReward(300, item.UseValue, 1)] : null
@@ -93,7 +103,7 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
             ArtifactService.ItemType => (0, artifacts.GenerateOptions(item.ItemId)),
             ComicCardService.ItemType => cards.GenerateRewardOptions(item.ItemId),
             var type when Iso8Service.IsIso8(type) => (0, iso8.GenerateRewardOptions(item.ItemId)),
-            122 or 602 => (0, ""),
+            122 or 602 or PowerSavingThemeService.ItemType => (0, ""),
             var type when ItemPackageContent.IsContainer(type) && ContainerRewards(itemId) is not null => (0, ""),
             _ when item.AdminStackGrantSupported => (0, ""),
             _ => throw new InvalidDataException("No generator for this reward item."),

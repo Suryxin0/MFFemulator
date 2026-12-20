@@ -1,33 +1,71 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Game.Story;
 
 public sealed record DispatchAssignment(int Slot, int HeroGroup);
-public sealed record DispatchExperience(long Experience, int Level, int Earned, int BonusRate);
+public sealed record DispatchExperience(long Experience, int Level, int Earned, int BonusRate, WarMissionRewards Awards);
+public sealed record DispatchRewardClaim(JsonObject Chapter, WarMissionRewards Awards);
 
-public sealed class DispatchService(IHeroGrowthAccountStore accounts, WarContent content)
+public sealed class DispatchService(IHeroGrowthAccountStore accounts, WarContent content, HigherGrowthContent higher,
+    RewardInventory inventory, MailboxService mailbox, Func<int, int>? random = null)
 {
     private const string Chapters = "dispatchChapterList";
     private const string Objectives = "dispatchObjectives";
+    public const int UpgradeMailSource = 110;
+    private readonly Func<int, int> draw = random ?? RandomNumberGenerator.GetInt32;
+    private static readonly (int Tier, int Grade, int Score)[] Samples =
+    [
+        (1, 1, 0), (1, 2, 3542), (1, 3, 3750), (1, 4, 8542), (1, 5, 16073), (1, 6, 31073),
+        (2, 1, 50000), (2, 3, 54792), (2, 4, 89999), (2, 6, 123198),
+        (3, 1, 110656), (3, 6, 218968), (4, 6, 358131),
+    ];
 
     public JsonArray Assignments(Account account) =>
         AccountProgressFragments.Read(account, Chapters)?.AsArray() ?? new JsonArray();
 
-    public static JsonArray Scores(Account account) =>
-        AccountProgressFragments.Read(account, "dispatchHeroScores")?.AsArray() ?? new JsonArray();
+    public JsonArray Scores(Account account)
+    {
+        var known = AccountProgressFragments.Read(account, "dispatchHeroScores")?.AsArray() ?? new JsonArray();
+        var groups = known.OfType<JsonObject>().Select(row => (int)row["heroGroupId"]!).ToHashSet();
+        foreach (var hero in account.Characters.Select(row => higher.Heroes.GetValueOrDefault(row.CharacterId))
+                     .OfType<HigherHero>().GroupBy(row => row.Group))
+        {
+            if (!groups.Add(hero.Key)) continue;
+            var score = (long)hero.Max(row => EstimateScore(row.Tier, row.Grade));
+            known.Add(new JsonObject { ["heroGroupId"] = hero.Key, ["score"] = score });
+        }
+        return known;
+    }
 
-    internal DispatchExperience? AwardExperience(Account account, WarStage stage, int rank)
+    private static int EstimateScore(int tier, int grade)
+    {
+        var points = Samples.Where(row => row.Tier == Math.Clamp(tier, 1, 4)).ToArray();
+        var lower = points.LastOrDefault(row => row.Grade <= grade, points[0]);
+        var upper = points.FirstOrDefault(row => row.Grade >= grade, points[^1]);
+        if (lower.Grade == upper.Grade) return lower.Score;
+        return lower.Score + (upper.Score - lower.Score) * (grade - lower.Grade) / (upper.Grade - lower.Grade);
+    }
+
+    private long AssignmentScore(Account account, JsonObject? chapter)
+    {
+        var groups = (chapter?["dispatchHeroList"] as JsonArray)?.OfType<JsonObject>()
+            .Select(row => (int)row["heroGroupId"]!).ToHashSet() ?? [];
+        return Scores(account).OfType<JsonObject>()
+            .Where(row => groups.Contains((int)row["heroGroupId"]!)).Sum(row => (long)row["score"]!);
+    }
+
+    internal DispatchExperience? AwardExperience(Account account, WarStage stage, int rank, long now)
     {
         if (stage.Type != 54 ||
             content.Scores.GetValueOrDefault(checked(stage.Id * 10 + Math.Clamp(rank, 1, 3))) is not { Points: > 0 } award)
             return null;
         var assigned = Assignments(account).OfType<JsonObject>().SingleOrDefault(row => (int?)row["no"] == stage.Chapter);
-        var groups = (assigned?["dispatchHeroList"] as JsonArray)?.OfType<JsonObject>()
-            .Select(row => (int)row["heroGroupId"]!).ToHashSet() ?? [];
-        var score = Scores(account).OfType<JsonObject>()
-            .Where(row => groups.Contains((int)row["heroGroupId"]!)).Sum(row => (long)row["score"]!);
+        var score = AssignmentScore(account, assigned);
         var bonus = content.DispatchGrowth.LastOrDefault(threshold => score >= threshold.Score)?.ExperienceRate ?? 0;
         var earned = checked((int)((long)award.Points * (10_000 + bonus) / 10_000));
         var profile = AccountProgressFragments.Read(account, "accountInfo")!.AsObject();
@@ -43,11 +81,82 @@ public sealed class DispatchService(IHeroGrowthAccountStore accounts, WarContent
                 (pending ??= new JsonArray()).Add(new JsonObject { ["level"] = level, ["type"] = next.Reward.Type,
                     ["value"] = next.Reward.Value, ["qty"] = next.Reward.Quantity });
         }
-        if (pending is not null) AccountProgressFragments.Save(account, "dispatchLevelRewardsPending", pending);
+        var awards = new List<WarReward>();
+        if (pending is not null)
+        {
+            foreach (var row in pending.OfType<JsonObject>().ToArray())
+            {
+                if ((int?)row["type"] != 300 || (int?)row["value"] is not int pool || (int?)row["qty"] is not > 0 ||
+                    !mailbox.SupportsShopReward(new(300, pool, 1)))
+                    continue;
+                var count = (int)row["qty"]!;
+                for (var copy = 0; copy < count; copy++)
+                    mailbox.QueueRandom(account, UpgradeMailSource, now, int.MaxValue, pool);
+                awards.Add(new(300, pool, count));
+                pending.Remove(row);
+            }
+            AccountProgressFragments.Save(account, "dispatchLevelRewardsPending", pending);
+        }
         profile["dispatchExp"] = experience;
         profile["dispatchLevel"] = level;
         AccountProgressFragments.Save(account, "accountInfo", profile);
-        return new(experience, level, earned, bonus);
+        return new(experience, level, earned, bonus, new(awards, []));
+    }
+
+    public Task<JsonObject?> ClaimAsync(AccountSession session, int chapter, string? fingerprint,
+        Func<Account, DispatchRewardClaim, long, JsonObject> respond, CancellationToken cancellationToken) =>
+        accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>
+        {
+            var key = fingerprint is null ? null : "dispatch:reward:" + fingerprint;
+            if (key is not null && await receipts.FindAsync(key, token) is { } saved)
+                return JsonNode.Parse(saved.ValueJson)!.AsObject();
+            var chapters = Assignments(account);
+            var assigned = chapters.OfType<JsonObject>().SingleOrDefault(row => (int?)row["no"] == chapter);
+            var since = (long?)assigned?["lastRewardTimestamp"] ?? 0;
+            if (assigned?["dispatchHeroList"] is not JsonArray { Count: > 0 } ||
+                since <= 0 ||
+                !content.DispatchMinimum.TryGetValue(chapter, out var minimum) || now - since < minimum) return null;
+            var achieved = AccountProgressFragments.Read(account, Objectives)?.AsObject();
+            var stars = content.DispatchObjectives.Where(stage => content.Stages[stage.Key].Chapter == chapter)
+                .SelectMany(stage => stage).Count(rule =>
+                    achieved?.ContainsKey(rule.Id.ToString(CultureInfo.InvariantCulture)) == true);
+            var maximum = content.DispatchMaximum[chapter].Where(row => row.Rank <= stars).Max(row => row.Maximum);
+            var seconds = Math.Min(now - since, maximum);
+            var profile = AccountProgressFragments.Read(account, "accountInfo");
+            var score = AssignmentScore(account, assigned);
+            var growth = content.DispatchGrowth.LastOrDefault(row => row.Score <= score)?.RewardRate ?? 0;
+            var level = content.DispatchLevels.GetValueOrDefault((int?)profile?["dispatchLevel"] ?? 1)?.RewardRate ?? 0;
+            var coins = checked((int)(seconds / 60 * 200 * (10_000 + growth + level) / 10_000));
+            var rewards = new List<WarReward> { new(3, 0, coins) };
+            var vip = (int?)AccountProgressFragments.Read(account, "vip")?["level"] ?? 0;
+            var rules = content.DispatchTimedRewards[chapter].Where(row => row.Vip <= vip && row.Seconds <= seconds);
+            var eligible = rules.SelectMany(row => row.Pool > 0 ? content.Candidates[row.Pool] : [row.Reward])
+                .Where(reward => reward.Type != 3 && inventory.CanGrantFixed(reward.Type, reward.Value)).Distinct()
+                .GroupBy(reward => reward.Value == 46 ? 5 : reward.Type == 2 || reward.Value == 2001 ? 10 : 85)
+                .OrderBy(group => group.Key).ToArray();
+            for (var index = 0; index < seconds / 600 && eligible.Length > 0; index++)
+            {
+                var roll = draw(eligible.Sum(group => group.Key));
+                var category = eligible.First(group => (roll -= group.Key) < 0);
+                var varieties = category.GroupBy(row => (row.Type, row.Value)).OrderBy(group => group.Key).ToArray();
+                var quantities = varieties[draw(varieties.Length)].OrderBy(row => row.Quantity).ToArray();
+                var quantityRoll = draw(100);
+                rewards.Add(quantities[Math.Min(quantities.Length - 1, quantityRoll < 90 ? 0 : quantityRoll < 99 ? 1 : 2)]);
+            }
+            assigned["lastRewardTimestamp"] = now - seconds % 60;
+            AccountProgressFragments.Save(account, Chapters, chapters);
+            var result = respond(account, new(assigned.DeepClone().AsObject(), Grant(account, rewards)), now);
+            if (key is not null) receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = result.ToJsonString() });
+            return result;
+        }, cancellationToken);
+
+    private WarMissionRewards Grant(Account account, IEnumerable<WarReward> rewards)
+    {
+        var combined = rewards.GroupBy(reward => (reward.Type, reward.Value)).Select(group =>
+            new WarReward(group.Key.Type, group.Key.Value, group.Sum(row => row.Quantity))).ToArray();
+        var updated = combined.SelectMany(row => inventory.GrantFixed(account, row.Type, row.Value, row.Quantity))
+            .DistinctBy(row => row.InstanceId).ToArray();
+        return new(combined, updated);
     }
 
     public Task<JsonObject?> AssignAsync(AccountSession session, int chapter, IReadOnlyList<DispatchAssignment> assignments,

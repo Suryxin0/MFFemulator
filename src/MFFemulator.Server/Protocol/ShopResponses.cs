@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Inventory;
+using MFFemulator.Game.Story;
 
 namespace MFFemulator.Server.Protocol;
 
@@ -115,6 +116,7 @@ public sealed class ShopResponses(ShopCatalog catalog, ShopService shop, Startup
             ["updateItemList"] = new JsonArray(result.Items.Select(x => (JsonNode)InventoryChanges.ProjectItem(x)).ToArray()),
         };
         var offer = catalog.Offers.GetValueOrDefault(result.Goods) ?? points.Offers[result.Goods].Offer;
+        if (result.CashBoxUpdated) desc["dynamicStoryInfo"] = WarPaidEntitlement.CashBox(account);
         if (offer.Reward.Type is 300 or 307)
             desc["attachList"] = new JsonArray(result.Rewards.Select(x => (JsonNode)new JsonObject
             {

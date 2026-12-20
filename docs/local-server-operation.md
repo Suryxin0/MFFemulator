@@ -90,7 +90,7 @@ $pair = Read-Host '输入配对弹窗显示的完整 IP:端口'
 
 PowerShell 提示输入地址时，填完整地址（例如 `192.168.1.16:41521`）。等 ADB 显示 `Enter pairing code:`，再输入弹窗里的六位码。配对提示 `protocol fault` 时，重新打开配对弹窗，用新地址和新码再试一次。
 
-配对完成后，回到手机的「无线调试」首页。已配对的电脑每次重连通常只需这段。用首页**当前**显示的地址，端口可能和上次不同。
+配对完成后，回到手机的「无线调试」首页。先看 `adb devices -l`。如果手机已经以 `adb-…._adb-tls-connect._tcp` 开头的名称显示为 `device`，直接把第一列完整赋给 `$phone`，即可跳过 `adb connect`。如果列表中还没有手机，执行下面几行，输入首页的**当前**完整 IP 和端口。
 
 ```powershell
 $adb = 'F:/Software/MuMuPlayer/nx_main/adb.exe'
@@ -99,7 +99,11 @@ $phone = Read-Host '输入无线调试首页显示的完整 IP:端口'
 & $adb devices -l
 ```
 
-列表显示该地址为 `device` 后继续。也可以用 USB 数据线，打开「USB 调试」并在手机上接受授权，然后把 `adb devices -l` 显示的手机序列号填给 `$phone`。
+`Read-Host` 引号里的文字只是提示，直接按回车会令 `$phone` 为空。也可直接赋值，例如 `$phone = '192.168.1.16:34917'`，其中端口以手机当前显示为准。用以下命令核对第一列指向的确实是手机。USB 调试也使用设备列表中的第一列。
+
+```powershell
+& $adb -s $phone shell getprop ro.product.model
+```
 
 ## 6. 手机切到本地服
 
@@ -125,6 +129,13 @@ $connectionTool = 'F:/Codex/MFFemulator/tools/Set-DevelopmentConnection.ps1'
 & $connectionTool -Action Status -DataDirectory $phoneConnection -Adb $adb -DeviceSerial $phone
 ```
 
-`-ReconnectedDevice` 用于确认是同一部手机、但无线端口变了或改用 USB。脚本会清理它设置的本地服务器和资源配置，并撤掉仍存在的原转发。看到 `localConfig`、`localCdn`、`localForward` 都为 `false` 后，关掉无线调试并重开游戏。电脑上的本地服可以继续运行。
+`-ReconnectedDevice` 适用于同一部手机更换无线端口或改用 USB。恢复后的状态应显示**手机的 `serial`**、`configHash` 和 `cdnHash` 均为 `absent`，并且 `localForward` 为 `false`。手机型号、序列号和状态都对上后，在 Android 的应用信息里结束游戏进程，关掉无线调试，再打开游戏。电脑上的本地服可以继续运行。
 
-若提示没有连接记录，先核对是否使用了上次 `Connect` 时的目录。若三项都是 `false` 仍连不上，再检查手机互联网和游戏版本是否仍受官服支持。
+若连接记录已经丢失，先确认 `$phone` 的设备型号，再用以下两行恢复。该入口校验两个文件的内容和 18080 端口的映射，遇到其它配置会停下来。仍然使用手机的 `phase37-war` 目录，MuMu 用自己的目录。
+
+```powershell
+& $connectionTool -Action Restore -RecoverLocalOverrides -DataDirectory $phoneConnection -Adb $adb -DeviceSerial $phone
+& $connectionTool -Action Status -DataDirectory $phoneConnection -Adb $adb -DeviceSerial $phone
+```
+
+若已确认是手机、两个文件均为 `absent` 且本地转发已撤，仍进不去官服，先用手机流量试一次，再记录卡在哪个界面和完整错误提示。恢复连接无需清除游戏数据。

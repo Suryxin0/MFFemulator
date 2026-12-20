@@ -2,13 +2,15 @@ using System.Text;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Story;
 
 namespace MFFemulator.Server.Protocol;
 
 public sealed class AccountResponses(StartupResponses responses, ComicCardService? cards = null, SwordService? swords = null,
     EmblemService? emblems = null, SquadService? squads = null, ShopResponses? shop = null, WarMissionService? missions = null,
-    DynamicStoryService? dynamicStory = null, DispatchService? dispatch = null, EpicQuestService? epic = null)
+    DynamicStoryService? dynamicStory = null, DispatchService? dispatch = null, EpicQuestService? epic = null,
+    HiddenStoryService? hiddenStory = null, WarBattleService? battles = null, PowerSavingThemeService? themes = null)
 {
     public JsonObject Project(string operation, Account account, long now,
         IReadOnlyDictionary<string, string>? parameters = null)
@@ -44,7 +46,12 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
                 && int.TryParse(groupText, out var group)) desc["hgi"] = group;
             return response;
         }
-        if (operation == "AttendanceInfo") return response;
+        if (operation == "AttendanceInfo")
+        {
+            // The client rebuilds the same term list from AttendanceInfo after login.
+            WriteTermServices(account, desc);
+            return response;
+        }
 
         if (operation == "GetAchievementList")
         {
@@ -65,6 +72,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
 
         if (operation == "Login2")
         {
+            if (themes is not null) PowerSavingThemeResponses.WriteList(desc, themes.Project(account));
             if (SpecialEquipmentService.SavedConfirmation(account) is { } confirmation)
                 desc[SpecialEquipmentService.ConfirmationField] = confirmation;
             desc["cardContents"] = JsonNode.Parse(progress["cardContents"]);
@@ -73,6 +81,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
             shop?.WriteMileage(desc, account, now);
             shop?.WriteFirstPurchase(desc, account);
             shop?.WriteEpicGoods(desc);
+            if (hiddenStory is not null)
+                foreach (var entry in hiddenStory.Overview(account, now)) desc[entry.Key] = entry.Value?.DeepClone();
             return response;
         }
 
@@ -100,15 +110,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
                 desc["farmingMaxClearDifficulty"] = missions.DimensionMaxClearDifficulty(account);
             }
             if (dynamicStory is not null) desc["dynamicStoryInfo"] = dynamicStory.Info(account);
-            var ownedTerms = WarPaidEntitlement.TermServices(account);
-            if (ownedTerms.Count > 0)
-            {
-                var terms = desc["termServiceList"] as JsonArray ?? new JsonArray();
-                foreach (var owned in ownedTerms.OfType<JsonObject>())
-                    if (!terms.OfType<JsonObject>().Any(row => (int?)row["abilityID"] == (int?)owned["abilityID"]))
-                        terms.Add(owned.DeepClone());
-                if (terms.Parent is null) desc["termServiceList"] = terms;
-            }
+            WriteTermServices(account, desc);
             if (epic is not null)
             {
                 var collection = EpicQuestService.Collection(account);
@@ -160,7 +162,19 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         {
             desc[field] = field == "stagePlayInfo" ? StoryClearProgress.Project(account) : JsonNode.Parse(progress[field]);
         }
+        if (operation == "Login" && desc["stagePlayInfo"] is JsonObject stages)
+            battles?.ProjectTodayPlays(account, stages, now);
         return response;
+    }
+
+    private static void WriteTermServices(Account account, JsonObject desc)
+    {
+        var owned = WarPaidEntitlement.TermServices(account);
+        if (owned.Count == 0) return;
+        var savedIds = owned.OfType<JsonObject>().Select(row => (int?)row["abilityID"]).ToHashSet();
+        var defaults = desc["termServiceList"] as JsonArray ?? new JsonArray();
+        desc["termServiceList"] = new JsonArray(defaults.Where(row => !savedIds.Contains((int?)row?["abilityID"]))
+            .Concat(owned).Select(row => row?.DeepClone()).ToArray());
     }
 
     private JsonArray ProjectInventory(Account account)

@@ -26,7 +26,7 @@ public static class InventoryChanges
         if (quantity == 0) return [];
         // ITEM stores a raw maximum even for ordinary stackable items. The
         // client only reads non-sentinel maxima for its limited types/IDs.
-        var unlimited = maxStack != 1 && (maxStack == 999 || !HasQuantityLimit(itemId, itemType));
+        var unlimited = IsUnlimitedStack(itemId, itemType, maxStack);
         var changed = new List<AccountItem>();
         foreach (var item in account.Items.Where(x => x.ItemId == itemId && x.ItemType == itemType
                      && (unlimited || x.Quantity < maxStack)).OrderBy(x => x.InstanceId))
@@ -52,6 +52,9 @@ public static class InventoryChanges
         }
         return changed;
     }
+
+    public static bool IsUnlimitedStack(int itemId, int itemType, int maxStack) =>
+        maxStack > 1 && (maxStack == 999 || !HasQuantityLimit(itemId, itemType));
 
     private static bool HasQuantityLimit(int id, int type) =>
         type is 110 or 111 or 112 or 113 or 121 ||

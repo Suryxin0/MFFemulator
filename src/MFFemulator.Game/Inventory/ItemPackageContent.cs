@@ -4,11 +4,17 @@ using MFFemulator.Game.Accounts;
 
 namespace MFFemulator.Game.Inventory;
 
+public sealed record BoxRecoveryDelivery(int MailSource, bool DeliverContents = false);
+
 public sealed record ItemPackageContent(string SourceVersion, string BundleSha256, string ProbabilityRevision,
     IReadOnlyDictionary<int, ShopReward[]> Packages, IReadOnlyDictionary<int, ShopReward[]> Draws,
     IReadOnlyDictionary<int, Dictionary<int, CraftingHeroChoice>> ShopHeroChoices,
     IReadOnlyDictionary<int, ShopReward[]> HeroMailDraws)
 {
+    // These pools share an ITEM ID but cannot be opened from inventory.
+    public IReadOnlyDictionary<int, BoxRecoveryDelivery> NonInventoryDraws { get; init; } =
+        new Dictionary<int, BoxRecoveryDelivery>();
+
     public static ItemPackageContent Load(string path, ItemIndexContent inventory)
     {
         using var file = File.OpenRead(path);

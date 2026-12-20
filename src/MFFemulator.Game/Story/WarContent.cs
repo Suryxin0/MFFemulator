@@ -2,11 +2,14 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Game.Story;
 
 public sealed record WarStage(int Id, int Type, int Chapter, int EnergyCost, int ClearTickets, int FirstPrerequisite,
-    int SecondPrerequisite, int EpicQuestGroup)
+    int SecondPrerequisite, int EpicQuestGroup, int DailyFragmentLimit, int Step = 0, int ReviveCost = 0,
+    int DailyPlayLimit = 0)
 {
     public bool IsEpicQuest => EpicQuestGroup > 0 || Type == 28;
 }
@@ -30,8 +33,18 @@ public sealed record EpicResearch(int Id, int Group, int ItemType, int Item, int
     int Kind, int Target, int SecondItemType, int SecondItem, int SkipUnits, int SkipPrice,
     int SecondSkipUnits, int SecondSkipPrice);
 public sealed record EpicCollectionPart(int Id, int RequiredQuantity);
-public sealed record DispatchGrowth(int Score, int ExperienceRate);
-public sealed record DispatchLevel(int Level, int RequiredExperience, WarReward Reward);
+public sealed record DispatchGrowth(int Score, int ExperienceRate, int RewardRate);
+public sealed record DispatchLevel(int Level, int RequiredExperience, WarReward Reward, int RewardRate);
+public sealed record DispatchStoreLevel(int Level, int ShieldLevel, int Gold, WarReward[] Materials, int Slots,
+    int RenewTime, int Group, int RenewCount, int FreeRenew, int Token, int RenewalCost);
+public sealed record DispatchStoreGoods(int Id, int Group, bool Special, int Item, int Quantity, int PriceType,
+    int PriceItem, int Price, int SpecialPrice, int Weight);
+public sealed record DispatchTimedReward(int Seconds, int Vip, int Pool, WarReward Reward);
+public sealed record StoryPieceRule(int Stage, int Survived, int Bonus, int Pool);
+public sealed record StoryPieceRecipe(int Theme, int Difficulty, int Position, int Item, int Quantity);
+public sealed record StorySynergyHero(int Group, int Tier, int Grade, int Level);
+public sealed record StoryComposeRule(int RequiredStage, int MaterialCount, int Price, int ResultCount);
+public sealed record StoryPieceChoice(int Item, int Weight);
 
 public sealed record WarContent(
     IReadOnlyDictionary<int, WarStage> Stages,
@@ -63,6 +76,56 @@ public sealed record WarContent(
     IReadOnlySet<int> SpecialIcons,
     IReadOnlyDictionary<int, ShopReward[]> StoryBoxDraws)
 {
+    public required ILookup<(int Group, bool Special), DispatchStoreGoods> StoreGoods { get; init; }
+    public required IReadOnlyDictionary<int, DispatchStoreLevel> StoreLevels { get; init; }
+    public required int StoreGaugeMaximum { get; init; }
+    public required ILookup<int, DispatchTimedReward> DispatchTimedRewards { get; init; }
+    public required IReadOnlyDictionary<int, int> DispatchMinimum { get; init; }
+    public required ILookup<int, (int Rank, int Maximum)> DispatchMaximum { get; init; }
+    public required ILookup<int, WarReward> Candidates { get; init; }
+    public required ILookup<int, (int Kind, int Item)> StageDrops { get; init; }
+    public required ILookup<int, StoryPieceRule> StoryPieceRules { get; init; }
+    public required ILookup<(int Theme, int Difficulty), StoryPieceRecipe> StoryPieceRecipes { get; init; }
+    public required ILookup<int, StorySynergyHero> StorySynergy { get; init; }
+    public required IReadOnlyDictionary<(int Theme, int Difficulty, int Kind), StoryComposeRule> StoryCompose { get; init; }
+    public required ILookup<int, StoryPieceChoice> StoryPieceConversion { get; init; }
+    public required int StoryCombineMaximum { get; init; }
+    public required int StoryComposeMaximum { get; init; }
+    public required HiddenStoryContent HiddenStory { get; init; }
+    public required IReadOnlyDictionary<int, Dictionary<int, CraftingHeroChoice>> EpicStarterChoices { get; init; }
+    public required ILookup<int, WarReward> EpisodeExtraRewards { get; init; }
+    public required IReadOnlyDictionary<int, int> EpisodeExtraAbilities { get; init; }
+    public required int DimensionGoldRefreshes { get; init; }
+    public required int DimensionCashPrice { get; init; }
+    public required int DimensionCashIncrease { get; init; }
+
+    public IReadOnlyDictionary<int, ShopReward[]> LocalItemDraws(ItemIndexContent items)
+    {
+        var definitions = items.Items.ToDictionary(row => row.ItemId);
+        var card = Divide(Candidates[1068].Distinct().OrderBy(row => row.Value).ToArray(), 1_000_000);
+        var upgrade = new List<ShopReward>();
+        foreach (var (grade, weight) in new[] { (4, 600_000), (5, 250_000), (6, 120_000), (12, 30_000) })
+        {
+            var families = Candidates[13010].Distinct().Where(row => definitions[row.Value].Grade == grade)
+                .GroupBy(row =>
+                {
+                    var type = definitions[row.Value].ItemType;
+                    return Iso8Service.IsIso8(type) ? 200 : type;
+                }).OrderBy(group => group.Key).ToArray();
+            for (var index = 0; index < families.Length; index++)
+                upgrade.AddRange(Divide(families[index].OrderBy(row => row.Value).ToArray(), Share(weight, families.Length, index)));
+        }
+        return new Dictionary<int, ShopReward[]> { [1068] = card, [13010] = upgrade.ToArray() };
+
+        static int Share(int total, int count, int index) => total / count + (index < total % count ? 1 : 0);
+        static ShopReward[] Divide(WarReward[] rows, int weight)
+        {
+            if (rows.Length == 0) throw new InvalidDataException("A local War reward pool is empty.");
+            return rows.Select((row, index) => new ShopReward(row.Type, row.Value, row.Quantity,
+                Weight: Share(weight, rows.Length, index))).ToArray();
+        }
+    }
+
     public static WarContent Load(string path, string sourceVersion, string bundleSha256)
     {
         using var file = File.OpenRead(path);
@@ -78,7 +141,9 @@ public sealed record WarContent(
 
         var stages = Rows("STAGE").Select(row => new WarStage(Number(row, "stageId"), Number(row, "stageType"),
             Number(row, "chapter"), Number(row, "requireTicketCount_"), Number(row, "clearTicketConsumption"), Number(row, "requireClearStageId"),
-            Number(row, "requireClearStageId2"), Number(row, "epicQuestGroupId"))).ToDictionary(row => row.Id);
+            Number(row, "requireClearStageId2"), Number(row, "epicQuestGroupId"),
+            Number(row, "dailyRewardHeroMapLimit"), Number(row, "step"), Number(row, "reviveCost"),
+            Number(row, "dailyPlayCount_"))).ToDictionary(row => row.Id);
         var dimension = Rows("FARMING_STAGE").Select(row => new DimensionStage(Number(row, "id"), Number(row, "groupId"),
             Number(row, "difficulty"), Number(row, "stageId"), Number(row, "rewardGroupId"),
             Number(row, "rewardHero"))).ToDictionary(row => row.Stage);
@@ -153,10 +218,11 @@ public sealed record WarContent(
             .ToDictionary(group => group.Key, group => group.Select(row => Number(row, "partsGroupId"))
                 .Distinct().SelectMany(pool => partPools[pool]).ToArray());
         var dispatchGrowth = Rows("DISPATCH_GROWTH_SCORE").Select(row =>
-            new DispatchGrowth(Number(row, "growthScore"), Number(row, "expAddRate"))).OrderBy(x => x.Score).ToArray();
+            new DispatchGrowth(Number(row, "growthScore"), Number(row, "expAddRate"), Number(row, "rewardAddRate")))
+            .OrderBy(x => x.Score).ToArray();
         var dispatchLevels = Rows("DISPATCH_LEVEL").Select(row => new DispatchLevel(Number(row, "dispatchLevel"),
             Number(row, "requireExp"), new(Number(row, "lvRewardType"), Number(row, "lvRewardValue"),
-                Number(row, "lvRewardQty")))).ToDictionary(row => row.Level);
+                Number(row, "lvRewardQty")), Number(row, "rewardAddRate"))).ToDictionary(row => row.Level);
         var icons = Rows("SPECIAL_ICON").Select(row => Number(row, "iconId")).ToHashSet();
         var storyBoxRevision = (string?)content["storyBoxProbabilityRevision"];
         var storyBoxDraws = content["storyBoxDraws"]?.Deserialize<Dictionary<int, ShopReward[]>>(JsonSerializerOptions.Web);
@@ -177,6 +243,58 @@ public sealed record WarContent(
             heroAttempts, hiddenTicket, hiddenDraws,
             episodes, episodeRewards, firstClear,
             slots, objectives, dispatchHeroes, dispatchGrowth, dispatchLevels, epicChapters, epicQuests, research, epicHeroes,
-            collectionParts, collectionRewards, collectionSources, icons, storyBoxDraws);
+            collectionParts, collectionRewards, collectionSources, icons, storyBoxDraws)
+        {
+            StoreGoods = Rows("storeGoods").ToLookup(row => (Number(row, "groupId"), Number(row, "type") == 1), row =>
+                new DispatchStoreGoods(Number(row, "goodsId"), Number(row, "groupId"), Number(row, "type") == 1,
+                    Number(row, "itemId"), Number(row, "itemQty"), Number(row, "priceType"), Number(row, "priceValue"),
+                    Number(row, "priceQty"), Number(row, "saleQty"), Number(row, "weight"))),
+            StoreLevels = Rows("storeLevels").Select(row => new DispatchStoreLevel(Number(row, "LEVEL"),
+                Number(row, "REQ_SHIELD_LEVEL"), Number(row, "REQ_GOLD"),
+                Enumerable.Range(1, 3).Select(index => new WarReward(100, Number(row, $"REQ_ITEM_ID_{index}"),
+                    Number(row, $"REQ_ITEM_QTY_{index}"))).Where(reward => reward.Quantity > 0).ToArray(),
+                Number(row, "BUY_GOODS_COUNT"), Number(row, "RENEW_TIME"), Number(row, "GOODS_GROUP_ID"),
+                Number(row, "RENEW_CNT"), Number(row, "RENEW_CNT_FREE"), Number(row, "RENEW_PRICE_VALUE"),
+                Number(row, "RENEW_PRICE_QTY"))).ToDictionary(row => row.Level),
+            StoreGaugeMaximum = Number(content, "storeGaugeMaximum"),
+            DispatchTimedRewards = Rows("DISPATCH_REWARD").ToLookup(row => Number(row, "chapter"), row =>
+                new DispatchTimedReward(Number(row, "rewardCooltime"), Number(row, "vipLevel"), Number(row, "randomPickId"),
+                    Reward(row))),
+            DispatchMinimum = Rows("DISPATCH_TIME_MIN").ToDictionary(row => Number(row, "chapter"),
+                row => Number(row, "rewardMinTime")),
+            DispatchMaximum = Rows("DISPATCH_TIME").ToLookup(row => Number(row, "chapter"),
+                row => (Number(row, "totalClearRank"), Number(row, "rewardMaxTime"))),
+            Candidates = content["warCandidates"]!.AsObject().SelectMany(pair => pair.Value!.AsArray().OfType<JsonObject>()
+                .Select(row => (Pool: int.Parse(pair.Key), Reward: new WarReward(Number(row, "Type"), Number(row, "value"),
+                    Number(row, "qty"))))).ToLookup(row => row.Pool, row => row.Reward),
+            StageDrops = Rows("STAGE_INFO").Where(row => Number(row, "dropEvent") == 0)
+                .ToLookup(row => Number(row, "levelScriptId"), row => (Number(row, "infoType"), Number(row, "infoValue"))),
+            StoryPieceRules = Rows("STORY_CLEAR_REWARD_CONDITION").ToLookup(row => Number(row, "stageId"), row =>
+                new StoryPieceRule(Number(row, "stageId"), Number(row, "heroSurvive"), Number(row, "heroBonus"),
+                    Number(row, "rewardPick"))),
+            StoryPieceRecipes = Rows("STORY_COMBINE").ToLookup(row => (Number(row, "themeId"), Number(row, "difficulty")),
+                row => new StoryPieceRecipe(Number(row, "themeId"), Number(row, "difficulty"), Number(row, "position"),
+                    Number(row, "materialId"), Number(row, "materialQty"))),
+            StorySynergy = Rows("STORY_HERO_SYNERGY").ToLookup(row => Number(row, "themeId"),
+                row => new StorySynergyHero(Number(row, "heroGroupId"), Number(row, "tier"),
+                    Number(row, "grade"), Number(row, "level"))),
+            StoryCompose = Rows("STORY_COMPOSE").ToDictionary(row => (Number(row, "themeId"), Number(row, "difficulty"),
+                Number(row, "randomType")), row => new StoryComposeRule(Number(row, "unlockStage"), Number(row, "materialQty"),
+                    Number(row, "composePrice"), Number(row, "resultQty"))),
+            StoryPieceConversion = Rows("storyPieceConversion").ToLookup(row => Number(row, "c2"),
+                row => new StoryPieceChoice(int.Parse((string)row["value"]!, System.Globalization.CultureInfo.InvariantCulture),
+                    Number(row, "prob"))),
+            StoryCombineMaximum = (int)content["storyCombineMaximum"]!,
+            StoryComposeMaximum = (int)content["storyComposeMaximum"]!,
+            HiddenStory = HiddenStoryContent.Load(content),
+            EpicStarterChoices = content["epicStarterChoices"]!
+                .Deserialize<Dictionary<int, Dictionary<int, CraftingHeroChoice>>>(JsonSerializerOptions.Web)!,
+            EpisodeExtraRewards = Rows("DYNAMIC_REWARD").Where(row => Number(row, "type") == 2)
+                .ToLookup(row => Number(row, "rewardGroup"), row => Reward(row)),
+            EpisodeExtraAbilities = Rows("DYNAMIC_STORY").ToDictionary(row => Number(row, "storyId"), row => Number(row, "abilityId")),
+            DimensionGoldRefreshes = Number(farmingConfig, "FARMING_REWARD_CHANGE_GOLD_COUNT"),
+            DimensionCashPrice = Number(farmingConfig, "FARMING_REWARD_CHANGE_CASH"),
+            DimensionCashIncrease = Number(farmingConfig, "FARMING_REWARD_CHANGE_CASH_ADD"),
+        };
     }
 }

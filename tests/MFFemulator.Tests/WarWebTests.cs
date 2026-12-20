@@ -1,12 +1,15 @@
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Story;
+using MFFemulator.Infrastructure.Persistence;
 using MFFemulator.Server.Protocol;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MFFemulator.Tests;
@@ -117,7 +120,7 @@ public sealed class WarWebTests
                 var change = "ChangeFarmingRewardHero?cKey=hero-change";
                 var reroll = await Send(client, token, key, change);
                 Assert.Equal(1, (int)reroll["fInfo"]!["changeHeroCnt"]!);
-                Assert.Equal(2_985_000, (int)reroll["coin"]!);
+                Assert.Equal((int)contribution["coin"]! - 15_000, (int)reroll["coin"]!);
                 Assert.True(JsonNode.DeepEquals(reroll, await Send(client, token, key, change)));
                 claimed = await Send(client, token, key, "ClaimEpicQuestRewards?eqgi=0&cKey=epic-claim");
                 Assert.Equal(10, (int)claimed["eqHero"]!["lv"]!);
@@ -313,28 +316,181 @@ public sealed class WarWebTests
             using var client = server.CreateClient();
             var (token, key) = await CreateAccountAsync(server, client);
             var content = server.Services.GetRequiredService<WarContent>();
+            var index = server.Services.GetRequiredService<ItemIndexContent>();
+            var ids = index.Items.ToDictionary(row => row.ItemId);
+            var materials = content.StoryPieceRecipes[(1, 1)].Concat(content.StoryPieceRecipes[(1, 2)])
+                .GroupBy(row => row.Item).ToArray();
             await server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "story-box-fixture",
                 (account, _) =>
                 {
-                    account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 99001,
-                        ItemId = 4010001, ItemType = 300, Quantity = 1, DetailsJson = "{}" });
-                    account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 99002,
-                        ItemId = 4020001, ItemType = 300, Quantity = 1, DetailsJson = "{}" });
+                    var serial = 99000;
+                    foreach (var material in materials)
+                        account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = ++serial,
+                            ItemId = material.Key, ItemType = ids[material.Key].ItemType,
+                            Quantity = material.Sum(row => row.Quantity), DetailsJson = "{}" });
                     return new GameMasterMutation<bool>(true, "");
                 });
-            foreach (var (box, serial, candidates) in new[] { (4010001, 99001, 102), (4020001, 99002, 123) })
+            var serials = string.Join(",", Enumerable.Range(99001, materials.Length));
+            foreach (var (box, difficulty, candidates) in new[] { (4010001, 1, 102), (4020001, 2, 123) })
             {
                 Assert.Equal(candidates, content.StoryBoxDraws[box].Length);
-                var request = $"UseItem?itemType=300&isn={serial}&cnt=1&cKey=story-box-{box}";
-                var opened = await Send(client, token, key, request);
-                var attachment = Assert.Single(opened["attachedItemList"]!.AsArray())!;
+                var combine = $"CombineStoryReward?themeID=1&isns={serials}&difficulty={difficulty}&combineCount=1&cKey=combine-{box}";
+                var combined = await Send(client, token, key, combine);
+                var attachment = Assert.Single(combined["attachedItemList"]!.AsArray())!;
                 Assert.Contains(content.StoryBoxDraws[box], reward =>
                     reward.Type == (int)attachment["type"]! && reward.Value == (int)attachment["value"]! &&
                     reward.Quantity == (int)attachment["qty"]!);
-                Assert.True(JsonNode.DeepEquals(opened, await Send(client, token, key, request)));
+                if ((int)attachment["type"]! == 100)
+                    Assert.Contains(combined["updateItemList"]!.AsArray(),
+                        row => (int?)row?["id"] == (int)attachment["value"]!);
+                Assert.True(JsonNode.DeepEquals(combined, await Send(client, token, key, combine)));
             }
             var login = await Send(client, token, key, "Login?");
-            Assert.DoesNotContain(login["inventory"]!.AsArray(), row => (long?)row?["isn"] is 99001 or 99002);
+            Assert.DoesNotContain(login["inventory"]!.AsArray(), row => (int?)row?["id"] is 4010001 or 4020001);
+            Assert.Empty((await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray());
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task FairyQueenDeluxeThemeCanBeClaimedActivatedAndSelectedAcrossRestart()
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            string token, key;
+            const string claim = "GetEpicQuestAdditionalReward?eqgi=13&questID=5300001&cKey=fairy-theme";
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                (token, key) = await CreateAccountAsync(server, client);
+                await server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "fairy-deluxe",
+                    (account, _) =>
+                    {
+                        account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "eqInfo",
+                            ValueJson = """{"eqList":[{"eqgi":13,"eqi":5300002,"eqcv":1,"isComplete":0}]}""" });
+                        account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "termServiceList",
+                            ValueJson = """[{"abilityID":11098,"expireTime":4102412400}]""" });
+                        return new GameMasterMutation<bool>(true, "");
+                    });
+                var claimed = await Send(client, token, key, claim);
+                Assert.True(JsonNode.DeepEquals(claimed, await Send(client, token, key, claim)));
+                var item = Assert.Single(claimed["addRewardRet"]!["updateItemList"]!.AsArray())!;
+                Assert.Equal(800, (int)item["type"]!);
+                Assert.Equal(14009, (int)item["id"]!);
+                var before = await Send(client, token, key, "GetPowerSavingThemeList?");
+                Assert.Equal("14001", (string?)before["themeList"]);
+                var use = $"UseItem?itemType=800&isn={item["isn"]}";
+                var activated = await Send(client, token, key, use);
+                Assert.Equal(14009, (int)activated["themeID"]!);
+                Assert.Equal(0, (long)activated["qty"]!);
+                Assert.True(JsonNode.DeepEquals(activated, await Send(client, token, key, use)));
+                foreach (var theme in new[] { 14009, 14001, 14009 })
+                    Assert.Equal(theme, (int)(await Send(client, token, key, $"SetPowerSavingTheme?themeID={theme}"))["themeID"]!);
+            }
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                var saved = await Send(client, token, key, "Login2?");
+                Assert.Equal("14001,14009", (string?)saved["themeList"]);
+                Assert.Equal(14009, (int)saved["currThemeID"]!);
+                var login = await Send(client, token, key, "Login?");
+                Assert.DoesNotContain(login["inventory"]!.AsArray(), row => (int?)row?["id"] == 14009);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task RecoverLegacyRewardBoxesPreservesHistoryAndOnlyMovesUnconsumedCopies()
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            string token, key;
+            const string historical = """{"desc":{"oldItemSerial":99002}}""";
+            const string database = "mff.db";
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                (token, key) = await CreateAccountAsync(server, client);
+                await server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "old-boxes",
+                    (account, now) =>
+                    {
+                        foreach (var (serial, id, qty, details) in new[]
+                        {
+                            (99001, 13010, 1, "{}"), (99002, 4010001, 2, "{}"), (99003, 4020001, 1, "{}"),
+                            (99004, 13010, 1, """{"unknown":"retain"}"""),
+                        })
+                            account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = serial,
+                                ItemId = id, ItemType = 300, Quantity = qty, DetailsJson = details });
+                        account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "mailboxMessages",
+                            ValueJson = $$"""[{"no":7000000000000000000,"sType":1,"st":{{now - 1}},"aType":100,"aQty":2,"aID":13010,"kt":2147483647,"mNo":0,"unknown":"retain"}]""" });
+                        account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "mailboxSequence",
+                            ValueJson = "7000000000000000000" });
+                        return new GameMasterMutation<bool>(true, "");
+                    });
+                var factory = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
+                await using var db = await factory.CreateDbContextAsync();
+                db.HeroGrowthReceipts.Add(new HeroGrowthReceipt
+                    { AccountId = 1, Generation = 0, RequestKey = "legacy-box-purchase", ValueJson = historical });
+                await db.SaveChangesAsync();
+                await db.Database.ExecuteSqlRawAsync("""
+                    CREATE TRIGGER fail_box_delete BEFORE DELETE ON Items BEGIN SELECT RAISE(ABORT, 'injected failure'); END;
+                    """);
+                var mailbox = server.Services.GetRequiredService<MailboxService>();
+                var sources = server.Services.GetRequiredService<ItemPackageContent>().NonInventoryDraws;
+                var backupFolder = Path.Combine(directory, "backups");
+                await Assert.ThrowsAsync<DbUpdateException>(() => RewardBoxMigration.MoveLegacyBoxesAsync(db,
+                    mailbox, sources, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), backupFolder));
+                Assert.Equal(4, await db.Items.CountAsync(row => row.InstanceId >= 99001));
+                Assert.DoesNotContain(await db.Progress.Select(row => row.Name).ToArrayAsync(), key => key == "inventorySerial");
+                var restoredPath = Path.Combine(directory, "restored.db");
+                await using (var backup = new SqliteConnection($"Data Source={Directory.GetFiles(backupFolder, "*.db").Single()};Pooling=False"))
+                await using (var restoredConnection = new SqliteConnection($"Data Source={restoredPath};Pooling=False"))
+                {
+                    await backup.OpenAsync();
+                    await restoredConnection.OpenAsync();
+                    backup.BackupDatabase(restoredConnection);
+                }
+                await using var restored = new GameDbContext(new DbContextOptionsBuilder<GameDbContext>()
+                    .UseSqlite($"Data Source={restoredPath};Pooling=False").Options);
+                Assert.Equal(4, await restored.Items.CountAsync(row => row.InstanceId >= 99001));
+                Assert.Equal(historical, (await restored.HeroGrowthReceipts.SingleAsync(row => row.RequestKey == "legacy-box-purchase")).ValueJson);
+                await db.Database.ExecuteSqlRawAsync("DROP TRIGGER fail_box_delete");
+            }
+
+            for (var restart = 0; restart < 2; restart++)
+            {
+                await using var server = new WarServer(directory);
+                using var client = server.CreateClient();
+                var mail = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
+                Assert.Equal(6, mail.Count);
+                var dispatch = mail.Where(row => (int?)row?["aID"] == 13010).ToArray();
+                Assert.Equal(3, dispatch.Length);
+                Assert.All(dispatch, row =>
+                {
+                    Assert.Equal(300, (int)row!["aType"]!);
+                    Assert.Equal(110, (int)row["sType"]!);
+                    Assert.Equal(1, (int)row["aQty"]!);
+                });
+                Assert.Equal("retain", (string?)dispatch.Single(row => (long?)row?["no"] == 7_000_000_000_000_000_000)!["unknown"]);
+                Assert.DoesNotContain(mail, row => (int?)row?["aID"] is 4010001 or 4020001);
+                var factory = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
+                await using var db = await factory.CreateDbContextAsync();
+                var leftover = Assert.Single(await db.Items.Where(row => row.InstanceId >= 99001).ToArrayAsync());
+                Assert.Equal(99004, leftover.InstanceId);
+                Assert.Equal(historical, (await db.HeroGrowthReceipts.SingleAsync(row => row.RequestKey == "legacy-box-purchase")).ValueJson);
+            }
+            Assert.True(File.Exists(Path.Combine(directory, database)));
         }
         finally
         {
@@ -363,9 +519,11 @@ public sealed class WarWebTests
                               {"eqgi":2,"eqi":4200014,"eqcv":1,"eqv":"0","eqv2":"0","isComplete":0},
                               {"eqgi":0,"eqi":4000004,"eqcv":300000,"eqv":"0","eqv2":"0","isComplete":0}]}
                             """ });
+                    foreach (var item in account.Items.Where(row => row.ItemId is 1020003 or 10199002).ToArray())
+                        account.Items.Remove(item);
                     foreach (var (serial, item, count) in new[] { (99001, 1020003, 248), (99002, 10199002, 497) })
                         account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = serial, ItemId = item,
-                            ItemType = 100, Quantity = count, DetailsJson = "{}" });
+                            ItemType = item == 10199002 ? 101 : 102, Quantity = count, DetailsJson = "{}" });
                     return new GameMasterMutation<bool>(true, "");
                 });
             var login = await Send(client, token, key, "Login?");
@@ -499,7 +657,7 @@ public sealed class WarWebTests
                 {
                     account.Balances.Single(x => x.Resource == "ge").Amount = 1000;
                     account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 99001,
-                        ItemId = 2051, ItemType = 316, Quantity = 20, DetailsJson = "{}" });
+                        ItemId = 2051, ItemType = 316, Quantity = 23, DetailsJson = "{}" });
                     var progress = account.Progress.Single(x => x.Name == "stagePlayInfo");
                     var clears = JsonNode.Parse(progress.ValueJson)!;
                     clears["stageClearInfo"]!.AsArray().Add(new JsonObject { ["id"] = 540804, ["cc"] = 1, ["br"] = 3 });
@@ -536,8 +694,27 @@ public sealed class WarWebTests
             Assert.Empty(entries[^1]!["rewardhero"]!.AsArray());
             Assert.All(entries, row => Assert.Single(row!["bonusHiddenItems"]!.AsArray()));
             Assert.Equal(20, (int)sweep["isHiddenOpenCount"]!);
-            Assert.Equal(0, (long)sweep["hiddenTicketQty"]!);
+            Assert.Equal(3, (long)sweep["hiddenTicketQty"]!);
             Assert.True(JsonNode.DeepEquals(sweep, await Send(client, token, key, request)));
+            const string hiddenStart = "StartStages?stageID=450101&useEnergy=1&hiddenTicketISN=99001&cKey=";
+            var abandoned = await Send(client, token, key, hiddenStart + "quit");
+            Assert.Equal(2, (long)abandoned["hiddenTicketQty"]!);
+            Assert.Equal(99001, (long)abandoned["ticketIsn"]!);
+            Assert.Equal(2, (long)abandoned["ticketQty"]!);
+            Assert.True(JsonNode.DeepEquals(abandoned, await Send(client, token, key, hiddenStart + "quit")));
+            var startedFailure = await Send(client, token, key, hiddenStart + "failed");
+            Assert.Equal(1, (long)startedFailure["hiddenTicketQty"]!);
+            var failure = await Send(client, token, key,
+                $"FinishStages?stageID=450101&gameKey={startedFailure["gameKey"]}&finished=0&rank=0");
+            Assert.False(failure.ContainsKey("bonusHiddenItems"));
+            Assert.Equal(99001, (long)failure["hiddenTicketISN"]!);
+            Assert.Equal(1, (long)failure["hiddenTicketQty"]!);
+            var startedWin = await Send(client, token, key, hiddenStart + "won");
+            Assert.Equal(0, (long)startedWin["hiddenTicketQty"]!);
+            var finish = $"FinishStages?stageID=450101&gameKey={startedWin["gameKey"]}&finished=1&rank=3";
+            var won = await Send(client, token, key, finish);
+            Assert.Single(won["bonusHiddenItems"]!.AsArray());
+            Assert.True(JsonNode.DeepEquals(won, await Send(client, token, key, finish)));
             Assert.Equal(102026, (long)login["accountInfo"]!["dispatchExp"]!);
             Assert.Contains(login["eqcpList"]!.AsArray(), row => (int?)row?["partsID"] == (int)part["partsID"]!);
         }
@@ -577,13 +754,25 @@ public sealed class WarWebTests
                 await Send(client, token, key, "ClaimEpicQuestRewards?eqgi=15&cKey=paid-epic-standard");
 
                 await Send(client, token, key, "BuyGoods?goodsID=194214&purchseQty=1&cKey=order-deluxe");
-                await Send(client, token, key, "BuyGoods?goodsID=92030001&purchseQty=1&cKey=order-chest");
+                const string orderChest = "BuyGoods?goodsID=92030001&purchseQty=1&cKey=order-chest";
+                var boughtChest = await Send(client, token, key, orderChest);
+                Assert.Equal(0, (int)boughtChest["dynamicStoryInfo"]!["cashBox"]!);
+                Assert.True(JsonNode.DeepEquals(boughtChest, await Send(client, token, key, orderChest)));
                 var pending = await Send(client, token, key, "Login?");
                 var points = Assert.Single(pending["inventory"]!.AsArray(), item => (int?)item?["id"] == 365)!;
                 Assert.Equal(1702, (long)points["qty"]!);
                 Assert.DoesNotContain(pending["termServiceList"]?.AsArray() ?? [],
                     row => (int?)row?["abilityID"] == 11138);
-                Assert.Equal(600, (int)pending["dynamicStoryInfo"]!["cashBox"]!);
+                Assert.Equal(0, (int)pending["dynamicStoryInfo"]!["cashBox"]!);
+                await server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "box-accrued",
+                    (account, _) =>
+                    {
+                        var story = account.Progress.Single(row => row.Name == "dynamicStoryInfo");
+                        var value = JsonNode.Parse(story.ValueJson)!;
+                        value["cashBox"] = 20;
+                        story.ValueJson = value.ToJsonString();
+                        return new GameMasterMutation<bool>(true, "");
+                    });
                 var mails = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
                 var deluxe = Assert.Single(mails, row => (int?)row?["mNo"] == 194214)!;
                 var chest = Assert.Single(mails, row => (int?)row?["mNo"] == 92030001)!;
@@ -591,10 +780,12 @@ public sealed class WarWebTests
                 var activated = await Send(client, token, key, deluxeClaim);
                 Assert.Equal(17532, (int)activated["packageID"]!);
                 Assert.Contains(activated["termServiceList"]!.AsArray(), row => (int?)row?["abilityID"] == 11138);
+                var attendance = await Send(client, token, key, "AttendanceInfo?");
+                Assert.Contains(attendance["termServiceList"]!.AsArray(), row => (int?)row?["abilityID"] == 11138);
                 Assert.True(JsonNode.DeepEquals(activated, await Send(client, token, key, deluxeClaim)));
                 var opened = await Send(client, token, key,
                     $"AcquireMailItem?mailNo={chest["no"]}&chosenType=0&pickItemID=-1&cKey=claim-chest");
-                Assert.Equal(0, (int)opened["dynamicStoryInfo"]!["cashBox"]!);
+                Assert.Equal(20, (int)opened["dynamicStoryInfo"]!["cashBox"]!);
                 Assert.Equal((long)pending["ugi"]!["gcashFree"]! + 600, (long)opened["ugi"]!["gcashFree"]!);
                 extra = await Send(client, token, key, additional);
                 Assert.Equal(8347, (int)extra["addRewardRet"]!["attachedItemList"]![0]!["value"]!);
@@ -605,7 +796,7 @@ public sealed class WarWebTests
             {
                 Assert.True(JsonNode.DeepEquals(extra, await Send(client, token, key, additional)));
                 var saved = await Send(client, token, key, "Login?");
-                Assert.Equal(0, (int)saved["dynamicStoryInfo"]!["cashBox"]!);
+                Assert.Equal(20, (int)saved["dynamicStoryInfo"]!["cashBox"]!);
                 Assert.Contains(saved["termServiceList"]!.AsArray(), row => (int?)row?["abilityID"] == 11138);
                 var mails = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
                 var hero = Assert.Single(mails, row => (int?)row?["aID"] == 1029606)!;
@@ -614,6 +805,281 @@ public sealed class WarWebTests
                 Assert.Equal(296, (int)gotHero["newHeroList"]![0]!["gid"]!);
                 Assert.Equal(6, (int)gotHero["newHeroList"]![0]!["grade"]!);
             }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task DispatchStoreAndPassiveClaimKeepTheirStateAcrossRestart()
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            string token, key;
+            JsonObject lastClaim;
+            const string claimRequest = "DispatchRewardGet?chapter=1&cKey=passive";
+            await using (var server = new WarServer(directory, limit => limit - 1))
+            using (var client = server.CreateClient())
+            {
+                (token, key) = await CreateAccountAsync(server, client);
+                await server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "dispatch-test",
+                    (account, now) =>
+                    {
+                        account.Balances.Single(row => row.Resource == "gcashFree").Amount = 100_000;
+                        account.Balances.Single(row => row.Resource == "gcoin").Amount = 10_000_000;
+                        var profile = account.Progress.Single(row => row.Name == "accountInfo");
+                        var state = JsonNode.Parse(profile.ValueJson)!;
+                        state["dispatchLevel"] = 1;
+                        state["dispatchExp"] = 390;
+                        profile.ValueJson = state.ToJsonString();
+                        account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 99010,
+                            ItemId = 46, ItemType = 601, Quantity = 100_000, DetailsJson = "{}" });
+                        account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "dispatchChapterList",
+                            ValueJson = $$"""[{"no":1,"lastRewardTimestamp":{{now - 1200}},"dispatchHeroList":[{"slotNo":1,"heroGroupId":3}]}]""" });
+                        return new GameMasterMutation<bool>(true, "");
+                    });
+                var scores = await Send(client, token, key, "EnhancedHeroScoreList?");
+                Assert.Contains(scores["scoreList"]!.AsArray(), row => (int?)row?["heroGroupId"] == 3);
+                lastClaim = await Send(client, token, key, claimRequest);
+                Assert.Contains(lastClaim["reward"]!["attachedItemList"]!.AsArray(),
+                    row => (int?)row?["type"] == 3 && (int?)row?["qty"] == 4000);
+                var levelUp = await Play(client, token, key, 540101, "dispatch-level");
+                Assert.Equal(1, (int)levelUp["dispatchLevelReward"]!["isSendMail"]!);
+                var mailbox = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
+                var upgrade = Assert.Single(mailbox, row => (int?)row?["aID"] == 13010)!;
+                Assert.Equal(300, (int)upgrade["aType"]!);
+                Assert.Equal(110, (int)upgrade["sType"]!);
+                var openUpgrade = $"AcquireMailItem?mailNo={upgrade["no"]}&chosenType=0&pickItemID=-1&cKey=dispatch-box";
+                var drawn = await Send(client, token, key, openUpgrade);
+                Assert.True(JsonNode.DeepEquals(drawn, await Send(client, token, key, openUpgrade)));
+                var result = drawn["sendMailItem"]!;
+                var gift = Assert.Single((await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray(),
+                    row => (int?)row?["sType"] == 35 && (int?)row?["aID"] == (int)result["value"]!)!;
+                await Send(client, token, key, $"AcquireMailItem?mailNo={gift["no"]}&chosenType=0&pickItemID=-1&cKey=dispatch-gift");
+                var store = await Send(client, token, key, "DementionStoreInfo?");
+                Assert.Equal(6, store["storeItemList"]!.AsArray().Count);
+                var selected = store["storeItemList"]!.AsArray().Take(3).Select(value => (int)value!).ToArray();
+                foreach (var goods in selected)
+                {
+                    var purchase = $"BuyShieldGoods?goodsID={goods}&storeVersion={store["storeVersion"]}&specialItem=0&cKey=store-{goods}";
+                    store = await Send(client, token, key, purchase);
+                    Assert.True(JsonNode.DeepEquals(store, await Send(client, token, key, purchase)));
+                }
+                Assert.Equal(50_000, (long)store["sspg"]!);
+                const string refresh = "ChangeShieldGoodsList?useToken=0&cKey=free-store";
+                var refreshed = await Send(client, token, key, refresh);
+                Assert.Equal(0, (int)refreshed["freeRenew"]!);
+                Assert.True(JsonNode.DeepEquals(refreshed, await Send(client, token, key, refresh)));
+                var paid = await Send(client, token, key, "ChangeShieldGoodsList?useToken=1&cKey=paid-store");
+                Assert.Equal(9, (int)paid["renew"]!);
+            }
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                Assert.True(JsonNode.DeepEquals(lastClaim, await Send(client, token, key, claimRequest)));
+                var saved = await Send(client, token, key, "DementionStoreInfo?");
+                Assert.Equal(9, (int)saved["renew"]!);
+                Assert.Equal(0, (int)saved["freeRenew"]!);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task StoryPiecesAndHiddenRoomRewardOnlyOnce()
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            await using var server = new WarServer(directory, _ => 0);
+            using var client = server.CreateClient();
+            var (token, key) = await CreateAccountAsync(server, client);
+            await server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "story-test",
+                (account, _) =>
+                {
+                    account.Balances.Single(row => row.Resource == "ge").Amount = 1000;
+                    account.Balances.Single(row => row.Resource == "gcoin").Amount = 100_000;
+                    var progress = account.Progress.Single(row => row.Name == "stagePlayInfo");
+                    var value = JsonNode.Parse(progress.ValueJson)!;
+                    foreach (var id in new[] { 540305, 490803 })
+                        value["stageClearInfo"]!.AsArray().Add(new JsonObject { ["id"] = id, ["cc"] = 1, ["br"] = 3 });
+                    progress.ValueJson = value.ToJsonString();
+                    for (var index = 0; index < 9; index++)
+                        account.Items.Add(new AccountItem { AccountId = account.Id, InstanceId = 99020 + index,
+                            ItemId = 9421 + index, ItemType = 125, Quantity = index == 0 ? 10 : 2, DetailsJson = "{}" });
+                    return new GameMasterMutation<bool>(true, "");
+                });
+            var serials = Uri.EscapeDataString(Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes(
+                string.Join(",", Enumerable.Range(99020, 9)))));
+            var combine = $"CombineStoryReward?themeID=1&isns={serials}&difficulty=1&combineCount=2&cKey=combine";
+            var box = await Send(client, token, key, combine);
+            Assert.Equal(9, box["materialItems"]!.AsArray().Count);
+            Assert.Equal(2, box["attachedItemList"]!.AsArray().Count);
+            Assert.All(box["attachedItemList"]!.AsArray(), row => Assert.NotEqual(300, (int)row!["type"]!));
+            Assert.True(JsonNode.DeepEquals(box, await Send(client, token, key, combine)));
+            var compose = await Send(client, token, key,
+                "ComposeStoryShard?themeID=1&difficulty=1&isn=99020&randomType=2&count=1&exchangeID=9422&cKey=compose");
+            Assert.Equal(9422, (int)compose["attachList"]![0]!["value"]!);
+
+            const string open = "OpenStoryHidden?grade=1&cKey=hidden-open";
+            var opened = await Send(client, token, key, open);
+            Assert.Equal(0, (int)opened["remainOpenCnt"]!);
+            Assert.True(JsonNode.DeepEquals(opened, await Send(client, token, key, open)));
+            var room = opened["storyHiddenInfo"]!;
+            var id = (string)room["hdHash"]!;
+            var chapter = (int)room["hdID"]! / 100;
+            var list = await Send(client, token, key, "GetStoryHiddenList?");
+            Assert.Equal(id, (string)Assert.Single(list["storyHiddenList"]!.AsArray())!["hdHash"]!);
+            var team = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("3"));
+            var completed = 0;
+            for (var attempt = 0; attempt < 10 && completed == 0; attempt++)
+            {
+                var stage = 610000 + chapter * 100 + Math.Min(attempt + 1, 6);
+                var start = $"StartStoryHidden?hdHash={id}&stageID={stage}&heroes={team}&cKey=room-{attempt}";
+                var battle = await Send(client, token, key, start);
+                Assert.True(JsonNode.DeepEquals(battle, await Send(client, token, key, start)));
+                var finish = $"FinishStoryHidden?hdHash={id}&stageID={stage}&gameKey={battle["gameKey"]}&finished=1";
+                var result = await Send(client, token, key, finish);
+                Assert.True(JsonNode.DeepEquals(result, await Send(client, token, key, finish)));
+                if (attempt == 0) Assert.NotEmpty(result["firstRewardList"]!.AsArray());
+                completed = (int)result["pointClearCnt"]!;
+            }
+            Assert.Equal(1, completed);
+            const string daily = "GetStoryHiddenDailyReward?cKey=room-daily";
+            var claimed = await Send(client, token, key, daily);
+            Assert.Equal(1, (int)claimed["dailyPointReward"]!);
+            Assert.Contains(claimed["attachedItemList"]!.AsArray(), row => (int?)row?["value"] == 1270001);
+            Assert.True(JsonNode.DeepEquals(claimed, await Send(client, token, key, daily)));
+            var login = await Send(client, token, key, "Login2?");
+            Assert.Equal(1, (int)login["dailyPointReward"]!);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task EpicStarterAgentExperienceAndSharedStageLimitsUseTargetRules()
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            await using var server = new WarServer(directory);
+            using var client = server.CreateClient();
+            var (token, key) = await CreateAccountAsync(server, client);
+            var content = server.Services.GetRequiredService<WarContent>();
+            var heroForms = server.Services.GetRequiredService<HigherGrowthContent>();
+            var agent = server.Services.GetRequiredService<HeroGrowthContent>();
+            var xp = (long)(await Send(client, token, key, "Login?"))["aro"]!["agge"]!;
+            foreach (var group in new[] { 1, 2, 13 })
+            {
+                var hero = heroForms.Heroes[content.EpicChapters[group].StartHero];
+                var request = $"StartEpicQuest?eqgi={group}&cKey=starter-{group}";
+                var result = await Send(client, token, key, request);
+                xp += agent.AgentGrowth[$"{hero.Tier}:{hero.Grade}"];
+                Assert.Equal(xp, (long)result["aro"]!["agge"]!);
+                Assert.True(JsonNode.DeepEquals(result, await Send(client, token, key, request)));
+            }
+            await server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "epic-limit-test",
+                (account, _) =>
+                {
+                    account.Balances.Single(row => row.Resource == "ge").Amount = 100;
+                    var progress = account.Progress.Single(row => row.Name == "stagePlayInfo");
+                    var state = JsonNode.Parse(progress.ValueJson)!;
+                    foreach (var stage in new[] { 340701, 520701 })
+                        state["stageClearInfo"]!.AsArray().Add(new JsonObject { ["id"] = stage, ["cc"] = 1, ["br"] = 3 });
+                    progress.ValueJson = state.ToJsonString();
+                    return new GameMasterMutation<bool>(true, "");
+                });
+            Assert.Equal(1, (int)(await Play(client, token, key, 340701, "first"))["todayStagePlayCount"]!);
+            var inv = (await Send(client, token, key, "Login?"))["inventory"]!.AsArray();
+            var ticket = Assert.Single(inv, item => (int?)item?["id"] == 2001)!;
+            var sweep = $"UseItem?stageID=340701&itemType=301&isn={ticket["isn"]}&ticketCount=1&cKey=epic-limit-sweep";
+            Assert.Equal(2, (int)(await Send(client, token, key, sweep))["todayStagePlayCount"]!);
+            Assert.Equal(1, (int)(await Play(client, token, key, 520701, "another-theme"))["todayStagePlayCount"]!);
+            var rows = (await Send(client, token, key, "Login?"))["stagePlayInfo"]!["todayStagePlayCountList"]!.AsArray();
+            Assert.Contains(rows, row => (int?)row?["id"] == 340701 && (int?)row?["pc"] == 2);
+            Assert.Contains(rows, row => (int?)row?["id"] == 520701 && (int?)row?["pc"] == 1);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task CrystalPackagesAndLegendChallengeUseAccountEntitlementsAndPersistRewards()
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            await using var server = new WarServer(directory, _ => 0);
+            using var client = server.CreateClient();
+            var (token, key) = await CreateAccountAsync(server, client);
+            var initial = await Send(client, token, key, "Login?");
+            var content = server.Services.GetRequiredService<WarContent>();
+            var challenge = content.Episodes.Values.Single(row => row.Stage == 660105);
+            await server.Services.GetRequiredService<IGameMasterStore>().ExecuteManagementAsync(1, "legend-test",
+                (account, _) =>
+                {
+                    account.Balances.Single(row => row.Resource == "gcashFree").Amount = 20_000;
+                    account.Balances.Single(row => row.Resource == "ge").Amount = 1000;
+                    ShopPoints.SetBalance(account, 100);
+                    var story = initial["dynamicStoryInfo"]!.DeepClone();
+                    var chapters = story["dynamicStory"]!.AsArray();
+                    var rows = content.Episodes.Values.Where(row => row.Story == challenge.Story && row.Id != challenge.Id)
+                        .Select(row => (JsonNode)new JsonObject { ["episodeID"] = row.Id, ["clearCount"] = 1, ["plusReward"] = 0 });
+                    chapters.Clear();
+                    chapters.Add(new JsonObject { ["storyID"] = challenge.Story, ["episode"] = new JsonArray(rows.ToArray()) });
+                    account.Progress.Add(new AccountProgress { AccountId = account.Id, Name = "dynamicStoryInfo",
+                        ValueJson = story.ToJsonString() });
+                    return new GameMasterMutation<bool>(true, "");
+                });
+            var starter = await Send(client, token, key, "StartEpicQuest?eqgi=7&cKey=epic-7");
+            Assert.Equal(1024326, (int)starter["eqHero"]!["id"]!);
+            Assert.Equal(60, (int)starter["eqHero"]!["lv"]!);
+            Assert.Equal(6, (int)starter["eqHero"]!["aLv"]!);
+            foreach (var (goods, package, ability) in new[] { (194213, 17531, 11138), (194203, 7727, 11104),
+                         (194189, 6869, 11068) })
+            {
+                await Send(client, token, key, $"BuyGoods?goodsID={goods}&purchseQty=1&cKey=crystal-{goods}");
+                var mails = (await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray();
+                var mail = Assert.Single(mails, row => (int?)row?["mNo"] == goods)!;
+                var claim = $"AcquireMailItem?mailNo={mail["no"]}&chosenType=0&pickItemID=-1&cKey=claim-{goods}";
+                var activated = await Send(client, token, key, claim);
+                Assert.Equal(package, (int)activated["packageID"]!);
+                Assert.Contains(activated["termServiceList"]!.AsArray(), row => (int?)row?["abilityID"] == ability);
+                Assert.True(JsonNode.DeepEquals(activated, await Send(client, token, key, claim)));
+            }
+            var gated = await Send(client, token, key, "StartEpicQuest?eqgi=9&cKey=epic-9");
+            Assert.Contains(gated["eqInfo"]!["eqList"]!.AsArray(), row => (int?)row?["eqgi"] == 9);
+            var first = await Play(client, token, key, 660105, "legend-clear");
+            Assert.Equal(4, (int)first["todayRemainHeroMapCount"]!);
+            Assert.Contains(first["getItems"]!.AsArray(), row => (int?)row?["itemID"] == 1000272);
+            Assert.NotNull(first["dynamicReward"]!["2"]);
+            var login = await Send(client, token, key, "Login?");
+            Assert.Equal(4_350, (long)login["ugi"]!["gcashFree"]!);
+            var points = Assert.Single(login["inventory"]!.AsArray(), row => (int?)row?["id"] == 365)!;
+            Assert.Equal(100, (long)points["qty"]!);
+            var ticket = Assert.Single(login["inventory"]!.AsArray(), row => (int?)row?["id"] == 2001)!;
+            var request = $"UseItem?stageID=660105&itemType=301&isn={ticket["isn"]}&ticketCount=5&cKey=legend-sweep";
+            var sweep = await Send(client, token, key, request);
+            Assert.Equal(0, (int)sweep["todayRemainHeroMapCount"]!);
+            Assert.Equal(120, (int)sweep["dynamicStoryInfo"]!["cashBox"]!);
+            var last = sweep["clearTicketRewardList"]!.AsArray()[^1]!;
+            Assert.DoesNotContain(last["getItems"]!.AsArray(), row => (int?)row?["itemID"] == 1000272);
+            Assert.True(JsonNode.DeepEquals(sweep, await Send(client, token, key, request)));
         }
         finally
         {
@@ -658,7 +1124,7 @@ public sealed class WarWebTests
         using var response = await client.PostAsync("/NM/FF", form);
         response.EnsureSuccessStatusCode();
         var packet = JsonNode.Parse(Codec.ReadResponse(await response.Content.ReadAsByteArrayAsync(), key,
-            request == "Login?"))!;
+            request is "Login?" or "Login2?"))!;
         Assert.Equal(0, (int)packet["err"]!);
         return packet["desc"]!.AsObject();
     }

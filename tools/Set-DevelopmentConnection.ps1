@@ -4,14 +4,19 @@ param(
     [string]$Adb = 'F:/Software/MuMuPlayer/nx_main/adb.exe',
     [string]$DeviceSerial = '127.0.0.1:16384',
     [switch]$LocalCdn,
-    [switch]$ReconnectedDevice
+    [switch]$ReconnectedDevice,
+    [switch]$RecoverLocalOverrides
 )
 
 # Only connection plumbing, never account/state seeding or game launching.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-if ($ReconnectedDevice -and ($Action -ne 'Restore' -or -not $PSBoundParameters.ContainsKey('DeviceSerial'))) {
-    throw 'ReconnectedDevice requires Restore and an explicit DeviceSerial.'
+if ([string]::IsNullOrWhiteSpace($DeviceSerial)) {
+    throw 'DeviceSerial is empty. Use the exact phone identifier shown by adb devices -l.'
+}
+if (($ReconnectedDevice -or $RecoverLocalOverrides) -and
+    ($Action -ne 'Restore' -or -not $PSBoundParameters.ContainsKey('DeviceSerial'))) {
+    throw 'ReconnectedDevice and RecoverLocalOverrides require Restore and an explicit DeviceSerial.'
 }
 $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Use-ProjectCache.ps1')
@@ -46,6 +51,13 @@ function Read-ConnectionStatus {
     $cdn = ((Invoke-TargetAdb -Arguments @('shell', "if [ -f $deviceCdn ]; then sha256sum $deviceCdn; else echo absent; fi")) -join '').Trim()
     return @{ hash = $hash; reverse = $reverse; cdn = $cdn }
 }
+function Get-DeviceIdentityHash {
+    $identity = ((Invoke-TargetAdb -Arguments @('shell', 'getprop', 'ro.serialno')) -join '').Trim()
+    if ([string]::IsNullOrWhiteSpace($identity) -or $identity -eq 'unknown') { return $null }
+    $identitySha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($identitySha.ComputeHash([Text.Encoding]::UTF8.GetBytes($identity))).Replace('-', '') }
+    finally { $identitySha.Dispose() }
+}
 
 $current = Read-ConnectionStatus
 if ($Action -eq 'Status') {
@@ -56,21 +68,46 @@ if ($Action -eq 'Status') {
     return
 }
 if ($Action -eq 'Restore') {
-    if (-not (Test-Path -LiteralPath $statePath)) { Write-Host 'No connection changes owned by this directory.'; return }
-    $owned = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
-    if (($owned.serial -ne $DeviceSerial -and -not $ReconnectedDevice) -or $owned.sha256 -ne $knownHash) {
-        throw 'Connection ownership does not match.'
-    }
+    $hasRecord = Test-Path -LiteralPath $statePath
+    $hasCdnRecord = Test-Path -LiteralPath $cdnStatePath
     $cdnOwned = $null
-    if (Test-Path -LiteralPath $cdnStatePath) {
-        $cdnOwned = Get-Content -LiteralPath $cdnStatePath -Raw | ConvertFrom-Json
-        if ($cdnOwned.serial -ne $owned.serial -or $cdnOwned.sha256 -ne $cdnHash -or
-            ($cdnOwned.created -and $current.cdn -ne 'absent' -and
-                -not $current.cdn.StartsWith($cdnHash, [StringComparison]::OrdinalIgnoreCase))) {
-            throw 'Device CDN configuration changed; connection settings were not removed.'
+    if ($hasRecord) {
+        $owned = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+        if (($owned.serial -ne $DeviceSerial -and -not $ReconnectedDevice) -or $owned.sha256 -ne $knownHash) {
+            throw 'Connection ownership does not match.'
+        }
+        if ($hasCdnRecord) {
+            $cdnOwned = Get-Content -LiteralPath $cdnStatePath -Raw | ConvertFrom-Json
+            if ($cdnOwned.serial -ne $owned.serial -or $cdnOwned.sha256 -ne $cdnHash) {
+                throw 'Device CDN configuration changed; connection settings were not removed.'
+            }
+        }
+        $savedIdentity = $owned.PSObject.Properties['deviceIdentityHash']
+        if ($savedIdentity -and $savedIdentity.Value) {
+            if ((Get-DeviceIdentityHash) -ne $savedIdentity.Value) {
+                throw 'Connected device does not match the saved device identity.'
+            }
+        }
+        elseif ($owned.serial -ne $DeviceSerial -and
+            -not $current.hash.StartsWith($knownHash, [StringComparison]::OrdinalIgnoreCase) -and
+            -not ($cdnOwned -and $current.cdn.StartsWith($cdnHash, [StringComparison]::OrdinalIgnoreCase))) {
+            throw 'Cannot verify the changed device against the old connection record. The record was retained.'
         }
     }
+    elseif ($RecoverLocalOverrides) {
+        if ($hasCdnRecord) { throw 'A CDN ownership record remains. Review this directory before recovery.' }
+        # Missing records can be recovered on an explicitly verified device.
+        # The same preflight below rejects foreign files and foreign mappings.
+        $owned = @{ createdConfig = $true; createdReverse = $true }
+        $cdnOwned = @{ created = $true }
+    }
+    else { Write-Host "No connection changes owned by this directory (target: $DeviceSerial)."; return }
+
     # Preflight every owned object before making any restoration changes.
+    if ($cdnOwned -and $cdnOwned.created -and $current.cdn -ne 'absent' -and
+        -not $current.cdn.StartsWith($cdnHash, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Device CDN configuration changed; connection settings were not removed.'
+    }
     if ($owned.createdConfig -and $current.hash -ne 'absent' -and
         -not $current.hash.StartsWith($knownHash, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Device configuration changed; connection settings were not removed.'
@@ -93,10 +130,10 @@ if ($Action -eq 'Restore') {
         if ($cdnOwned.created -and $current.cdn -ne 'absent') {
             Invoke-TargetAdb -Arguments @('shell', 'rm', $deviceCdn) | Out-Null
         }
-        Remove-Item -LiteralPath $cdnStatePath
+        if ($hasCdnRecord) { Remove-Item -LiteralPath $cdnStatePath }
     }
-    Remove-Item -LiteralPath $statePath
-    Write-Host 'Owned connection changes restored. Restart the game before changing servers.'
+    if ($hasRecord) { Remove-Item -LiteralPath $statePath }
+    Write-Host "Local connection settings restored on $DeviceSerial. Fully exit and reopen the game."
     return
 }
 
@@ -123,9 +160,16 @@ if ($LocalCdn) {
 if (Test-Path -LiteralPath $statePath) {
     $owned = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
     if ($owned.serial -ne $DeviceSerial -or $owned.sha256 -ne $knownHash) { throw 'Another device owns this connection record.' }
+    $savedIdentity = $owned.PSObject.Properties['deviceIdentityHash']
+    $identity = Get-DeviceIdentityHash
+    if ($savedIdentity -and $savedIdentity.Value -and $identity -ne $savedIdentity.Value) {
+        throw 'Connected device does not match the saved device identity.'
+    }
+    if (-not $savedIdentity) { $owned | Add-Member -NotePropertyName deviceIdentityHash -NotePropertyValue $identity }
 }
 else {
     $owned = [pscustomobject]@{ serial = $DeviceSerial; sha256 = $knownHash;
+        deviceIdentityHash = Get-DeviceIdentityHash;
         createdConfig = ($current.hash -eq 'absent');
         createdReverse = ($current.reverse -notmatch 'tcp:18080\s+tcp:5080') }
 }

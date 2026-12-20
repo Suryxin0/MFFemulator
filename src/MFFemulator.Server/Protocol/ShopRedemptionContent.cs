@@ -52,13 +52,15 @@ public sealed class ShopRedemptionContent
         var rows = new Dictionary<int, JsonObject>();
         foreach (var row in source.Offers)
         {
+            var priceType = (int?)row.ClientRow?["pT"] ?? 0;
             if (row.Id <= 0 || row.Price <= 0 || row.DailyLimit < 0 || row.Limit < 0 || row.Mileage < 0 || row.VipGain < 0 ||
-                uniformShop.Goods.ContainsKey(row.Id) || (int?)row.ClientRow?["pT"] != 6 ||
+                uniformShop.Goods.ContainsKey(row.Id) || priceType != 6 &&
+                    (priceType != 1 || row.War is null || row.War.StandardGoods != row.Id) ||
                 (int?)row.ClientRow?["id"] != row.Id || (int?)row.ClientRow?["price"] != row.Price)
                 throw new InvalidDataException("Invalid local shop redemption offer.");
             if (row.War is { } war && (war.Kind switch
                 {
-                    WarPaidKind.EpicDeluxe => row.Primary.Type != 103 || war.Ability <= 0 || war.Group <= 0 ||
+                    WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra => row.Primary.Type != 103 || war.Ability <= 0 || war.Group <= 0 ||
                         war.StandardGoods <= 0,
                     WarPaidKind.LegendChest => row.Primary.Type != 4 || row.Primary.Quantity <= 0,
                     _ => true,
@@ -81,20 +83,23 @@ public sealed class ShopRedemptionContent
                 row.ResetType == 1 && row.ResetValue is not (>= 1 and <= 28) ||
                 row.ResetType == 2 && row.ResetValue is not (>= 1 and <= 7)) continue;
             var rewards = primary.Concat(row.Bonus).ToArray();
-            if (!rewards.All(reward => CanDeliver(reward) || row.War is { Kind: WarPaidKind.EpicDeluxe } &&
+            if (!rewards.All(reward => CanDeliver(reward) || row.War is { Kind: WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra } &&
                     (reward.Type == 500 || reward.Type == 200 &&
                         packages.ShopHeroChoices.GetValueOrDefault(row.Primary.Value)?.ContainsKey(reward.Value) == true)) ||
                 row.Timed.Any(x => x.Ends <= x.Starts || !CanDeliver(x.Reward))) continue;
             // The already authorized local material offer carries forward
             // the daily ledger and its independent availability.
             var existingLocalOffer = row.Id == 241076;
-            var offer = new ShopOffer(row.Id, 6, 0, row.Price, 0,
+            var offer = new ShopOffer(row.Id, priceType, 0, row.Price, 0,
                 existingLocalOffer ? 0 : row.Starts, existingLocalOffer ? 0 : row.Ends, 0, 0,
                 row.DailyLimit, row.Limit, row.ResetType, row.ResetValue, 0, row.Primary, candidates);
             offers.Add(row.Id, new(offer, row.Mileage, row.VipGain, rewards, row.Timed, row.War));
             var clientRow = row.ClientRow.DeepClone().AsObject();
-            clientRow["pT"] = 100;
-            clientRow["pID"] = ShopPointItem.Id;
+            if (priceType == 6)
+            {
+                clientRow["pT"] = 100;
+                clientRow["pID"] = ShopPointItem.Id;
+            }
             clientRow["st"] = offer.Starts;
             clientRow["et"] = offer.Ends == 0 ? 4_102_412_400 : offer.Ends;
             clientRow["webLink"] = 0;
@@ -113,7 +118,7 @@ public sealed class ShopRedemptionContent
         var rows = source?.DeepClone().AsArray() ?? new JsonArray();
         foreach (var (id, point) in Offers)
         {
-            if (point.War is not { Kind: WarPaidKind.EpicDeluxe } deluxe) continue;
+            if (point.Offer.PriceType != 6 || point.War is not { Kind: WarPaidKind.EpicDeluxe } deluxe) continue;
             var row = rows.OfType<JsonObject>().SingleOrDefault(entry => (int?)entry["eqgi"] == deluxe.Group);
             if (row is null)
             {

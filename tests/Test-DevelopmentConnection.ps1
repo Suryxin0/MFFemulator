@@ -9,6 +9,7 @@ $global:MffConnectionHash = 'absent'
 $global:MffConnectionReverse = ''
 $global:MffCdnHash = 'absent'
 $global:MffConnectionSerial = '127.0.0.1:16384'
+$global:MffDeviceIdentity = 'simulated-device'
 $sha = [Security.Cryptography.SHA256]::Create()
 try { $global:MffKnownCdnHash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::ASCII.GetBytes("http://127.0.0.1:18080/mheroesgb/`n"))).Replace('-', '') }
 finally { $sha.Dispose() }
@@ -24,6 +25,7 @@ function Fake-Adb {
     $global:LASTEXITCODE = 0
     $command = $args -join ' '; $global:MffConnectionCalls.Add($command)
     if ($command -eq 'devices -l') { return @("List of devices attached", "$global:MffConnectionSerial device product:test") }
+    if ($command -match 'shell getprop ro.serialno') { return $global:MffDeviceIdentity }
     if ($command -match 'sha256sum' -and $command -match 'cdn.txt') { return $global:MffCdnHash }
     if ($command -match 'sha256sum') { return $global:MffConnectionHash }
     if ($command -match 'reverse --list') { return $global:MffConnectionReverse }
@@ -89,6 +91,16 @@ try {
     & $scriptPath -Action Connect -LocalCdn -DataDirectory $directory -Adb Fake-Adb
     $global:MffConnectionReverse = ''
     $global:MffConnectionSerial = '192.168.1.16:39069'
+    $statePath = Join-Path $directory 'device-connection.json'
+    $cdnStatePath = Join-Path $directory 'device-cdn.json'
+    $count = $global:MffConnectionCalls.Count
+    $failed = $false
+    try { & $scriptPath -Action Restore -ReconnectedDevice -DataDirectory $directory -Adb Fake-Adb -DeviceSerial '' }
+    catch { $failed = $_.Exception.Message -like 'DeviceSerial is empty*' }
+    if (-not $failed -or $global:MffConnectionCalls.Count -ne $count -or
+        -not [IO.File]::Exists($statePath) -or -not [IO.File]::Exists($cdnStatePath)) {
+        throw 'An empty explicit device must fail before selecting or changing a target.'
+    }
     $failed = $false
     try {
         & $scriptPath -Action Restore -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
@@ -109,6 +121,15 @@ try {
     }
 
     $global:MffCdnHash = $global:MffKnownCdnHash + ' file'
+    $global:MffDeviceIdentity = 'different-device'
+    $failed = $false
+    try { & $scriptPath -Action Restore -ReconnectedDevice -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial }
+    catch { $failed = $_.Exception.Message -like 'Connected device does not match*' }
+    if (-not $failed -or $global:MffConnectionHash -eq 'absent' -or
+        -not [IO.File]::Exists($statePath)) {
+        throw 'A different device was accepted as the original.'
+    }
+    $global:MffDeviceIdentity = 'simulated-device'
     $count = $global:MffConnectionCalls.Count
     & $scriptPath -Action Restore -ReconnectedDevice -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
     if ($global:MffConnectionHash -ne 'absent' -or $global:MffCdnHash -ne 'absent' -or
@@ -121,6 +142,35 @@ try {
     & $scriptPath -Action Restore -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
     if ($global:MffConnectionHash -ne 'absent' -or $global:MffCdnHash -ne 'absent' -or $global:MffConnectionReverse -ne '') {
         throw 'Reconnecting after restore did not persist ownership under the new address.'
+    }
+    $global:MffConnectionSerial = 'adb-test._adb-tls-connect._tcp'
+    $global:MffConnectionHash = $global:MffKnownHash + ' file'
+    $global:MffCdnHash = 'FOREIGN file'
+    $global:MffConnectionReverse = 'test tcp:18080 tcp:5080'
+    $failed = $false
+    try { & $scriptPath -Action Restore -RecoverLocalOverrides -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial }
+    catch { $failed = $_.Exception.Message -like 'Device CDN configuration changed*' }
+    if (-not $failed -or $global:MffConnectionHash -eq 'absent' -or $global:MffConnectionReverse -eq '') {
+        throw 'Recovery changed the device before detecting a foreign CDN file.'
+    }
+    $global:MffCdnHash = $global:MffKnownCdnHash + ' file'
+    & $scriptPath -Action Restore -RecoverLocalOverrides -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
+    if ($global:MffConnectionHash -ne 'absent' -or $global:MffCdnHash -ne 'absent' -or $global:MffConnectionReverse -ne '') {
+        throw 'Recovery did not clear all matching overrides on the explicitly selected device.'
+    }
+    @{
+        serial = '192.168.1.16:39069'; sha256 = $global:MffKnownHash; createdConfig = $true; createdReverse = $true
+    } | ConvertTo-Json | Set-Content -LiteralPath $statePath
+    $failed = $false
+    try { & $scriptPath -Action Restore -ReconnectedDevice -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial }
+    catch { $failed = $_.Exception.Message -like 'Cannot verify the changed device*' }
+    if (-not $failed -or -not [IO.File]::Exists($statePath)) {
+        throw 'An unverified device removed a legacy connection record.'
+    }
+    $global:MffConnectionHash = $global:MffKnownHash + ' file'
+    & $scriptPath -Action Restore -ReconnectedDevice -DataDirectory $directory -Adb Fake-Adb -DeviceSerial $global:MffConnectionSerial
+    if ($global:MffConnectionHash -ne 'absent' -or [IO.File]::Exists($statePath)) {
+        throw 'A verified legacy connection record did not restore successfully.'
     }
     # Set-Location can differ from the process working directory in Windows PowerShell.
     $processDirectory = [Environment]::CurrentDirectory
@@ -136,7 +186,7 @@ try {
         [Environment]::CurrentDirectory = $processDirectory
         Pop-Location
     }
-    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 17 offline connection checks passed.')
+    Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ': 23 offline connection checks passed.')
 }
 finally {
     foreach ($name in @('development-scenarios.json','device-connection.json','device-cdn.json')) {

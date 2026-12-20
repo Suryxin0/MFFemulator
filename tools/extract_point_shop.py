@@ -52,6 +52,23 @@ def vip_thresholds(bundle):
 def build(rows, names, tables, odds, bonuses, conditional, version, digest, client_version, input_hashes, vip):
     goods = unique((r for r in rows if r[4] == 6), lambda r: r[1], "cash product")
     packs = keyed(tables["ITEM_PACKAGE"])
+    abilities = keyed(tables["ACTION_ABILITY"])
+    quest_table = tables["EPIC_QUEST_SET"]
+    entitlements = {row["deluxeAbility"]: (1, row["epicQuestGroup"])
+                    for row in quest_table.get("values", quest_table.get("list", [])) if row["deluxeAbility"]}
+    entitlements.update((row["abilityId"], (3, row["storyId"])) for row in tables["DYNAMIC_STORY"]["values"])
+    war_abilities = {}
+    for row in rows:
+        if row[4] not in (1, 6) or row[27] not in (100, 103) or row[29] != 1 or row[28] not in packs:
+            continue
+        unlocks = [abilities[entry["value"]]["abilityId"] for entry in packs[row[28]]["list"]
+                   if entry["Type"] == 500 and entry["value"] in abilities]
+        if len(unlocks) == 1 and unlocks[0] in entitlements:
+            war_abilities[row[1]] = unlocks[0]
+    standard_war = unique((row for row in rows if row[1] in war_abilities and row[4] == 1),
+                          lambda row: row[1], "standard War product")
+    standard_ids = {war_abilities[row[1]]: row[1] for row in unique(standard_war.values(),
+                    lambda row: war_abilities[row[1]], "standard War entitlement").values()}
     by_goods = defaultdict(list)
     for row in bonuses:
         if row[1] in goods:
@@ -60,19 +77,16 @@ def build(rows, names, tables, odds, bonuses, conditional, version, digest, clie
     offers = []
     war_deluxe = 194214
     war_chest = 92030001
-    for key, row in sorted(goods.items()):
+    for key, row in sorted((goods | standard_war).items()):
         crystals = row[2] == 5 and row[27] == 4 and row[28] == 0 and row[29] > 0
         war = None
         vip_gain = row[29] if crystals else 0
-        if key == war_deluxe:
-            package = packs[row[28]]["list"]
-            unlock, = (entry for entry in package if entry["Type"] == 500)
-            ability = keyed(tables["ACTION_ABILITY"])[unlock["value"]]
-            quest_table = tables["EPIC_QUEST_SET"]
-            quest, = (entry for entry in quest_table.get("values", quest_table.get("list", []))
-                      if entry["deluxeAbility"] == ability["abilityId"])
-            war = dict(kind=1, ability=ability["abilityId"], group=quest["epicQuestGroup"], standardGoods=194213)
-            vip_gain = 2500  # 12.4.1 special deluxe details and user-supplied official screenshot.
+        if key in war_abilities:
+            ability = war_abilities[key]
+            kind, group = entitlements[ability]
+            war = dict(kind=kind, ability=ability, group=group, standardGoods=standard_ids[ability])
+            if key == war_deluxe:
+                vip_gain = 2500  # 12.4.1 special deluxe details and user-supplied official screenshot.
         elif key == war_chest:
             war = dict(kind=2, ability=0, group=0)
         # New agent, subscription, event pass, relay and account-conditioned
@@ -85,7 +99,7 @@ def build(rows, names, tables, odds, bonuses, conditional, version, digest, clie
         offers.append(dict(id=key, name=names.get(key, ""), price=row[6], starts=row[22], ends=row[23], clientRow=wire,
                            dailyLimit=row[9], limit=row[20], resetType=row[43], resetValue=row[44],
                            mileage=row.get(42, 0), vipGain=vip_gain, **({"war": war} if war is not None else {}),
-                           primary=reward(row[27], row[28], row[29]),
+                           primary=reward(103 if key in standard_war else row[27], row[28], row[29]),
                            bonus=([reward(row[24], row[25], row[26])] if row[24] else []),
                            timed=by_goods[key]))
 
@@ -108,13 +122,13 @@ def build(rows, names, tables, odds, bonuses, conditional, version, digest, clie
     heroes = keyed(tables["HERO_LIST"])
     hero_choices = {}
     hero_draws = {}
-    deluxe_package = goods[war_deluxe][28]
-    deluxe_hero, = (row["value"] for row in packs[deluxe_package]["list"] if row["Type"] == 200)
-    deluxe_form = heroes[deluxe_hero]
-    if deluxe_form["grade"] != 6 or deluxe_form["tier"] != 1:
-        raise ValueError("Unexpected epic deluxe hero baseline")
-    hero_choices[deluxe_package] = {deluxe_hero: dict(fragment=deluxe_form["heroMapId"],
-                                                      refund=deluxe_form["heroMapRefundCount"])}
+    for key in sorted(war_abilities):
+        package = (goods | standard_war)[key][28]
+        hero, = (row["value"] for row in packs[package]["list"] if row["Type"] == 200)
+        form = heroes[hero]
+        if form["grade"] not in (1, 6) or form["tier"] != 1 or form["heroMapRefundCount"] <= 0:
+            raise ValueError("Unexpected War package hero baseline")
+        hero_choices[package] = {hero: dict(fragment=form["heroMapId"], refund=form["heroMapRefundCount"])}
     for pool, pool_rows in multimap(tables["RANDOM_PICK"], selectors | random).items():
         if not all(r["Type"] == 200 and r["qty"] == 1 for r in pool_rows):
             continue
@@ -169,7 +183,7 @@ def main():
                   bonusSha256=bonus_digest, relaySha256=relay_digest, conditionSha256=condition_digest)
     result = build(rows, localized_goods(args.localization, {r[1] for r in rows if r[4] == 6}),
                    read_tables(args.bundle, {"ITEM_PACKAGE", "RANDOM_PICK", "MILEAGE", "HERO_LIST", "FIRST_PURCHASE",
-                                             "ACTION_ABILITY", "EPIC_QUEST_SET"}), odds, bonuses, conditional,
+                                             "ACTION_ABILITY", "EPIC_QUEST_SET", "DYNAMIC_STORY"}), odds, bonuses, conditional,
                    version, digest, odds["clientVersion"], hashes, vip_thresholds(args.bundle))
     data = gzip.compress((json.dumps(result, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
                                      allow_nan=False) + "\n").encode(), mtime=0)

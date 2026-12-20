@@ -92,8 +92,12 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
         AccountProgressFragments.Save(account, Messages, rows);
     }
 
-    internal static bool HasPendingPaidGoods(Account account, int goods, long now) =>
-        Open(Read(account, Messages), now).Any(row => (int?)row["mNo"] == goods && row["paidContents"] is not null);
+    internal static bool HasPendingPaidGoods(Account account, int goods, long now, WarPaidEntitlement entitlement) =>
+        Open(Read(account, Messages), now).Any(row => row["paidContents"] is not null &&
+            ((int?)row["mNo"] == goods && (entitlement.Kind != WarPaidKind.LegendChest ||
+                    row["warEntitlement"]?.Deserialize<WarPaidEntitlement>()?.ChestReserved != true) ||
+                entitlement.Ability > 0 &&
+                row["warEntitlement"]?.Deserialize<WarPaidEntitlement>()?.Ability == entitlement.Ability));
 
     internal void QueuePaidGoods(Account account, int goodsId, ShopReward primary, IReadOnlyList<ShopReward> contents, long now,
         WarPaidEntitlement? entitlement = null)
@@ -118,6 +122,68 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
             throw new InvalidDataException("Mailbox producer supplied an unsupported random pool.");
         return Queue(account, source, sent, expires, new MailReward(300, pool, 1));
     }
+
+    public int RecoverLegacyRandomBoxes(Account account, IReadOnlyDictionary<int, BoxRecoveryDelivery> sources, long now)
+    {
+        var rows = Read(account, Messages);
+        var legacyMail = rows.OfType<JsonObject>().Where(row =>
+            (int?)row["aType"] == 100 && (int?)row["aID"] is int pool &&
+            sources.TryGetValue(pool, out var delivery) && !delivery.DeliverContents &&
+            (int?)row["sType"] == 1 && (int?)row["aQty"] > 0 &&
+            (int?)row["mNo"] == 0 && row["paidContents"] is null &&
+            (long?)row["st"] is long sent && (long?)row["kt"] > sent)
+            .Select(row => (Row: row, Copies: (int)row["aQty"]!)).ToArray();
+        foreach (var (row, _) in legacyMail)
+        {
+            row["aType"] = 300;
+            row["sType"] = sources[(int)row["aID"]!].MailSource;
+            row["aQty"] = 1;
+        }
+        var count = legacyMail.Length;
+        if (count > 0)
+        {
+            AccountProgressFragments.Save(account, Messages, rows);
+            foreach (var (row, copies) in legacyMail)
+            {
+                // Recover the other copies using the original delivery period.
+                for (var copy = 1; copy < copies; copy++)
+                    QueueRandom(account, (int)row["sType"]!, (long)row["st"]!, (long)row["kt"]!, (int)row["aID"]!);
+                count = checked(count + copies - 1);
+            }
+        }
+        var boxes = account.Items.Where(item => item.ItemType == 300 && sources.ContainsKey(item.ItemId) &&
+            item.Quantity is > 0 and <= int.MaxValue && IsPlainBox(item)).ToArray();
+        if (boxes.Length == 0) return count;
+
+        // Preserve the highest retired serial as well as unrelated state.
+        var watermark = AccountProgressFragments.Read(account, "inventorySerial")?.AsObject() ?? new JsonObject();
+        watermark["last"] = Math.Max((long?)watermark["last"] ?? 0, boxes.Max(box => box.InstanceId));
+        AccountProgressFragments.Save(account, "inventorySerial", watermark);
+        foreach (var box in boxes)
+        {
+            var delivery = sources[box.ItemId];
+            if (delivery.DeliverContents)
+            {
+                var pack = new ShopReward(300, box.ItemId, (int)box.Quantity);
+                foreach (var reward in inventory.Resolve(pack, 1, RandomNumberGenerator.GetInt32))
+                    QueueNormal(account, delivery.MailSource, now, int.MaxValue, new(reward.Type, reward.Value, reward.Quantity));
+            }
+            else
+                for (var copy = 0; copy < box.Quantity; copy++)
+                    QueueRandom(account, delivery.MailSource, now, int.MaxValue, box.ItemId);
+            count = checked(count + (int)box.Quantity);
+            account.Items.Remove(box);
+        }
+        return count;
+    }
+
+    private static bool IsPlainBox(AccountItem item) => JsonNode.Parse(item.DetailsJson) is JsonObject value &&
+        value.All(field => field.Key switch
+        {
+            "opt" => field.Value?.ToJsonString() == "\"\"",
+            "enPt" or "lockYN" or "wear" or "enLv" => field.Value?.ToJsonString() == "0",
+            _ => false,
+        });
 
     private static long Queue(Account account, int source, long sent, long expires, MailReward reward, int? heroPool = null)
     {
@@ -165,7 +231,8 @@ public sealed class MailboxService(IHeroGrowthAccountStore accounts, EmblemConte
                 var entitlement = row["warEntitlement"]?.Deserialize<WarPaidEntitlement>();
                 if (entitlement is not null)
                 {
-                    if (entitlement.Kind == WarPaidKind.EpicDeluxe && (craftingHeroes?.Supports(attachment.Value) != true ||
+                    if (entitlement.Kind is WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra &&
+                        (craftingHeroes?.Supports(attachment.Value) != true ||
                         rewards.Any(reward => reward.Type is not (200 or 500) && !CanGrant(reward)))) return null;
                     entitlement.Activate(account, now);
                     if (entitlement.Kind == WarPaidKind.LegendChest)

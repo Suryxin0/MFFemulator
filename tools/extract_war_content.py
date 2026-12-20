@@ -1,6 +1,8 @@
 """Export 12.4.1 battle and scenario rules without account state."""
 
 import argparse
+import base64
+import csv
 import gzip
 import hashlib
 import json
@@ -19,6 +21,9 @@ TABLES = {
     "EPIC_COLLECTION", "EPIC_COLLECTION_REWARD", "EPIC_COLLECTION_PROB_GET", "EPIC_COLLECTION_PROB_PARTS",
     "DYNAMIC_STORY", "DYNAMIC_CHAPTER", "DYNAMIC_EPISODE", "DYNAMIC_REWARD", "DYNAMIC_TEAM",
     "ACHIEVEMENTS", "HERO_LIST", "HERO_EQUIPMENT", "GAME_CONFIG", "RANDOM_PICK", "SPECIAL_ICON",
+    "MACHINE_ITEMSTORE_LIST", "STORY_COMBINE", "STORY_COMPOSE", "STORY_CLEAR_REWARD_CONDITION", "STORY_HERO_SYNERGY",
+    "STORY_HIDDEN", "STORY_HIDDEN_DUNGEON_GRADE", "STORY_HIDDEN_DUNGEON_GROUP", "STORY_HIDDEN_DUNGEON_INFO",
+    "STORY_HIDDEN_REWARD", "STORY_HIDDEN_REWARD_FIRST", "STORY_HIDDEN_REWARD_ACHIEVE",
 }
 
 
@@ -54,7 +59,12 @@ def export(bundle: Path, output: Path, probabilities: Path) -> None:
     import UnityPy
 
     tables = {}
+    store_levels = None
     for asset in UnityPy.load(str(bundle)).objects:
+        if asset.type.name == "TextAsset" and asset.peek_name() == "MACHINE_ITEMSTORE":
+            data = base64.b64decode(asset.read().m_Script).decode("utf-16-le")
+            store_levels = [{k: int(v) for k, v in row.items()}
+                            for row in csv.DictReader(data.splitlines(), delimiter="\t") if row["LEVEL"]]
         if asset.type.name == "MonoBehaviour" and asset.peek_name() in TABLES:
             tree = asset.read_typetree()
             name = tree["m_Name"]
@@ -70,7 +80,7 @@ def export(bundle: Path, output: Path, probabilities: Path) -> None:
 
     episode_stages = {row["stageId"] for row in rows("DYNAMIC_EPISODE") if row["stageId"]}
     stages = sorted((row for row in rows("STAGE")
-                     if row["stageType"] in (28, 45, 54) or row["stageId"] in episode_stages or row["epicQuestGroupId"] > 0),
+                     if row["stageType"] in (28, 45, 54, 61) or row["stageId"] in episode_stages or row["epicQuestGroupId"] > 0),
                     key=lambda row: row["stageId"])
     ids = {row["stageId"] for row in stages}
     if len(ids) != len(stages):
@@ -87,7 +97,7 @@ def export(bundle: Path, output: Path, probabilities: Path) -> None:
                 "bundleSha256": hashlib.sha256(bundle.read_bytes()).hexdigest()}
     for name in sorted(TABLES - {"STAGE", "STAGE_INFO", "STAGE_CLEAR_REWARD",
                                   "STAGE_FIRST_CLEAR_REWARD", "ACHIEVEMENTS", "HERO_LIST", "HERO_EQUIPMENT", "GAME_CONFIG",
-                                  "RANDOM_PICK"}):
+                                  "RANDOM_PICK", "MACHINE_ITEMSTORE_LIST"}):
         artifact[name] = rows(name)
     artifact["STAGE"] = stages
     artifact["ACHIEVEMENTS"] = [missions[mission] for mission in sorted(mission_ids)]
@@ -103,13 +113,19 @@ def export(bundle: Path, output: Path, probabilities: Path) -> None:
         raise ValueError("Epic quest refers to a missing starter hero")
     artifact["EPIC_HEROES"] = {str(key): initial_hero(row, rows("HERO_EQUIPMENT")) for key, row in heroes.items()
                               if row["grade"] == 1 and row["uniformGroupId"] == 0}
+    artifact["epicStarterChoices"] = {
+        str(key): {str(key): dict(fragment=row["heroMapId"], refund=row["heroMapRefundCount"])}
+        for key, row in heroes.items() if row["grade"] > 1 and row["uniformGroupId"] == 0
+    }
     artifact["DISPATCH_HERO_TRAITS"] = {
         str(row["heroId"]): [row["classType"], row["stGender"], row["stCamps"], row["species"], *row["abilitys"]]
         for row in rows("HERO_LIST")
     }
     artifact["FARMING_CONFIG"] = {field: tables["GAME_CONFIG"][field] for field in
                                   ("FARMING_REWARD_CHANGE_GOLD", "FARMING_REWARD_CHANGE_GOLD_ADD",
-                                   "FARMING_HERO_DAILY_GET_COUNT", "HIDDEN_TICKET_ITEMID")}
+                                   "FARMING_HERO_DAILY_GET_COUNT", "HIDDEN_TICKET_ITEMID",
+                                   "FARMING_REWARD_CHANGE_GOLD_COUNT", "FARMING_REWARD_CHANGE_CASH",
+                                   "FARMING_REWARD_CHANGE_CASH_ADD")}
     catalog = json.loads(gzip.decompress(probabilities.read_bytes()))
     if catalog["clientVersion"] != artifact["sourceVersion"] or catalog["clientBuild"] != artifact["sourceBuild"]:
         raise ValueError("Story-box probability catalog belongs to a different client")
@@ -120,6 +136,41 @@ def export(bundle: Path, output: Path, probabilities: Path) -> None:
     hidden_pools = {row["randomPickId"] for row in rows("FARMING_REWARD") if row["clearType"] == 2}
     artifact["dimensionHiddenDraws"] = published_draws(tables["RANDOM_PICK"], catalog["partitions"]["4"]["0"]["0"],
                                                        hidden_pools)
+    hidden_story_pools = {row["rewardValue"] for table in ("STORY_HIDDEN_REWARD", "STORY_HIDDEN_REWARD_FIRST",
+                                                          "STORY_HIDDEN_REWARD_ACHIEVE")
+                          for row in rows(table) if row["rewardType"] == 300}
+    artifact["hiddenStoryDraws"] = published_draws(tables["RANDOM_PICK"], catalog["partitions"]["4"]["0"]["0"],
+                                                    hidden_story_pools)
+    artifact["storyHiddenUnlockStage"] = tables["GAME_CONFIG"]["STORY_HIDDEN_UNLOCK"]
+    artifact["storyCombineMaximum"] = tables["GAME_CONFIG"]["STORY_REWARD_COMBINE_MAX"]
+    artifact["storyComposeMaximum"] = tables["GAME_CONFIG"]["STORY_COMPOSE_MAX"]
+    if not store_levels:
+        raise ValueError("Missing dispatch store levels")
+    artifact["storeLevels"] = store_levels
+    artifact["storeGaugeMaximum"] = tables["GAME_CONFIG"]["ITEMSTORE_SPECIAL_GAUGE"]
+    partition = catalog["partitions"]["2"]["7"]["0"]
+    grouped = {}
+    for row in rows("MACHINE_ITEMSTORE_LIST"):
+        grouped.setdefault((row["type"] + 1) * 100 + row["groupId"], []).append(row)
+    store_goods = []
+    for group in partition["groups"]:
+        start = group["start"]
+        odds = partition["rows"][start:start + group["count"]]
+        if sum(x["prob"] for x in odds) != 1_000_000:
+            raise ValueError("Invalid Dispatch store probability sum")
+        for row, weight in zip(grouped.pop(group["c2"]), odds, strict=True):
+            if row["itemId"] != int(weight["value"]) or row["itemQty"] != weight["min"] or weight["min"] != weight["max"]:
+                raise ValueError("Dispatch store candidate does not match the published row")
+            store_goods.append(dict(row, weight=weight["prob"]))
+    if grouped:
+        raise ValueError("Unmatched Dispatch store probability group")
+    artifact["storeGoods"] = store_goods
+    extra_pools = {row["randomPickId"] for row in rows("DISPATCH_REWARD") if row["randomPickId"] > 0}
+    extra_pools.update(row["rewardPick"] for row in rows("STORY_CLEAR_REWARD_CONDITION"))
+    extra_pools.update((1068, 13010, 13515))
+    artifact["warCandidates"] = multimap(tables["RANDOM_PICK"], extra_pools)
+    convert = catalog["partitions"]["2"]["16"]["0"]
+    artifact["storyPieceConversion"] = convert["rows"]
     payload = (json.dumps(artifact, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     output.write_bytes(gzip.compress(payload, compresslevel=9, mtime=0))
     print(f"{len(ids)} stages, {len(mission_ids)} achievement definitions")

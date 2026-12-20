@@ -1,13 +1,16 @@
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Inventory;
 
 namespace MFFemulator.Game.Story;
 
-public sealed record EpisodeCompletion(int Episode, WarMissionRewards Granted, ShopEmblemGrants? Emblems = null);
+public sealed record EpisodeCompletion(int Episode, WarMissionRewards Granted, ShopEmblemGrants? Emblems = null,
+    WarMissionRewards? Extra = null, ShopEmblemGrants? ExtraEmblems = null, bool Mailed = false);
+public sealed record LegendBattleLoot(WarMissionRewards Granted, ShopEmblemGrants? Emblems, int RemainingFragments);
 
 public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarContent content,
-    WarMissionService awards, EmblemService emblems, JsonObject initial)
+    WarMissionService awards, EmblemService emblems, JsonObject initial, ItemPackageContent packages, MailboxService mailbox)
 {
     private const string Progress = "dynamicStoryInfo";
     private const string Started = "dynamicStartedEpisode";
@@ -41,7 +44,15 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
             var started = AccountProgressFragments.Read(account, Started);
             if ((int?)started?["id"] != episode || !content.Episodes.TryGetValue(episode, out var data)) return null;
             if ((bool?)started!["done"] == true)
-                return respond(account, new(episode, new([], [])), now);
+            {
+                var info = Info(account);
+                var row = Episodes(info, data.Story).OfType<JsonObject>()
+                    .SingleOrDefault(value => (int?)value["episodeID"] == episode);
+                var extra = row is null ? null : ClaimExtra(account, data, row, now);
+                if (extra is not null) AccountProgressFragments.Save(account, Progress, info);
+                return respond(account, new(episode, new([], []), Extra: extra?.Granted,
+                    ExtraEmblems: extra?.Emblems, Mailed: extra?.Mailed == true), now);
+            }
             // The original episode screen sends this for both dialogue and
             // battles when it resumes. This path has no generic stage run.
             return respond(account, Complete(account, data, now), now);
@@ -62,10 +73,53 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
         return Cleared(rows, episode.Prerequisite) && Cleared(rows, episode.SecondPrerequisite);
     }
 
-    internal EpisodeCompletion? CompleteBattle(Account account, int episode, int stage, long now) =>
+    internal EpisodeCompletion? CompleteBattle(Account account, int episode, int stage, long now, bool useRewards = true) =>
         BattleEpisode(stage) is { } data && data.Id == episode &&
             (data.Type == 2 || ActiveBattle(account, stage) == episode)
-            ? Complete(account, data, now, challengeVictory: data.Type == 2) : null;
+            ? Complete(account, data, now, challengeVictory: data.Type == 2 && useRewards) : null;
+
+    internal bool SupportsChallengeSweep(WarStage stage) => stage.Type is 66 or 68 &&
+        BattleEpisode(stage.Id) is { Type: 2 };
+
+    internal LegendBattleLoot? AwardChallengeLoot(Account account, WarStage stage, long now, Func<int, int> draw)
+    {
+        if (!SupportsChallengeSweep(stage)) return null;
+        var drops = content.StageDrops[stage.Id].ToArray();
+        var rewards = new List<WarReward>
+        {
+            new(3, 0, stage.Type == 66 ? 2972 : 3051),
+        };
+        var materials = drops.Where(row => row is { Kind: 3, Item: 9821 }).ToArray();
+        if (materials.Length > 0) rewards.Add(new(100, 9821, 4 + draw(3)));
+        var window = AccountProgressFragments.Read(account, "legendFragmentWindow")?.AsObject() ?? new JsonObject();
+        var end = ShopService.ResetDay(now);
+        if ((long?)window["end"] != end)
+        {
+            window["end"] = end;
+            window["counts"] = new JsonObject();
+        }
+        var counts = window["counts"]!.AsObject();
+        var key = stage.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var count = (int?)counts[key] ?? 0;
+        if (count < stage.DailyFragmentLimit)
+        {
+            foreach (var row in drops.Where(row => row.Kind == 4).DistinctBy(row => row.Item))
+            {
+                var (minimum, span) = stage.Id switch { 660105 => (4, 2), 680105 => (5, 3), _ => (4, 3) };
+                var reward = new WarReward(100, row.Item, minimum + draw(span));
+                if (awards.CanGrant(reward)) rewards.Add(reward);
+            }
+            counts[key] = ++count;
+            AccountProgressFragments.Save(account, "legendFragmentWindow", window);
+        }
+        var emblemPool = drops.Where(row => row.Kind == 3 && emblems.IsEmblem(row.Item))
+            .Select(row => row.Item).Distinct().ToArray();
+        var gainedEmblems = emblemPool.Length > 0 && draw(100) < 80 ? emblems.GrantShopRewards(account,
+            Enumerable.Range(0, 2).Select(_ => new ShopReward(100, emblemPool[draw(emblemPool.Length)], 1)).ToArray(), now) : null;
+        var items = rewards.SelectMany(reward => awards.Grant(account, reward)).Concat(gainedEmblems?.Items ?? [])
+            .DistinctBy(item => item.InstanceId).ToArray();
+        return new(new(rewards, items), gainedEmblems, Math.Max(0, stage.DailyFragmentLimit - count));
+    }
 
     private EpisodeCompletion Complete(Account account, DynamicEpisode episode, long now, bool challengeVictory = false)
     {
@@ -88,11 +142,63 @@ public sealed class DynamicStoryService(IHeroGrowthAccountStore accounts, WarCon
         var emblemUpdates = emblemRewards.Length > 0 ? emblems.GrantShopRewards(account, emblemRewards, now) : null;
         var items = fixedRewards.SelectMany(x => awards.Grant(account, x))
             .Concat(emblemUpdates?.Items ?? []).DistinctBy(item => item.InstanceId).ToArray();
+        var extra = ClaimExtra(account, episode, row, now);
         AccountProgressFragments.Save(account, Progress, info);
         var started = AccountProgressFragments.Read(account, Started);
         if ((int?)started?["id"] == episode.Id)
             AccountProgressFragments.Save(account, Started, new JsonObject { ["id"] = episode.Id, ["done"] = true });
-        return new(episode.Id, new(fixedRewards, items), emblemUpdates);
+        return new(episode.Id, new(fixedRewards, items), emblemUpdates, extra?.Granted, extra?.Emblems, extra?.Mailed == true);
+    }
+
+    private sealed record ExtraClaim(WarMissionRewards Granted, ShopEmblemGrants? Emblems, bool Mailed);
+
+    private ExtraClaim? ClaimExtra(Account account, DynamicEpisode episode, JsonObject row, long now)
+    {
+        if ((int?)row["clearCount"] is not > 0 || (int?)row["plusReward"] is > 0 ||
+            !content.EpisodeExtraAbilities.TryGetValue(episode.Story, out var ability) ||
+            !WarPaidEntitlement.OwnsAbility(account, ability, now)) return null;
+        var candidates = content.EpisodeExtraRewards[episode.RewardGroup].ToArray();
+        if (candidates.Length == 0 || candidates.Any(reward => reward.Type switch
+            {
+                307 => !mailbox.SupportsSelector(reward.Value),
+                300 => !packages.Draws.TryGetValue(reward.Value, out var choices) ||
+                    choices.Any(choice => !awards.CanGrant(new(choice.Type, choice.Value, choice.Quantity)) &&
+                        !(choice.Type == 100 && emblems.IsEmblem(choice.Value))),
+                _ => !awards.CanGrant(reward) && !(reward.Type == 100 && emblems.IsEmblem(reward.Value)),
+            })) return null;
+        var rewards = new List<WarReward>();
+        var badges = new List<ShopReward>();
+        var mailed = false;
+        foreach (var candidate in candidates)
+        {
+            if (candidate.Type == 307)
+            {
+                for (var copy = 0; copy < candidate.Quantity; copy++) mailbox.QueueSelector(account, candidate.Value, now);
+                mailed = true;
+                continue;
+            }
+            if (candidate.Type == 300)
+            {
+                for (var copy = 0; copy < candidate.Quantity; copy++)
+                {
+                    var roll = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1_000_000);
+                    var reward = packages.Draws[candidate.Value].First(choice => (roll -= choice.Weight) < 0);
+                    Add(reward.Type, reward.Value, reward.Quantity);
+                }
+            }
+            else Add(candidate.Type, candidate.Value, candidate.Quantity);
+        }
+        var grantedBadges = badges.Count > 0 ? emblems.GrantShopRewards(account, badges, now) : null;
+        var items = rewards.SelectMany(reward => awards.Grant(account, reward)).Concat(grantedBadges?.Items ?? [])
+            .DistinctBy(item => item.InstanceId).ToArray();
+        row["plusReward"] = 1;
+        return new(new(rewards, items), grantedBadges, mailed);
+
+        void Add(int type, int value, int count)
+        {
+            if (type == 100 && emblems.IsEmblem(value)) badges.Add(new(type, value, count));
+            else rewards.Add(new(type, value, count));
+        }
     }
 
     private static bool Cleared(JsonArray rows, int id) =>

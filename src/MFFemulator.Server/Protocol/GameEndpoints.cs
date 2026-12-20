@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using MFFemulator.Infrastructure.Accounts;
 using MFFemulator.Game.Accounts;
+using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Story;
 using MFFemulator.Game.Teams;
 using MFFemulator.Game.Characters;
@@ -51,7 +52,7 @@ public static class GameEndpoints
         ComicCardService cards, SwordService swords, JarvisService jarvis, EmblemService emblems,
         SharedInventoryDispatcher sharedInventory, MailboxService mailbox, MailboxResponses mailResponses, AgentService agent,
         SquadService squads, CraftingService crafting, CraftingRequests craftingRequests, AccountGuideService guides, ShopResponses shop,
-        WarResponses war, TeamRosterService roster,
+        WarResponses war, TeamRosterService roster, PowerSavingThemeService themes,
         CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("MFFemulator.GameProtocol");
@@ -83,6 +84,12 @@ public static class GameEndpoints
                 case "UpgradeShieldMachine" or "ExchangeItem" when session is not null:
                     knownHandler = true;
                     var craftingParameters = decoded.GetParameters();
+                    if (decoded.Operation == "UpgradeShieldMachine" && craftingParameters.GetValueOrDefault("machineID") == "4")
+                    {
+                        if (await war.HandleAsync(session.Binding, decoded.Operation, craftingParameters, cancellationToken) is { } upgrade)
+                            return Results.Bytes(codec.WriteResponse(upgrade.ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                        break;
+                    }
                     if (CraftingRequests.Parse(decoded.Operation, craftingParameters) is { } craftingAction &&
                         await crafting.ExecuteAsync(session.Binding, decoded.Operation, MutationFingerprint.For(craftingParameters),
                             craftingAction, craftingRequests.Project, cancellationToken) is { } craftingReply)
@@ -227,6 +234,21 @@ public static class GameEndpoints
                     if (supportAccount is null) return Results.StatusCode(401);
                     return Results.Bytes(codec.WriteResponse(war.FarmingInfo(supportAccount, now).ToJsonString(),
                         session.PacketKey, false), "application/octet-stream");
+                case "GetPowerSavingThemeList" when session is not null:
+                    var themeAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (themeAccount is null) return Results.StatusCode(401);
+                    return Results.Bytes(codec.WriteResponse(PowerSavingThemeResponses.List(themes.Project(themeAccount), now)
+                        .ToJsonString(), session.PacketKey, false), "application/octet-stream");
+                case "SetPowerSavingTheme" when session is not null:
+                    knownHandler = true;
+                    var themeParameters = decoded.GetParameters();
+                    if (int.TryParse(themeParameters.GetValueOrDefault("themeID"), out var themeId) &&
+                        await themes.SelectAsync(session.Binding, themeId, themeParameters.ContainsKey("cKey")
+                                ? MutationFingerprint.For(themeParameters) : null,
+                            PowerSavingThemeResponses.Change, cancellationToken) is { } selection)
+                        return Results.Bytes(codec.WriteResponse(selection.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "GetDynamicStoryInfo" when session is not null:
                     var dynamicAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (dynamicAccount is null) return Results.StatusCode(401);
@@ -235,12 +257,24 @@ public static class GameEndpoints
                 case "EnhancedHeroScoreList" when session is not null:
                     var dispatchAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
                     if (dispatchAccount is null) return Results.StatusCode(401);
-                    var scoreList = new JsonObject { ["err"] = 0, ["now"] = now, ["desc"] = new JsonObject
-                        { ["scoreList"] = DispatchService.Scores(dispatchAccount) } };
+                    var scoreList = war.DispatchScores(dispatchAccount, now);
                     return Results.Bytes(codec.WriteResponse(scoreList.ToJsonString(), session.PacketKey, false),
                         "application/octet-stream");
+                case "GetStoryHiddenList" or "GetStoryHiddenInfo" when session is not null:
+                    knownHandler = true;
+                    var hiddenAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
+                    if (hiddenAccount is null) return Results.StatusCode(401);
+                    var hiddenId = decoded.Operation == "GetStoryHiddenInfo"
+                        ? decoded.GetParameters().GetValueOrDefault("hdHash", "") : null;
+                    if (war.HiddenStoryInfo(hiddenAccount, hiddenId, now) is { } hiddenInfo)
+                        return Results.Bytes(codec.WriteResponse(hiddenInfo.ToJsonString(), session.PacketKey, false),
+                            "application/octet-stream");
+                    break;
                 case "StartStages" or "FinishStages" or "GetFarmingMissionReward" or "ChangeFarmingRewardHero" or
-                    "StartDynamicStoryEpisode" or "FinishDynamicStoryEpisode" or "DispatchHeroes" or
+                    "CombineStoryReward" or "ComposeStoryShard" or
+                    "OpenStoryHidden" or "StartStoryHidden" or "FinishStoryHidden" or "GetStoryHiddenDailyReward" or
+                    "DementionStoreInfo" or "EnterDimensionShop" or "BuyShieldGoods" or "ChangeShieldGoodsList" or
+                    "StartDynamicStoryEpisode" or "FinishDynamicStoryEpisode" or "DispatchHeroes" or "DispatchRewardGet" or
                     "StartEpicQuest" or "ResearchEpicQuest" or "ClaimEpicQuestRewards" or
                     "GetEpicQuestCollectionReward" or "GetEpicQuestAdditionalReward" or
                     "GetEpicQuestAdditionalRewardAll" when session is not null:

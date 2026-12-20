@@ -71,6 +71,7 @@ public sealed class ShopCatalog
             var id = I(row, "id");
             if (key != id.ToString(CultureInfo.InvariantCulture) || id <= 0 || rows.ContainsKey(id) || I(row, "pT") == 6)
                 throw new InvalidDataException("Invalid shop catalog goods identity.");
+            if (points.Offers.ContainsKey(id)) continue;
             var priceType = I(row, "pT");
             var priceItem = I(row, "pID");
             if (priceType == 100 && priceItem == ShopPointItem.Id ||

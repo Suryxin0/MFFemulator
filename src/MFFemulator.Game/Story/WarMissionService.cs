@@ -15,6 +15,7 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
 {
     private const string DimensionState = "fInfo";
     private const string DimensionWindow = "dimensionContributionWindow";
+    private const string DimensionRerollWindow = "dimensionRerollWindow";
 
     public int DimensionMaxClearDifficulty(Account account) =>
         StoryClearProgress.Project(account)["stageClearInfo"]!.AsArray().OfType<JsonObject>()
@@ -32,6 +33,8 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
             state["dailyRewardCount"] = 0;
             state["nextRewardMissioID"] = DimensionInitialMission(account, state);
         }
+        if ((long?)AccountProgressFragments.Read(account, DimensionRerollWindow) is { } rerollEnd && now >= rerollEnd)
+            state["changeHeroCnt"] = 0;
         return state;
     }
 
@@ -117,8 +120,12 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
                 return JsonNode.Parse(saved.ValueJson)!.AsObject();
             var state = DimensionInfo(account, now);
             var count = (int?)state["changeHeroCnt"] ?? 0;
-            var price = content.DimensionHeroChangePrice + (long)count * content.DimensionHeroChangeIncrease;
-            if (account.Balances.Single(balance => balance.Resource == "gcoin").Amount < price) return null;
+            var usesGold = count < content.DimensionGoldRefreshes;
+            var price = usesGold
+                ? content.DimensionHeroChangePrice + (long)count * content.DimensionHeroChangeIncrease
+                : content.DimensionCashPrice + (long)(count - content.DimensionGoldRefreshes) * content.DimensionCashIncrease;
+            if (usesGold && account.Balances.Single(balance => balance.Resource == "gcoin").Amount < price ||
+                !usesGold && !CurrencyChanges.TrySpendCrystals(account, price)) return null;
             var selections = content.DimensionHeroPicks.ToDictionary(group => group.Key, group =>
             {
                 var roll = RandomNumberGenerator.GetInt32(1_000_000);
@@ -131,9 +138,10 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
                 row["rt"] = selection.Type;
                 row["rv"] = selection.Value;
             }
-            CurrencyChanges.Spend(account, "gcoin", price);
+            if (usesGold) CurrencyChanges.Spend(account, "gcoin", price);
             state["changeHeroCnt"] = checked(count + 1);
             SaveDimension(account, state, now);
+            AccountProgressFragments.Save(account, DimensionRerollWindow, JsonValue.Create(ShopService.ResetDay(now))!);
             var response = respond(account, now);
             if (key is not null) receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = response.ToJsonString() });
             return response;

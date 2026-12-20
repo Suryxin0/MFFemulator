@@ -8,14 +8,15 @@ namespace MFFemulator.Game.Story;
 
 public sealed record EpicQuestChange(WarMissionRewards Rewards, JsonObject? Hero = null,
     long? Representative = null, JsonArray? Squad = null, IReadOnlyList<InventoryAmount>? Used = null,
-    bool Mailed = false, WarReward? ClaimedHeroReward = null);
+    bool Mailed = false, WarReward? ClaimedHeroReward = null, JsonObject? Agent = null);
 
 public sealed record EpicCollectionState(JsonArray Parts, JsonArray Claimed);
 public sealed record EpicPartDrop(int Part, int Quantity);
 
 public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarContent content,
     WarMissionService awards, HeroGrowthContent growth, HigherGrowthContent higher,
-    HeroClosureContent native, EquipmentContent equipment, SquadService squad, MailboxService mailbox)
+    HeroClosureContent native, EquipmentContent equipment, SquadService squad, MailboxService mailbox,
+    CraftingHeroRewards heroRewards)
 {
     private const string State = "eqInfo";
     private const string CollectionParts = "eqcpList";
@@ -170,27 +171,43 @@ public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarConten
                 !firstQuests.TryGetValue(group, out var first)) return null;
             var info = Info(account);
             if (Active(info, group) is not null) return respond(account, new(new([], [])), now);
-            if (chapter.OpenType == 3 && !account.Characters.Any(hero =>
-                    higher.Heroes.TryGetValue(hero.CharacterId, out var form) &&
-                    form.Group == chapter.Requirement && form.Tier >= chapter.RequiredTier)) return null;
-            // Other entry types are tied to a paid entitlement or unlock flow
-            // whose mutation contract has yet to be established.
-            if (chapter.OpenType is not (1 or 3)) return null;
+            var allowed = chapter.OpenType switch
+            {
+                1 => true,
+                2 => WarPaidEntitlement.OwnsAbility(account, chapter.Requirement, now),
+                3 => account.Characters.Any(hero => higher.Heroes.TryGetValue(hero.CharacterId, out var form) &&
+                    form.Group == chapter.Requirement && form.Tier >= chapter.RequiredTier),
+                4 => (int?)Active(info, chapter.Requirement)?["eqi"] == CompleteId,
+                _ => false,
+            };
+            if (!allowed) return null;
             JsonObject? hero = null;
+            JsonObject? agent = null;
             JsonArray? changedSquad = null;
             if (chapter.StartHero != 0 && higher.Heroes.TryGetValue(chapter.StartHero, out var start) &&
                 FindHero(account, start.Group) is null)
             {
-                if (!content.EpicHeroes.TryGetValue(chapter.StartHero, out var seed)) return null;
-                var beforeSquad = squad.Project(account, now);
-                var character = HeroGrowthService.Character(account.Id, seed);
-                account.Characters.Add(character);
-                hero = HeroGrowthService.Snapshot(character);
-                changedSquad = squad.Changes(account, now, beforeSquad);
+                if (content.EpicHeroes.TryGetValue(chapter.StartHero, out var seed))
+                {
+                    var beforeSquad = squad.Project(account, now);
+                    var character = HeroGrowthService.Character(account.Id, seed);
+                    account.Characters.Add(character);
+                    hero = HeroGrowthService.Snapshot(character);
+                    agent = HeroAgentGrowth.Add(account, growth, growth.AgentGrowth[$"{start.Tier}:{start.Grade}"]);
+                    changedSquad = squad.Changes(account, now, beforeSquad);
+                }
+                else if (content.EpicStarterChoices.ContainsKey(chapter.StartHero) &&
+                         heroRewards.Grant(account, chapter.StartHero, chapter.StartHero, now) is { } grant)
+                {
+                    hero = grant.Hero;
+                    agent = grant.Agent;
+                    changedSquad = grant.SquadProgress;
+                }
+                else return null;
             }
             info["eqList"]!.AsArray().Add(QuestState(group, first));
             AccountProgressFragments.Save(account, State, info);
-            return respond(account, new(new([], []), hero, Squad: changedSquad), now);
+            return respond(account, new(new([], []), hero, Squad: changedSquad, Agent: agent), now);
         }, cancellationToken);
 
     internal bool RecordClear(Account account, int id, int type, int chapter, int count = 1) =>
@@ -206,6 +223,25 @@ public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarConten
 
     internal bool RecordEnergySpend(Account account, long amount) =>
         RecordProgress(account, content, amount, quest => quest.Condition == 83);
+
+    internal IReadOnlyList<int> RecordSearch(Account account, int stageType, Func<int, int> draw)
+    {
+        if (AccountProgressFragments.Read(account, State) is not JsonObject info) return [];
+        var changed = new List<int>();
+        foreach (var row in info["eqList"]!.AsArray().OfType<JsonObject>())
+        {
+            if ((int?)row["isComplete"] == 1 ||
+                !content.EpicQuests.TryGetValue((int)row["eqi"]!, out var quest) || quest.Condition != 54 ||
+                content.EpicResearch[quest.Value1].SingleOrDefault() is not { Kind: 1 } research ||
+                research.SecondItemType != stageType) continue;
+            var progress = long.Parse(row["eqv2"]?.ToString() ?? "0", CultureInfo.InvariantCulture);
+            if (progress >= research.Target || draw(10_000) >= research.SecondItem) continue;
+            row["eqv2"] = (progress + 1).ToString(CultureInfo.InvariantCulture);
+            changed.Add(quest.Group);
+        }
+        if (changed.Count > 0) AccountProgressFragments.Save(account, State, info);
+        return changed;
+    }
 
     internal static bool RecordDimensionRewards(Account account, WarContent content, int count) =>
         RecordProgress(account, content, count, quest => quest.Condition == 165);
@@ -262,7 +298,7 @@ public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarConten
             AccountProgressFragments.Save(account, State, info);
             return respond(account, new(new(selectedRewards, items), hero, representative,
                 beforeSquad is null ? null : squad.Changes(account, now, beforeSquad), Mailed: selectors.Length > 0,
-                ClaimedHeroReward: heroReward), now);
+                ClaimedHeroReward: heroReward, Agent: hero is null ? null : HeroAgentGrowth.Snapshot(account, growth)), now);
         }, cancellationToken);
 
     public Task<JsonObject?> ResearchAsync(AccountSession session, int group, IReadOnlyList<long> serials,
@@ -281,8 +317,8 @@ public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarConten
             long? crystalCost;
             if (research.Kind == 1)
             {
-                if (!useCrystals) return null;
-                var found = long.Parse(row["eqv2"]!.ToString(), CultureInfo.InvariantCulture);
+                var found = long.Parse(row["eqv2"]?.ToString() ?? "0", CultureInfo.InvariantCulture);
+                if (!useCrystals && found < research.Target) return null;
                 crystalCost = SkipCost(research.Target - found, research.SecondSkipUnits, research.SecondSkipPrice);
             }
             else
@@ -302,17 +338,23 @@ public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarConten
 
             long? ReserveMaterials(int type, int itemId, int quantity, int skipUnits, int skipPrice)
             {
+                // EPIC_RESEARCH uses reward type 100 for physical items.
+                // The owned stack is identified by its catalog ID and serial.
+                if (type != 100) return quantity == 0 ? 0 : null;
                 long remaining = quantity;
-                foreach (var serial in serials.Distinct())
+                var first = serials.Select(serial => account.Items.SingleOrDefault(item =>
+                    item.InstanceId == serial && item.ItemId == itemId)).OfType<AccountItem>().FirstOrDefault();
+                if (first is null && !useCrystals && remaining > 0) return null;
+                var stacks = first is null ? [] : account.Items.Where(item => item.ItemId == itemId &&
+                        item.ItemType == first.ItemType && item.Quantity > 0)
+                    .OrderBy(item => item.InstanceId != first.InstanceId).ThenBy(item => item.InstanceId).ToArray();
+                foreach (var item in stacks)
                 {
                     if (remaining == 0) break;
-                    var item = account.Items.SingleOrDefault(item => item.InstanceId == serial &&
-                        item.ItemType == type && item.ItemId == itemId);
-                    if (item is null) continue;
-                    var reserved = selected.GetValueOrDefault(serial).Amount;
+                    var reserved = selected.GetValueOrDefault(item.InstanceId).Amount;
                     var take = Math.Min(remaining, item.Quantity - reserved);
                     if (take <= 0) continue;
-                    selected[serial] = (item, reserved + take);
+                    selected[item.InstanceId] = (item, reserved + take);
                     remaining -= take;
                 }
                 if (!useCrystals && remaining > 0) return null;

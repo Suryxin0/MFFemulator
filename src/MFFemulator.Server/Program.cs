@@ -51,19 +51,27 @@ builder.Services.AddSingleton(ItemIndexContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "item-index.json.gz")));
 builder.Services.AddSingleton(services =>
 {
-    var packages = ItemPackageContent.Load(Path.Combine(contentDirectory, "point-shop-content.json.gz"),
-        services.GetRequiredService<ItemIndexContent>());
+    var items = services.GetRequiredService<ItemIndexContent>();
+    var packages = ItemPackageContent.Load(Path.Combine(contentDirectory, "point-shop-content.json.gz"), items);
     var war = services.GetRequiredService<WarContent>();
     var draws = packages.Draws.ToDictionary(entry => entry.Key, entry => entry.Value);
-    foreach (var (pool, rewards) in war.StoryBoxDraws)
+    foreach (var (pool, rewards) in war.StoryBoxDraws.Concat(war.LocalItemDraws(items)))
         if (!draws.TryAdd(pool, rewards))
             throw new InvalidDataException($"Story-box pool {pool} collides with an existing item package.");
-    return packages with { Draws = draws };
+    var heroChoices = packages.ShopHeroChoices.Concat(war.EpicStarterChoices).ToDictionary();
+    var boxDelivery = war.StoryBoxDraws.Keys.ToDictionary(pool => pool, _ => new BoxRecoveryDelivery(1, DeliverContents: true));
+    foreach (var upgrade in war.DispatchLevels.Values.Select(level => level.Reward).Where(reward => reward.Type == 300)
+        .Select(reward => reward.Value).Distinct())
+        boxDelivery.Add(upgrade, new BoxRecoveryDelivery(DispatchService.UpgradeMailSource));
+    if (boxDelivery.Keys.Any(pool => !draws.ContainsKey(pool)))
+        throw new InvalidDataException("A non-inventory reward has no random pool.");
+    return packages with { Draws = draws, ShopHeroChoices = heroChoices, NonInventoryDraws = boxDelivery };
 });
 builder.Services.AddSingleton<GameMasterService>();
 builder.Services.AddSingleton(StoryContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "story-content.json")));
 builder.Services.AddSingleton<StoryService>();
+builder.Services.AddSingleton<StoryPiecesService>();
 builder.Services.AddSingleton(TeamContent.Load(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "team-response.json")));
 builder.Services.AddSingleton<TeamService>();
@@ -198,6 +206,9 @@ builder.Services.AddRazorPages();
 builder.Services.AddSingleton<MffPacketCodec>();
 builder.Services.AddSingleton(new StartupResponses(
     Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "startup-responses.json")));
+builder.Services.AddSingleton(services => new PowerSavingThemeService(services.GetRequiredService<IHeroGrowthAccountStore>(),
+    services.GetRequiredService<ItemIndexContent>(),
+    (int)services.GetRequiredService<StartupResponses>().Copy("Login2", 0)["desc"]!["currThemeID"]!));
 builder.Services.AddSingleton(services =>
 {
     var items = services.GetRequiredService<ItemIndexContent>();
@@ -210,9 +221,12 @@ builder.Services.AddSingleton(services => new WarMissionService(services.GetRequ
 builder.Services.AddSingleton(services => new DynamicStoryService(services.GetRequiredService<IHeroGrowthAccountStore>(),
     services.GetRequiredService<WarContent>(), services.GetRequiredService<WarMissionService>(),
     services.GetRequiredService<EmblemService>(),
-    services.GetRequiredService<StartupResponses>().Copy("Login", 0)["desc"]!["dynamicStoryInfo"]!.AsObject()));
+    services.GetRequiredService<StartupResponses>().Copy("Login", 0)["desc"]!["dynamicStoryInfo"]!.AsObject(),
+    services.GetRequiredService<ItemPackageContent>(), services.GetRequiredService<MailboxService>()));
 builder.Services.AddSingleton<WarBattleService>();
+builder.Services.AddSingleton<HiddenStoryService>();
 builder.Services.AddSingleton<DispatchService>();
+builder.Services.AddSingleton<DispatchStoreService>();
 builder.Services.AddSingleton<EpicQuestService>();
 builder.Services.AddSingleton<EpicQuestActivities>();
 builder.Services.AddSingleton<WarResponses>();
@@ -237,6 +251,17 @@ await using (var scope = app.Services.CreateAsyncScope())
     var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<GameDbContext>>().CreateDbContextAsync();
     await using (db)
     {
+        var mailBackup = await RewardBoxMigration.MoveLegacyBoxesAsync(db,
+            scope.ServiceProvider.GetRequiredService<MailboxService>(),
+            scope.ServiceProvider.GetRequiredService<ItemPackageContent>().NonInventoryDraws,
+            scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow().ToUnixTimeSeconds(),
+            Path.Combine(dataDirectory, "backups"));
+        if (mailBackup is not null)
+            app.Logger.LogInformation("Recovered legacy non-inventory reward boxes; backup retained");
+        var stacksBackup = await UnlimitedStackMigration.MergeLegacyAsync(db,
+            scope.ServiceProvider.GetRequiredService<ItemIndexContent>(), Path.Combine(dataDirectory, "backups"));
+        if (stacksBackup is not null)
+            app.Logger.LogInformation("Consolidated legacy unlimited stacks; backup retained");
         await db.Database.MigrateAsync();
         var storyMigration = await StoryRunMigration.MigrateLegacyAsync(db, Path.Combine(dataDirectory, "backups"));
         if (storyMigration.Accounts > 0)

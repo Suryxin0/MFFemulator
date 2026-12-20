@@ -33,7 +33,7 @@ public sealed record PointShopOffer(ShopOffer Offer, int Mileage, int VipGain, I
 public sealed record ShopCount(int Goods, int Daily, int Limited, long AvailableAt);
 public sealed record ShopPurchaseResult(int Goods, int Purchased, IReadOnlyList<ShopReward> Rewards,
     IReadOnlyList<AccountItem> Items, IReadOnlyList<ShopCount> Counts, ShopEmblemGrants? Emblems = null,
-    bool UsedPoints = false, bool SelectionDeferred = false);
+    bool UsedPoints = false, bool SelectionDeferred = false, bool CashBoxUpdated = false);
 
 public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDictionary<int, ShopOffer> offers,
     ItemIndexContent items, RewardInventory inventory, EmblemService emblems,
@@ -59,7 +59,7 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
             var offer = pointOffer?.Offer ?? offers.GetValueOrDefault(request.Goods);
             if (offer is null || Purchase(account, offer, request, now, pointOffer) is not { } result)
                 return null;
-            if (pointOffer is not null)
+            if (pointOffer is { Offer.PriceType: 6 })
             {
                 paidProgress.Record(account, checked(pointOffer.VipGain * request.Quantity),
                     checked(pointOffer.Mileage * request.Quantity), mileageGroup, now);
@@ -89,7 +89,7 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         if (!offer.IsOpen(now) || request.Quantity <= 0) return null;
         var entitlement = pointOffer?.War;
         if (entitlement is not null && (request.Quantity != 1 || !entitlement.CanPurchase(account, now) ||
-                MailboxService.HasPendingPaidGoods(account, offer.Id, now))) return null;
+                MailboxService.HasPendingPaidGoods(account, offer.Id, now, entitlement))) return null;
         var pointRewards = pointOffer?.At(now);
         var profile = AccountProgressFragments.Read(account, "accountInfo")!.AsObject();
         if (offer.RequiredLevel > 0 && ((int?)profile["sLv"] ?? 0) < offer.RequiredLevel) return null;
@@ -111,7 +111,7 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
             ? offer.Candidates!.SingleOrDefault(x => x.Value == request.Selection) : offer.Reward;
         if (!deferSelection && selected is null || offer.Reward.Type != 307 && request.Selection is not null) return null;
         var changed = new Dictionary<long, AccountItem>();
-        if (pointRewards is not null)
+        if (pointOffer is { Offer.PriceType: 6 })
         {
             if (!ShopPoints.TrySpend(account, checked((long)offer.Price * count))) return null;
         }
@@ -122,6 +122,12 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         }
 
         var rewards = new List<ShopReward>();
+        var reserveChest = entitlement?.Kind == WarPaidKind.LegendChest;
+        if (reserveChest)
+        {
+            WarPaidEntitlement.ReserveChest(account);
+            entitlement = entitlement! with { ChestReserved = true };
+        }
         var paidPackage = pointRewards is not null && (offer.Reward.Type == 103 || entitlement is not null);
         if (deferSelection)
             for (var copy = 0; copy < count; copy++)
@@ -175,7 +181,8 @@ public sealed class ShopService(IHeroGrowthAccountStore accounts, IReadOnlyDicti
         if (state[id] is null) state[id] = entry;
         AccountProgressFragments.Save(account, StateField, state);
         return new ShopPurchaseResult(offer.Id, offer.Limit > 0 ? limited + count : total,
-            rewards, changed.Values.ToArray(), Counts(state, now), emblemResult, SelectionDeferred: deferSelection);
+            rewards, changed.Values.ToArray(), Counts(state, now), emblemResult, SelectionDeferred: deferSelection,
+            CashBoxUpdated: reserveChest);
     }
 
     private bool Spend(Account account, JsonObject profile, ShopOffer offer, long cost,
