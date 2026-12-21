@@ -13,7 +13,6 @@ using MFFemulator.Server.Protocol.Alliance;
 using MFFemulator.Server.Protocol.TeamBattleArena;
 using MFFemulator.Server.Protocol.Timeline;
 using MFFemulator.Server.Protocol.Warzone;
-using MFFemulator.Server.Protocol.GiantBoss;
 using MFFemulator.Server.Protocol.WorldBoss;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
@@ -66,7 +65,7 @@ public static class GameEndpoints
         SpecialIconRequests specialIcons, StageCollectionRequests stageCollection, HeroAddonRequests heroAddon,
         UniformCollectionRequests uniformCollections, PlayerProfileRequests playerProfile, FriendshipRequests friendship,
         AllianceRequests alliance, TeamBattleArenaRequests teamBattleArena, TimelineRequests timeline, WarzoneRequests warzone,
-        GiantBossRequests giantBoss, HeroStrengthRequests heroStrength, PopularityRankRequests popularityRanks,
+        HeroStrengthRequests heroStrength, PopularityRankRequests popularityRanks,
         DailyAchievementRequests dailyAchievements,
         CancellationToken cancellationToken)
     {
@@ -126,12 +125,6 @@ public static class GameEndpoints
                     var allianceReply = await alliance.HandleAsync(session.Binding, allianceOperation, decoded.GetParameters(), cancellationToken);
                     if (allianceReply is not null)
                         return Results.Bytes(codec.WriteResponse(allianceReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
-                    break;
-                case var giantOperation when session is not null && GiantBossRequests.Handles(giantOperation):
-                    knownHandler = true;
-                    var giantReply = await giantBoss.HandleAsync(session.Binding, giantOperation, decoded.GetParameters(), now, cancellationToken);
-                    if (giantReply is not null)
-                        return Results.Bytes(codec.WriteResponse(giantReply.ToJsonString(), session.PacketKey, false), "application/octet-stream");
                     break;
                 case "ExchangeInfo" when session is not null:
                     var craftingAccount = await accounts.LoadGameAccountAsync(session.Binding, cancellationToken);
@@ -633,8 +626,6 @@ public static class GameEndpoints
                     }
                     else if (decoded.Operation == "RenewData")
                         shadowland.ProjectAccount(account, loginDesc, now);
-                    if (decoded.Operation == "RenewData")
-                        giantBoss.WriteInfo(loginDesc, account, now);
                     if (decoded.Operation == "GetAchievementList")
                         await zombie.IncludeObjectivesAsync(session.Binding, loginDesc, cancellationToken);
                     if (decoded.Operation is "Login" or "GetAchievementList")

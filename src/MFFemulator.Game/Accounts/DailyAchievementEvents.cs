@@ -17,7 +17,6 @@ public enum DailyAchievementActivity
     AllianceBattlePlayed = 68,
     WorldBossUltimatePlayed = 82,
     EnergySpent = 83,
-    GiantBossCleared = 122,
     DimensionRewardClaimed = 165,
     DimensionCleared = 166,
     StoryCleared = 183,
