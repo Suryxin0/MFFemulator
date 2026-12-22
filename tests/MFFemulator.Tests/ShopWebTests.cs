@@ -85,7 +85,8 @@ public sealed partial class ShopWebTests
                     services.GetRequiredService<MFFemulator.Game.CinematicBattle.CinematicBattleContent>(),
                     allianceDrawsPath: Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "alliance-shop-draws.json"),
                     mailbox: services.GetRequiredService<MailboxService>(), jarvis: services.GetRequiredService<JarvisContent>(),
-                    packages: services.GetRequiredService<ItemPackageContent>());
+                    packages: services.GetRequiredService<ItemPackageContent>(),
+                    eventQuestShopPath: Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "event-quest-shop.json"));
             }
             var originalRow = artifact["goods"]![AgentMarks.ToString()]!.AsObject();
             artifact["goods"]![AgentMarks.ToString()] = new JsonObject(originalRow.Reverse()

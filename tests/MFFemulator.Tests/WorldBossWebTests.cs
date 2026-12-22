@@ -287,7 +287,8 @@ public sealed partial class WarWebTests
     public async Task WorldBossDeckAndBattlePersistAndReplayWithoutChangingCounts()
     {
         var directory = TemporaryDirectory();
-        var clock = new BattleClock(3);
+        // Event task projections can expire independently of the saved battle receipt.
+        var clock = new BattleClock(3) { Now = new DateTimeOffset(2026, 12, 26, 3, 59, 58, TimeSpan.Zero) };
         try
         {
             string token, key, fight, finish;

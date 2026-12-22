@@ -67,11 +67,13 @@ public sealed class GameProtocolWebTests
         var directory = Path.Combine(Path.GetTempPath(), "mff-legacy-progress", Guid.NewGuid().ToString("N"));
         try
         {
-            await using var server = new TestServer(directory);
+            // During event 9652, login legitimately saves the event's login task.
+            var now = new DateTimeOffset(2026, 12, 26, 3, 0, 0, TimeSpan.Zero);
+            await using var server = new TestServer(directory, now);
             using var client = server.CreateClient();
             var accounts = server.Services.GetRequiredService<AccountAdministration>();
             var id = await accounts.CreateAsync("Legacy");
-            var session = await LoginAsync(client);
+            var session = await LoginAsync(client, now);
             var factory = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
             await using (var db = await factory.CreateDbContextAsync())
                 await db.Progress.Where(x => x.AccountId == id && x.Name != "tutorials").ExecuteDeleteAsync();
@@ -401,14 +403,18 @@ public sealed class GameProtocolWebTests
         Assert.Equal("", session.PacketKey);
     }
 
-    private async Task<GameSession> LoginAsync(HttpClient client)
+    private async Task<GameSession> LoginAsync(HttpClient client, DateTimeOffset? now = null)
     {
         using var response = await client.PostAsync("/NM/PreLogin", new StringContent(""));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(codec.ReadResponse(await response.Content.ReadAsByteArrayAsync(), null, false));
         Assert.Equal(0, json.RootElement.GetProperty("err").GetInt32());
-        Assert.InRange(json.RootElement.GetProperty("now").GetInt64(),
-            DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeSeconds(), DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeSeconds());
+        var actual = json.RootElement.GetProperty("now").GetInt64();
+        if (now is { } fixedTime)
+            Assert.Equal(fixedTime.ToUnixTimeSeconds(), actual);
+        else
+            Assert.InRange(actual, DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeSeconds(),
+                DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeSeconds());
         var desc = json.RootElement.GetProperty("desc");
         var session = desc.GetProperty("sessID").GetString()!;
         var clientId = desc.GetProperty("cID").GetString()!;
@@ -503,19 +509,18 @@ public sealed class GameProtocolWebTests
         return await client.PostAsync("/NM/FF", form);
     }
 
-    private sealed class TestServer(string directory) : WebApplicationFactory<Program>
+    private sealed class TestServer(string directory, DateTimeOffset? now = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseSetting("MFF:DataDirectory", directory);
             // These assertions compare the whole wallet across requests, including the projected countdown.
-            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(new ProtocolClock()));
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(new ProtocolClock(now ?? DateTimeOffset.UtcNow)));
         }
     }
 
-    private sealed class ProtocolClock : TimeProvider
+    private sealed class ProtocolClock(DateTimeOffset now) : TimeProvider
     {
-        private readonly DateTimeOffset now = DateTimeOffset.UtcNow;
         public override DateTimeOffset GetUtcNow() => now;
     }
 

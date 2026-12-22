@@ -23,7 +23,8 @@ public sealed partial class WarWebTests
 
         try
         {
-            string token, key;
+            string token, key, firstWinRequest;
+            JsonObject firstWinResult;
             long materialTotal;
             await using (var server = new WarServer(directory, draw: count => count - 1, clock: clock))
             using (var client = server.CreateClient())
@@ -57,9 +58,9 @@ public sealed partial class WarWebTests
                 Assert.Null(EventWinRow(loss, firstWinMission));
                 var (_, challenge) = await Finish(102001, 1, "challenge", challenge: true);
                 Assert.Null(EventWinRow(challenge, firstWinMission));
-                var (request, win) = await Finish(102001, 1, "won-ultimate-1");
-                Assert.Equal(1, (int)EventWinRow(win, firstWinMission)!["acc"]!);
-                await Send(client, token, key, request);
+                (firstWinRequest, firstWinResult) = await Finish(102001, 1, "won-ultimate-1");
+                Assert.Equal(1, (int)EventWinRow(firstWinResult, firstWinMission)!["acc"]!);
+                await Send(client, token, key, firstWinRequest);
                 clock.Now = clock.Now.AddDays(1);
                 for (var i = 2; i <= 6; i++)
                 {
@@ -111,6 +112,12 @@ public sealed partial class WarWebTests
                 clock.Now = DateTimeOffset.FromUnixTimeSeconds(1797951600);
                 var expired = await Send(client, token, key, "Login?");
                 Assert.DoesNotContain(expired["events"]!.AsArray(), row => (int?)row?["eventNo"] == eventNo);
+                var replay = await Send(client, token, key, firstWinRequest);
+                Assert.Null(EventWinRow(replay, firstWinMission));
+                Assert.Null(EventWinRow(replay, nextWinMission));
+                Assert.True(JsonNode.DeepEquals(firstWinResult["playRaidCnt"], replay["playRaidCnt"]));
+                Assert.NotNull(firstWinResult["rewardList"]);
+                Assert.True(JsonNode.DeepEquals(firstWinResult["rewardList"], replay["rewardList"]));
             }
         }
         finally
