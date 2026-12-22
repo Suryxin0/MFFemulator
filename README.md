@@ -263,6 +263,6 @@ python tools/traffic_summary.py --local --seconds 30
 
 ## 持续验证与后续安排
 
-GitHub Actions执行Windows/Ubuntu的Release构建、.NET、Python、迁移检查及对应PowerShell离线回归；仅使用仓库公开内容，不连接模拟器、不需要个人存档或游戏资源。托管结果以实际运行状态为准，本机干净公开文件导出验证已通过。
+GitHub Actions 在 Windows 上验证 Release 构建、核心协议与 GM 的 .NET 测试、Python、EF 迁移一致性和 PowerShell 离线回归。需要全量 .NET 回归时，从 Actions 的 **Public regression** 页面选择目标分支，点击 **Run workflow**。托管检查使用仓库公开内容，原版游戏实机验收单独记录。
 
 此前讨论的开发顺序、下一轮待确认事项及各功能的状态归属见 [开发路线](docs/next-development-roadmap-2026-12-16.md) 和 [状态归属](docs/state-ownership.md)。

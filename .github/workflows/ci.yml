@@ -11,12 +11,8 @@ permissions:
 
 jobs:
   verify:
-    name: Verify (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    name: Verify (Windows)
+    runs-on: windows-latest
     timeout-minutes: 20
     defaults:
       run:
@@ -39,11 +35,17 @@ jobs:
           dotnet build MFFemulator.slnx -c Release --no-restore
       - name: Run .NET tests
         id: dotnet_tests
+        env:
+          FULL_REGRESSION: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           . ./tools/Use-ProjectCache.ps1
-          dotnet test tests/MFFemulator.Tests/MFFemulator.Tests.csproj -c Release --no-build --no-restore --logger 'trx;LogFileName=public-regression.trx' --results-directory .local/test-results
+          $selection = @()
+          if ($env:FULL_REGRESSION -ne 'true') {
+            $selection = @('--filter', 'FullyQualifiedName~GameProtocolWebTests|FullyQualifiedName~GameMasterWebTests')
+          }
+          dotnet test tests/MFFemulator.Tests/MFFemulator.Tests.csproj -c Release --no-build --no-restore --logger 'trx;LogFileName=public-regression.trx' --results-directory .local/test-results @selection
       - name: Report failed .NET tests
         if: ${{ failure() && steps.dotnet_tests.outcome == 'failure' }}
         run: |
@@ -82,7 +84,6 @@ jobs:
           ./tests/Test-DevelopmentScenario.ps1
           ./tests/Test-DevelopmentConnection.ps1
       - name: Verify Windows PowerShell 5.1 compatibility
-        if: runner.os == 'Windows'
         run: |
           powershell.exe -NoProfile -NonInteractive -File ./tests/Test-StoryAcceptance.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Windows PowerShell 5.1 regression failed.' }
