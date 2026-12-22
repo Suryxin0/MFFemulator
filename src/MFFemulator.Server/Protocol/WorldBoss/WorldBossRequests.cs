@@ -202,6 +202,7 @@ internal sealed class WorldBossRequests(WorldBossService bosses, WorldBossConten
                 ["dReward"] = Reward(finish.Daily), ["mlReward"] = Reward(finish.Master), ["activeAbilityList"] = new JsonArray() };
         }
         StageCollectionRequests.WriteDrop(desc, finish.Collection);
+        if (finish.FuturePassPoints > 0) desc["addFuturePassPoint"] = finish.FuturePassPoints;
         return Reply(now, desc);
     }
 

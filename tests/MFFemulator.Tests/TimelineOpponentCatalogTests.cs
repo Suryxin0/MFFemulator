@@ -6,7 +6,7 @@ namespace MFFemulator.Tests;
 
 public sealed class TimelineOpponentCatalogTests
 {
-    private static readonly TimelineContent Content = new(1, "12.4.1", "fixture-hash", 5, 12, 3,
+    private static readonly TimelineContent Content = new(1, "12.4.1", "fixture-hash", 5, 12, 112, 3,
         Enumerable.Range(1, 6).Select(id => new TimelineLeague(id, 0, 0, id, 0, 0, id, 0)).ToArray());
 
     [Fact]

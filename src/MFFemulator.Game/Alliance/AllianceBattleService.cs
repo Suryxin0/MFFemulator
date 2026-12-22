@@ -45,10 +45,10 @@ public sealed record AllianceBattleFinish(long AllianceId, string GameKey, int S
     long Score, int? Step, int? Preset);
 public sealed record AllianceBattleFinished(AllianceView Alliance, AllianceBattleMode Mode, long PreviousScore,
     long CalculatedScore, AllianceBattleModeState State, IReadOnlyList<WarReward> Rewards, IReadOnlyList<AccountItem> Items,
-    AllianceWeeklyRanks Weekly);
+    AllianceWeeklyRanks Weekly, int FuturePassPoints = 0);
 
 public sealed partial class AllianceBattleService(IAllianceAccountStore accounts, AllianceService allianceService, AllianceContent content,
-    MailboxService mailbox)
+    MailboxService mailbox, FuturePassService? futurePass = null)
 {
     public const string ScoreFragment = "allianceBattle";
     private const string RunField = "allianceBattleRun";
@@ -120,7 +120,7 @@ public sealed partial class AllianceBattleService(IAllianceAccountStore accounts
                 saved[RunField]?.Deserialize<StoredStart>() is not { } start ||
                 start.AllianceId != request.AllianceId || start.Mode != request.Mode)
                 return null;
-            if (saved["finish"] is JsonObject prior) return prior;
+            if (saved["finish"] is JsonObject prior) return FuturePassService.ReplaySettlement(prior);
 
             var view = await allianceService.ViewAsync(directory, account.Id, request.AllianceId, cancel);
             if (view.Alliance is null || !AllianceService.IsMember(view.Membership, view.Alliance)) return null;
@@ -138,13 +138,18 @@ public sealed partial class AllianceBattleService(IAllianceAccountStore accounts
                 Math.Max(request.Step ?? 0, baseline.Step), start.Heroes, request.Preset);
             day[modeKey] = JsonSerializer.SerializeToNode(result);
             AccountProgressFragments.Save(account, ScoreFragment, fragment);
+            var passPoints = 0;
             if (mode is AllianceBattleMode.Normal or AllianceBattleMode.Relay)
+            {
                 DailyAchievementEvents.Record(account, DailyAchievementActivity.AllianceBattlePlayed);
+                passPoints = futurePass?.RecordStage(account, 15, now) ?? 0;
+            }
+            AchievementEvent.Record(account, AchievementActivity.AllianceBattle, (int)mode);
 
             var round = new CompletedBattle(account.Id, account.Generation, start.AllianceId, start.Day,
                 now, mode, request.Score, PlayerProfile.Nickname(account));
             var weekly = await ReadWeeklyAsync(directory, now, cancel, round);
-            var response = respond(account, new(view, mode, baseline.Score, request.Score, result, ready, items, weekly), now);
+            var response = respond(account, new(view, mode, baseline.Score, request.Score, result, ready, items, weekly, passPoints), now);
             if (deferred.Length != 0) saved["earnedPendingRewardDefinitions"] = JsonSerializer.SerializeToNode(deferred);
             saved["finish"] = response.DeepClone();
             run.ValueJson = saved.ToJsonString();

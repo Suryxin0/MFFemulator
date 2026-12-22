@@ -99,6 +99,8 @@ def extract(source_path: Path, output_path: Path, allow_progressed: bool = False
             ("growthMissionInfo", login, dict),
             ("guideTipPopUpList", login2, list),
             ("guideTipRewardList", login2, list),
+            ("sagInfo", login, dict),
+            ("userNextDayMissionInfo", login2, dict),
             ("lobbyThemeIDList", login2, list),
             ("currentLobbyThemeID", login2, int),
             ("vip", login, dict),

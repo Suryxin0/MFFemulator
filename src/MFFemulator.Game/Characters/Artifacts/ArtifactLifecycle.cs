@@ -153,6 +153,7 @@ public sealed partial class ArtifactService
         }
         var result = new JsonObject { ["updateItemList"] = updates };
         if (convert) result["attachedItemList"] = attachments;
+        else AchievementEvent.Record(account, AchievementActivity.DisassembleArtifact, amount: selected.Count);
         return result;
     }
 

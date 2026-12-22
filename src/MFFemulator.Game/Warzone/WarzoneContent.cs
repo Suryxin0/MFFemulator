@@ -14,7 +14,7 @@ public sealed record WarzoneContent(int UnlockStage, int StageId, int TokenId, i
     int DailyRewardCount, int RematchCount, int ScoreLimit, IReadOnlyList<WarzoneSeason> Seasons,
     IReadOnlyList<WarzoneLeague> Leagues, IReadOnlyList<WarzoneFightReward> Rewards,
     IReadOnlyList<WarzonePassReward> PassRewards, IReadOnlyDictionary<int, int> PassThresholds,
-    IReadOnlyDictionary<int, int> RerollGold)
+    IReadOnlyDictionary<int, int> RerollGold, int AutoClearTickets = 0)
 {
     private const int TargetRegion = 1;
 
@@ -63,7 +63,8 @@ public sealed record WarzoneContent(int UnlockStage, int StageId, int TokenId, i
         return new(Number(configuration, "UNLOCK_WARZONE"), Number(configuration, "WARZONE_STAGE_ID"),
             Number(configuration, "WARZONE_TOKEN_ITEM_ID"), Number(root, "cardGroup"), Number(configuration, "WARZONE_PLACEMENT_COUNT"),
             Number(configuration, "WARZONE_REWARD_DAILY_MAX"), Number(configuration, "WARZONE_RESTART_MAX"),
-            Number(configuration, "WARZONE_POINT_LIMIT"), seasons, leagues, rewards, pass, thresholds, reroll);
+            Number(configuration, "WARZONE_POINT_LIMIT"), seasons, leagues, rewards, pass, thresholds, reroll,
+            (int?)root["autoClearTickets"] ?? 0);
     }
 
     private static WarReward Reward(JsonObject row) => new(Number(row, "RewardType"), Number(row, "RewardValue"), Number(row, "RewardQty"));

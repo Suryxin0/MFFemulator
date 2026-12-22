@@ -21,7 +21,9 @@ public sealed partial class AccountAdministration(
     TimeProvider clock,
     string backupDirectory,
     EpicQuestActivities? epicActivities = null, BurningRecovery? burning = null,
-    DailyAchievementContent? dailyAchievements = null, PopularityRanking? popularity = null) : IAccountAdministration, IGameAccountStore,
+    DailyAchievementContent? dailyAchievements = null, PopularityRanking? popularity = null,
+    AchievementContent? achievements = null, GuidedTaskContent? guidedTasks = null,
+    PassContent? passContent = null, TimedActivityContent? timedActivities = null) : IAccountAdministration, IGameAccountStore,
     IStoryAccountStore, IHeroGrowthAccountStore, IGameMasterStore, IZombieAccountStore, ICinematicAccountStore,
     IAllianceAccountStore, IFriendshipStore, IDisposable
 {
@@ -454,6 +456,10 @@ public sealed partial class AccountAdministration(
             var result = await operation(account, db, now, cancellationToken);
             if (result is null) return null;
             if (thresholdsBefore is not null) popularity!.RecordHeroThresholds(account, thresholdsBefore, now);
+            if (guidedTasks is not null) GrowthMissionService.RecordEvents(account, guidedTasks);
+            if (achievements is not null) Achievements.ApplyEvents(account, achievements);
+            if (timedActivities is not null) TimedActivities.ApplyEvents(account, timedActivities, now);
+            if (passContent is not null) WeeklyPassService.Apply(account, passContent, now);
             if (dailyAchievements is not null) DailyAchievements.Apply(account, dailyAchievements, now);
             epicActivities?.Apply(account);
             foreach (var (fragment, original) in defaults)

@@ -104,6 +104,11 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
             return storyPieces.ComposeAsync(session, theme, difficulty, serial, kind, count, exchange, fingerprint,
                 StoryComposeReply, cancellationToken);
         }
+        if (operation == "GetAdditionalHero")
+            return Number(fields, "group", out var rewardGroup)
+                ? epic.ClaimAdditionalHeroAsync(session, rewardGroup, (hero, now) => Reply(now, new() { ["getHero"] = hero }),
+                    cancellationToken)
+                : Task.FromResult<JsonObject?>(null);
         if (operation is "GetEpicQuestAdditionalReward" or "GetEpicQuestAdditionalRewardAll")
         {
             if (!Number(fields, "eqgi", out var group)) return Task.FromResult<JsonObject?>(null);
@@ -295,6 +300,7 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         WriteShield(desc, result.Shield);
         WriteEpicSearch(desc, result.EpicSearchGroups ?? []);
         if (result.EpicProgressChanged) desc["eqInfo"] = epic.Info(account);
+        if (result.FuturePassPoints > 0) desc["addFuturePassPoint"] = result.FuturePassPoints;
         return Reply(now, desc);
     }
 
@@ -349,6 +355,7 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         desc["isSendMail"] = result.Mailed ? 3 : 0;
         if (result.Mailed) desc["unreadMailCount"] = MailboxService.Count(account, now);
         if (result.EpicProgressChanged) desc["eqInfo"] = epic.Info(account);
+        if (result.FuturePassPoints > 0) desc["addFuturePassPoint"] = result.FuturePassPoints;
         return Reply(now, desc);
     }
 
@@ -425,6 +432,7 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         }
         WriteEpicSearch(desc, result.Clears.SelectMany(clear => clear.EpicSearchGroups ?? []));
         if (result.EpicProgressChanged) desc["eqInfo"] = epic.Info(account);
+        if (result.FuturePassPoints > 0) desc["addFuturePassPoint"] = result.FuturePassPoints;
         return Reply(now, desc);
     }
 
@@ -549,6 +557,7 @@ internal sealed class WarResponses(WarBattleService battles, WarMissionService m
         desc["firstRewardList"] = RewardRows(result.First.Rewards);
         StageCollectionRequests.WriteDrop(desc, result.Collection);
         WriteShield(desc, result.Shield);
+        if (result.FuturePassPoints > 0) desc["addFuturePassPoint"] = result.FuturePassPoints;
         if (result.ClearTicketsLeft is { } remaining) desc["clearTicketsLeft"] = remaining;
         desc["isSendMail"] = result.Mailed ? 1 : 0;
         if (result.Mailed) desc["unreadMailCount"] = MailboxService.Count(account, now);

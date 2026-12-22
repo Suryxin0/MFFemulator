@@ -10,7 +10,7 @@ from extract_artifact_content import keyed, multimap, unique
 
 TABLES = {
     "GAME_CONFIG", "ITEM", "ITEM_CONVERT", "RANDOM_OPTION", "SWORD_BREAK", "SWORD_CONTENTS",
-    "SWORD_CONVERT", "SWORD_ENCHANT", "SWORD_ENCHANT_ELEMENT", "SWORD_ENCHANT_OPTION",
+    "SWORD_CONVERT", "SWORD_ENCHANT", "SWORD_ENCHANT_ELEMENT", "SWORD_ENCHANT_OPTION", "SWORD_PICK",
     "SWORD_ENCHANT_UNDO", "SWORD_OPTION_FIX",
 }
 
@@ -75,6 +75,9 @@ def build(tables, catalog, digest):
     if elements != list(range(1, len(elements) + 1)) or any(
             items[forms[e]["convertId"]]["useValue"] != e or forms[e]["level"] != levels[-1] for e in elements):
         raise ValueError("sword forms do not match the element layout")
+    picks = keyed(tables["SWORD_PICK"])
+    if {(row["type"], row["level"]) for row in picks.values()} != {(e, n) for e in elements for n in levels}:
+        raise ValueError("sword pick levels and elements do not match the sword forms")
 
     choices = unique(tables["SWORD_ENCHANT_OPTION"]["list"], lambda row: (row["type"], row["level"]), "sword option")
     if choices.keys() != {(e, n) for e in elements for n in levels}:
@@ -108,10 +111,11 @@ def build(tables, catalog, digest):
     undo = keyed(tables["SWORD_ENCHANT_UNDO"])
     fixes = keyed(tables["SWORD_OPTION_FIX"])
     sellable = blanks | {r["convertId"] for r in forms.values()} | growth_materials
-    return dict(schemaVersion=2, sourceVersion=catalog["clientVersion"], bundleSha256=digest,
+    return dict(schemaVersion=3, sourceVersion=catalog["clientVersion"], bundleSha256=digest,
                 probabilityRevision=catalog["probVersion"], blankId=blank, swordId=sword, maxLevel=levels[-1],
                 sellPrices={i: items[i]["sellPrice"] for i in sorted(sellable)},
                 forms={e: row["convertId"] for e, row in sorted(forms.items())},
+                picks={i: dict(level=row["level"], element=row["type"]) for i, row in picks.items()},
                 enchant=enchant, runeWeights=weights, breaks=breaks, conversion=conversion[0],
                 optionGroups={e: {n: choices[e, n]["optionGroupId"] for n in levels} for e in elements},
                 options={group: option_rows[group] for group in sorted(option_rows)},

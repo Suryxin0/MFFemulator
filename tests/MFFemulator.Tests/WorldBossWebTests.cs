@@ -246,11 +246,23 @@ public sealed partial class WarWebTests
             {
                 var start = await Send(client, token, key,
                     $"StartWorldBossRaid?rID={requiredRaid}&rType=4&heroes={heroes}&helper={helpers}&challengeMode=1&cKey=wb-challenge-{i}");
+                var health = i == 1 ? 99 : 100;
                 var outcome = await Send(client, token, key,
-                    $"FinishWorldBossRaid?gameKey={start["gameKey"]}&finishType=1&clearTime=30&totalRemainHP=100&cKey=wb-challenge-win-{i}");
+                    $"FinishWorldBossRaid?gameKey={start["gameKey"]}&finishType=1&clearTime=30&totalRemainHP={health}&cKey=wb-challenge-win-{i}");
                 Assert.Equal(0, (int)outcome["playRaidCnt"]!);
                 Assert.Equal(0, (int)Raid(outcome, target.RaidId)["isActive"]!);
+                if (i == 1)
+                {
+                    var achievements = (await Send(client, token, key, "GetAchievementList?"))["achievement"]!.AsArray();
+                    Assert.DoesNotContain(achievements, row => (int?)row?["achID"] == 37220);
+                }
             }
+
+            var permanent = (await Send(client, token, key, "GetAchievementList?"))["achievement"]!.AsArray();
+            Assert.Equal(1, (int)Assert.Single(permanent, row => (int?)row?["achID"] == 37220)!["state"]!);
+            Assert.DoesNotContain(permanent, row => (int?)row?["achID"] == 33120);
+            var fullHealthClaim = await Send(client, token, key, "GetAchievementReward?achievementID=37220&cKey=wb-full-health");
+            Assert.Equal(37220, (int)fullHealthClaim["completeAchievementID"]!);
 
             const string claim = "CompleteBossRaidAchievement?raidID=1104010&type=0&cKey=wb-missions";
             var first = await Send(client, token, key, claim);
@@ -640,6 +652,26 @@ public sealed partial class WarWebTests
             Assert.Equal(1, (int)Raid(rareFinish, 500000)["isOpen"]!);
             Assert.Single((await Send(client, token, key, "GetMailList?"))["mailList"]!.AsArray(),
                 row => (int?)row?["aID"] == 1599 && (int?)row?["aType"] == 300);
+
+            awardRare = false;
+            JsonObject? masteryGrant = null;
+            // The earlier fixture prepared entry only. Earn every subsequent mastery point in a real settlement.
+            for (var attempt = 0; attempt < 7 && masteryGrant is null; attempt++)
+            {
+                clock.Now = clock.Now.AddDays(1);
+                var started = await Send(client, token, key,
+                    $"StartWorldBossRaid?rID=2106001&heroes=MywwLDA%3D&cKey=wb-mythic-conquest-{attempt}");
+                var finishWire = $"FinishWorldBossRaid?gameKey={started["gameKey"]}&finishType=1&remainTime=250000";
+                var finished = await Send(client, token, key, finishWire);
+                if (finished["rewardList"]?["mlReward"]?["attachedItemList"] is not JsonArray rewards ||
+                    rewards.SingleOrDefault(row => (int?)row?["value"] == 1330003) is not JsonObject reward) continue;
+                masteryGrant = reward;
+                Assert.True(JsonNode.DeepEquals(finished, await Send(client, token, key, finishWire)));
+            }
+            Assert.NotNull(masteryGrant);
+            Assert.Equal(50, (int)masteryGrant["qty"]!);
+            var after = await Send(client, token, key, "Login?");
+            Assert.Equal(50, (int)Assert.Single(after["inventory"]!.AsArray(), row => (int?)row?["id"] == 1330003)!["qty"]!);
         }
         finally
         {

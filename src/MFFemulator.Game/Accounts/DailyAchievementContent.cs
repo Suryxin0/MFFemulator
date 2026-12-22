@@ -5,7 +5,7 @@ using MFFemulator.Game.Story;
 namespace MFFemulator.Game.Accounts;
 
 public sealed record DailyAchievementDefinition(int Id, int Group, DailyAchievementActivity Activity, int Goal,
-    int Value1, int Value2, WarReward[] Rewards);
+    int Value1, int Value2, WarReward[] Rewards, int PassPoints = 0);
 
 public sealed record DailyAchievementContent(int SchemaVersion, string SourceVersion, string BundleSha256,
     int[] StarterTasks, DailyAchievementDefinition[] Definitions)

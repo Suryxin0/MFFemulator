@@ -3,6 +3,7 @@ using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Inventory;
 using MFFemulator.Game.Story;
+using MFFemulator.Game.WorldEvent;
 using MFFemulator.Game.Warzone;
 using MFFemulator.Server.Protocol.Warzone;
 
@@ -12,7 +13,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
     EmblemService? emblems = null, SquadService? squads = null, ShopResponses? shop = null, WarMissionService? missions = null,
     DynamicStoryService? dynamicStory = null, DispatchService? dispatch = null, EpicQuestService? epic = null,
     HiddenStoryService? hiddenStory = null, WarBattleService? battles = null, PowerSavingThemeService? themes = null,
-    WarzoneService? warzone = null, LobbyThemeService? lobbyThemes = null)
+    WarzoneService? warzone = null, LobbyThemeService? lobbyThemes = null,
+    WorldEventSchedule? worldEvent = null)
 {
     public JsonObject Project(string operation, Account account, long now,
         IReadOnlyDictionary<string, string>? parameters = null)
@@ -55,6 +57,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         {
             // The client rebuilds the same term list from AttendanceInfo after login.
             WriteTermServices(account, desc);
+            if (progress.TryGetValue("userNextDayMissionInfo", out var nextDay))
+                desc["userNextDayMissionInfo"] = JsonNode.Parse(nextDay);
             return response;
         }
 
@@ -64,6 +68,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
             if (progress.TryGetValue("achievementList", out var achievements) &&
                 JsonNode.Parse(achievements)?["progressList"] is JsonArray entries)
                 desc["achievement"] = entries.DeepClone();
+            if (progress.TryGetValue("nextMissionGroupIDList", out var nextDayGroups))
+                desc["nextMissionGroupIDList"] = JsonNode.Parse(nextDayGroups);
             desc["energy"] = ugi["ge"]!.DeepClone();
             desc["maxEnergy"] = ugi["gmaxE"]!.DeepClone();
             desc["energyChargeTime"] = ugi["geCTime"]!.DeepClone();
@@ -79,6 +85,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
 
         if (operation == "Login2")
         {
+            if (progress.TryGetValue("userNextDayMissionInfo", out var nextDay))
+                desc["userNextDayMissionInfo"] = JsonNode.Parse(nextDay);
             foreach (var field in new[] { AccountGuideService.TipPopupField, AccountGuideService.TipRewardField })
                 if (progress.TryGetValue(field, out var guides)) desc[field] = JsonNode.Parse(guides);
             if (themes is not null) PowerSavingThemeResponses.WriteList(desc, themes.Project(account));
@@ -90,6 +98,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
                 desc["swordContents"] = JsonNode.Parse(swordContents);
             desc[UniformService.FirstPurchaseField] = UniformService.FirstPriceEligible(account) ? 1 : 0;
             shop?.WriteCounts(desc, account, now);
+            ShopResponses.WriteRelay(desc, account);
+            ShopResponses.WriteLoyalty(desc, account);
             shop?.WriteMileage(desc, account, now);
             shop?.WriteFirstPurchase(desc, account);
             shop?.WriteEpicGoods(desc);
@@ -114,6 +124,7 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
         }
         if (operation == "Login")
         {
+            if (worldEvent is not null) desc["worldEventId"] = worldEvent.CurrentOrNext(now).Id;
             if (progress.TryGetValue("achievementList", out var achievements))
                 desc["achievementList"] = JsonNode.Parse(achievements);
             if (progress.TryGetValue("repIconList", out var repIcons))
@@ -123,6 +134,8 @@ public sealed class AccountResponses(StartupResponses responses, ComicCardServic
             UniformCollectionRequests.WriteProgress(desc, account);
             if (progress.TryGetValue(AccountGuideService.GrowthMissionField, out var growthMission))
                 desc[AccountGuideService.GrowthMissionField] = JsonNode.Parse(growthMission);
+            if (progress.TryGetValue("sagInfo", out var academy))
+                desc["sagInfo"] = JsonNode.Parse(academy);
             foreach (var field in new[] { "vip", "fInfo" })
                 if (progress.TryGetValue(field, out var saved)) desc[field] = JsonNode.Parse(saved);
             if (missions is not null)

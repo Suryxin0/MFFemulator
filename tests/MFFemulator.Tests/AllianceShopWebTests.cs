@@ -61,6 +61,10 @@ public sealed partial class WarWebTests
                 for (var copy = 0; copy < 4; copy++)
                     await FriendSend(client, leader,
                         $"ContributeAllianceShop?guID={guild}&cQty=50000&isn=0&qty=0&iID=0&ty=0&cKey=shop-donate-{copy}");
+                await FriendSend(client, leader, $"ContributeAllianceShop?guID={guild}&cQty=50000&isn=0&qty=0&iID=0&ty=0&cKey=shop-donate-3");
+                var achievements = (await FriendSend(client, leader, "GetAchievementList?"))["achievement"]!.AsArray();
+                var donated = Assert.Single(achievements, row => (int?)row?["achID"] == 90090)!;
+                Assert.Equal(200_000, (int)donated["acc"]!);
 
                 var login = await FriendSend(client, leader, "Login?");
                 var originalEnergy = (long)login["ugi"]!["ge"]!;

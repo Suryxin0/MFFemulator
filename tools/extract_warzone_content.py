@@ -40,7 +40,9 @@ def extract(bundle: Path, output: Path) -> None:
     if missing := TABLES - tables.keys():
         raise ValueError(f'Missing Otherworld tables: {sorted(missing)}')
     battle_stage = tables['GAME_CONFIG']['WARZONE_STAGE_ID']
-    stage_type, = (row['stageType'] for row in asset_tables['STAGE']['values'] if row['stageId'] == battle_stage)
+    stage, = (row for row in asset_tables['STAGE']['values'] if row['stageId'] == battle_stage)
+    stage_type = stage['stageType']
+    auto_tickets = stage['clearTicketConsumption'] if stage['enableAutoStage'] else 0
     card_group, = (group for group, entries in multimap(asset_tables['CARD_CONTENTS']).items()
                    if any(entry['stageType'] == stage_type for entry in entries))
     artifact = {
@@ -48,6 +50,7 @@ def extract(bundle: Path, output: Path) -> None:
         'sourceVersion': '12.4.1',
         'bundleSha256': hashlib.sha256(bundle.read_bytes()).hexdigest(),
         'cardGroup': card_group,
+        'autoClearTickets': auto_tickets,
         # Observed in the 12.4.1 region 1 SyncData for season 24.
         'observedRankCalculationSeconds': {'24': 7200},
         'tables': tables,

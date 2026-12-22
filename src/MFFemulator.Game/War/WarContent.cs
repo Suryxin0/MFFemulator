@@ -33,6 +33,7 @@ public sealed record EpicResearch(int Id, int Group, int ItemType, int Item, int
     int Kind, int Target, int SecondItemType, int SecondItem, int SkipUnits, int SkipPrice,
     int SecondSkipUnits, int SecondSkipPrice);
 public sealed record EpicCollectionPart(int Id, int RequiredQuantity);
+public sealed record EpicConditionalHero(int Reward, int HeroGroup, int Grade, int Mastery, int Level, int Tier);
 public sealed record DispatchGrowth(int Score, int ExperienceRate, int RewardRate);
 public sealed record DispatchLevel(int Level, int RequiredExperience, WarReward Reward, int RewardRate);
 public sealed record DispatchStoreLevel(int Level, int ShieldLevel, int Gold, WarReward[] Materials, int Slots,
@@ -93,6 +94,8 @@ public sealed record WarContent(
     public required int StoryComposeMaximum { get; init; }
     public required HiddenStoryContent HiddenStory { get; init; }
     public required IReadOnlyDictionary<int, Dictionary<int, CraftingHeroChoice>> EpicStarterChoices { get; init; }
+    public ILookup<int, EpicConditionalHero> EpicConditionalHeroes { get; init; } =
+        Array.Empty<EpicConditionalHero>().ToLookup(_ => 0);
     public required ILookup<int, WarReward> EpisodeExtraRewards { get; init; }
     public required IReadOnlyDictionary<int, int> EpisodeExtraAbilities { get; init; }
     public required BurningRules Burning { get; init; }
@@ -303,6 +306,11 @@ public sealed record WarContent(
             StoryCombineMaximum = (int)content["storyCombineMaximum"]!,
             StoryComposeMaximum = (int)content["storyComposeMaximum"]!,
             HiddenStory = HiddenStoryContent.Load(content),
+            EpicConditionalHeroes = (content["HERO_GET_CONDITION"] is null ? [] : Rows("HERO_GET_CONDITION"))
+                .ToLookup(row => Number(row, "groupId"), row => new EpicConditionalHero(Number(row, "rewardHeroId"),
+                    Number(row, "conditionHeroGroup"), Number(row, "conditionHeroGrade"),
+                    Number(row, "conditionHeroAwaken"), Number(row, "conditionHeroLevel"),
+                    Number(row, "conditionHeroTier"))),
             EpicStarterChoices = content["epicStarterChoices"]!
                 .Deserialize<Dictionary<int, Dictionary<int, CraftingHeroChoice>>>(JsonSerializerOptions.Web)!,
             EpisodeExtraRewards = Rows("DYNAMIC_REWARD").Where(row => Number(row, "type") == 2)

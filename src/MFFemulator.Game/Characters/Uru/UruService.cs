@@ -285,6 +285,7 @@ public sealed class UruService(IHeroGrowthAccountStore accounts, UruContent cont
                 updates[row.InstanceId] = Project(row);
         }
         Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.UruCombined, count);
+        AchievementEvent.Record(account, AchievementActivity.CombineUru, amount: count);
         return new JsonObject
         {
             ["materialItemList"] = inputs, ["attachList"] = attaches, ["updateItemList"] = ToArray(updates.Values),
@@ -334,6 +335,7 @@ public sealed class UruService(IHeroGrowthAccountStore accounts, UruContent cont
         }
         if (attempts == 0) return null;
         Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.UruCombined, attempts);
+        AchievementEvent.Record(account, AchievementActivity.CombineUru, amount: attempts);
         gear.Save();
         var response = GearReply(gear);
         response["slotNo"] = position; response["success"] = accepted;

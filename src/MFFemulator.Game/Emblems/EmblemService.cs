@@ -9,6 +9,7 @@ using MFFemulator.Game.Inventory;
 namespace MFFemulator.Game.Accounts;
 
 public abstract record EmblemAction;
+public sealed record MakeEmblem(int Id) : EmblemAction;
 public sealed record GrowEmblem(int Id, int TargetLevel, long MapSerial, long CommonSerial) : EmblemAction;
 public sealed record ClaimEmblemCollection(int Collection, int GradeTotal) : EmblemAction;
 public sealed record ClaimEmblemSupport : EmblemAction;
@@ -52,6 +53,7 @@ public sealed partial class EmblemService(IHeroGrowthAccountStore accounts, Embl
             var state = Read(account);
             var desc = action switch
             {
+                MakeEmblem x => Make(account, state, x),
                 GrowEmblem x => Grow(account, state, x),
                 ClaimEmblemCollection x => ClaimCollection(account, state, x, now),
                 ClaimEmblemSupport => ClaimSupport(account, state, now),
@@ -80,6 +82,34 @@ public sealed partial class EmblemService(IHeroGrowthAccountStore accounts, Embl
         foreach (var field in new[] { Emblems, Claims, Slots })
             if (!state.ContainsKey(field)) state[field] = new JsonArray();
         return state;
+    }
+
+    private JsonObject? Make(Account account, JsonObject state, MakeEmblem action)
+    {
+        if (!data.Emblems.TryGetValue(action.Id, out var definition)) return null;
+        var owned = state[Emblems]!.AsArray();
+        var emblem = owned.OfType<JsonObject>().SingleOrDefault(x => (int?)x["emblemID"] == action.Id);
+        var updates = new JsonArray();
+        if (emblem is null)
+        {
+            var material = definitions[definition.MapId];
+            var stacks = account.Items.Where(x => x.ItemId == material.ItemId && x.ItemType == material.ItemType && x.Quantity > 0)
+                .OrderBy(x => x.InstanceId).ToArray();
+            if (stacks.Sum(x => x.Quantity) < definition.EmblemToMapQty) return null;
+
+            long remaining = definition.EmblemToMapQty;
+            foreach (var stack in stacks)
+            {
+                if (remaining == 0) break;
+                var used = Math.Min(stack.Quantity, remaining);
+                InventoryChanges.Consume(account, stack, used);
+                updates.Add(InventoryChanges.ProjectItem(stack));
+                remaining -= used;
+            }
+            emblem = new JsonObject { ["emblemID"] = action.Id, ["level"] = 1 };
+            owned.Add(emblem);
+        }
+        return new() { [StateField] = state.DeepClone(), ["emblemInfo"] = emblem.DeepClone(), ["updateItemList"] = updates };
     }
 
     private JsonObject? Grow(Account account, JsonObject state, GrowEmblem action)

@@ -8,6 +8,7 @@ internal static class EmblemRequests
 {
     public static EmblemAction? Parse(string operation, IReadOnlyDictionary<string, string> p) => operation switch
     {
+        "MakeEmblem" when Int(p.GetValueOrDefault("emblem"), out var id) => new MakeEmblem(id),
         "LevelUpEmblem" when Int(p.GetValueOrDefault("emblemID"), out var id) &&
             Int(p.GetValueOrDefault("targetLevel"), out var level) &&
             Serial(p.GetValueOrDefault("material1ISN"), out var map) &&

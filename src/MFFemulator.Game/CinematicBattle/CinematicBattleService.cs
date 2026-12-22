@@ -129,6 +129,7 @@ public sealed class CinematicBattleService(IStoryAccountStore battles, IAccountR
                 AwardBonuses(account, stage, request, totalScore, rewards, now, bonus);
                 stageInfo["cinematicRewardList"] = rewards.DeepClone();
                 StoryClearProgress.RecordClear(account, stageInfo, stage.StageId, rank: 0);
+                AchievementEvent.Record(account, AchievementActivity.ClearCinematicBattle, stage.StageId);
                 best = SaveBestScore(account, stageKey, best, totalScore);
                 collection = collections.RollClear(account, stage.StageId, StageType, now);
             }

@@ -35,6 +35,12 @@ internal sealed class TimelineRequests(ITimelineAccountStore store, TimelineStat
                 (_, directory, now, ct) => OpponentAsync(directory, id, opponentLeague, summary == 1, now, ct), token),
         "GetArenaHistory" => store.ReadTimelineAsync<JsonObject>(session, (account, _, now, _) => Task.FromResult<JsonObject?>(
             Reply(now, History(account))), token),
+        "GetArenaCheerHistory" => store.ReadTimelineAsync<JsonObject>(session, (account, _, now, _) => Task.FromResult<JsonObject?>(
+            Reply(now, new() { ["cheerUpHistory"] = HistoryRows(account, "cheerUpHistory") })), token),
+        "ArenaBuffShopGetInfo" => store.ReadTimelineAsync<JsonObject>(session, (account, _, now, _) => Task.FromResult<JsonObject?>(
+            Reply(now, BuffShop(account))), token),
+        "GetArenaBuffPoint" => store.ReadTimelineAsync<JsonObject>(session, (_, directory, now, ct) =>
+            BuffPointAsync(directory, now, ct), token),
         "GetArenaBuddyRankList" or "GetArenaAllianceRankList" => store.ReadTimelineAsync<JsonObject>(session,
             (account, directory, now, ct) => SocialRankAsync(account.Id, directory, operation == "GetArenaBuddyRankList", now, ct), token),
         "RenewalMatchingArena" when Number(fields, "isFree", out var free) && Number(fields, "currentDeckNo", out var matchDeck) &&
@@ -48,6 +54,28 @@ internal sealed class TimelineRequests(ITimelineAccountStore store, TimelineStat
         "RechargeArenaKey" when Number(fields, "type", out _) => battles.RechargeAsync(session, ReceiptKey(fields), Recharged, token),
         _ => Task.FromResult<JsonObject?>(null),
     };
+
+    private async Task<JsonObject?> BuffPointAsync(ITimelineDirectory directory, long now, CancellationToken token)
+    {
+        var items = await directory.InventoryRowsAsync(content.BuffPointItem, token);
+        return Reply(now, new()
+        {
+            ["buffPoint"] = items.Sum(item => item.Quantity),
+            ["updateItemList"] = new JsonArray(items.Select(item => (JsonNode)InventoryChanges.ProjectItem(item)).ToArray()),
+        });
+    }
+
+    private static JsonObject BuffShop(Account account)
+    {
+        var saved = TimelineState.Saved(account)?["buffShop"] as JsonObject;
+        var desc = new JsonObject { ["buffShopList"] = (saved?["buffShopList"] as JsonArray)?.DeepClone() ?? new JsonArray() };
+        foreach (var field in new[] { "shopLevel", "resetCount" })
+            if (saved?[field] is { } value) desc[field] = value.DeepClone();
+        return desc;
+    }
+
+    private static JsonNode HistoryRows(Account account, string field) =>
+        (TimelineState.Saved(account)?[field] as JsonArray)?.DeepClone() ?? new JsonArray();
 
     private async Task<JsonObject?> InfoAsync(Account account, ITimelineDirectory directory, long now, CancellationToken token)
     {
@@ -174,7 +202,7 @@ internal sealed class TimelineRequests(ITimelineAccountStore store, TimelineStat
                 items.Add(removed);
             }
         }
-        return Reply(now, new()
+        var desc = new JsonObject
         {
             ["gameKey"] = battle.GameKey, ["win"] = battle.Result,
             ["prevArenaPoint"] = battle.PreviousPoints, ["addArenaPoint"] = battle.AddedPoints,
@@ -185,7 +213,9 @@ internal sealed class TimelineRequests(ITimelineAccountStore store, TimelineStat
             ["maxDailyRewardCnt"] = TimelineBattleService.DailyRewardLimit,
             ["attachedItemList"] = attached, ["updateItemList"] = items, ["isSendMail"] = 0,
             ["ugi"] = CurrencyChanges.Project(account), ["nslc"] = new JsonArray(),
-        });
+        };
+        if (battle.FuturePassPoints > 0) desc["addFuturePassPoint"] = battle.FuturePassPoints;
+        return Reply(now, desc);
     }
 
     private static string? ReceiptKey(IReadOnlyDictionary<string, string> fields) =>

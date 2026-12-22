@@ -8,10 +8,12 @@ using MFFemulator.Game.Inventory;
 namespace MFFemulator.Game.Story;
 
 public sealed record WarMissionRewards(IReadOnlyList<WarReward> Rewards, IReadOnlyList<AccountItem> Items);
-public sealed record DimensionRewardClaim(WarMissionRewards Rewards, bool EpicProgressChanged, bool Mailed);
+public sealed record DimensionRewardClaim(WarMissionRewards Rewards, bool EpicProgressChanged, bool Mailed,
+    int FuturePassPoints = 0);
 
 public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarContent content,
-    RewardInventory inventory, MailboxService mailbox, JsonObject initialDimension, EpicQuestActivities activities)
+    RewardInventory inventory, MailboxService mailbox, JsonObject initialDimension, EpicQuestActivities activities,
+    FuturePassService? futurePass = null)
 {
     private const string DimensionState = "fInfo";
     private const string DimensionWindow = "dimensionContributionWindow";
@@ -69,7 +71,7 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
         {
             var key = fingerprint is null ? null : "dimension:GetFarmingMissionReward:" + fingerprint;
             if (key is not null && await receipts.FindAsync(key, token) is { } saved)
-                return JsonNode.Parse(saved.ValueJson)!.AsObject();
+                return FuturePassService.ReplaySettlement(JsonNode.Parse(saved.ValueJson)!.AsObject());
             var state = DimensionInfo(account, now);
             var available = (int?)state["accScore"] ?? 0;
             var id = (int?)state["nextRewardMissioID"] ?? 0;
@@ -103,7 +105,8 @@ public sealed class WarMissionService(IHeroGrowthAccountStore accounts, WarConte
             SaveDimension(account, state, now);
             DailyAchievementEvents.Record(account, DailyAchievementActivity.DimensionRewardClaimed, claimed);
             var epicChanged = EpicQuestService.RecordDimensionRewards(account, content, claimed);
-            var response = respond(account, new(new(rewards, items.Values.ToArray()), epicChanged, mailed), now);
+            var passPoints = futurePass?.RecordActivity(account, 6, now, claimed) ?? 0;
+            var response = respond(account, new(new(rewards, items.Values.ToArray()), epicChanged, mailed, passPoints), now);
             if (key is not null) receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = response.ToJsonString() });
             return response;
         }, cancellationToken);

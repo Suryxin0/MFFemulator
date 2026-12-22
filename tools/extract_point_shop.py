@@ -7,6 +7,7 @@ import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path
+from urllib.parse import unquote
 
 import UnityPy
 
@@ -49,10 +50,18 @@ def vip_thresholds(bundle):
     return [amount for _, amount in rows]
 
 
-def build(rows, names, tables, odds, bonuses, conditional, version, digest, client_version, input_hashes, vip):
+def build(rows, names, tables, odds, bonuses, conditional, version, digest, client_version, input_hashes, vip,
+          renewals=None):
     goods = unique((r for r in rows if r[4] == 6), lambda r: r[1], "cash product")
     packs = keyed(tables["ITEM_PACKAGE"])
     abilities = keyed(tables["ACTION_ABILITY"])
+    renewal_by_goods = {row["goodsId"]: row for row in (renewals or [])}
+    term_groups = {
+        11089: 4,   # Daily bonus crystals.
+        11090: 307, # Daily biometric selection.
+        11091: 307, # Daily X-gene selection.
+        11092: 28,  # Daily boost points.
+    }
     quest_table = tables["EPIC_QUEST_SET"]
     entitlements = {row["deluxeAbility"]: (1, row["epicQuestGroup"])
                     for row in quest_table.get("values", quest_table.get("list", [])) if row["deluxeAbility"]}
@@ -80,6 +89,22 @@ def build(rows, names, tables, odds, bonuses, conditional, version, digest, clie
     for key, row in sorted((goods | standard_war).items()):
         crystals = row[2] == 5 and row[27] == 4 and row[28] == 0 and row[29] > 0
         war = None
+        term = None
+        if row[2] == 15 and row[27] == 103 and row[29] == 1 and row[13] in abilities and key in renewal_by_goods:
+            ability = abilities[row[13]]
+            effect = ability["abilityId"]
+            renewal = renewal_by_goods[key]
+            if effect in term_groups and any(attachment["Type"] == 500 and attachment["value"] == row[13] and
+                    attachment["qty"] == 1 for attachment in packs[row[28]]["list"]):
+                kind = term_groups[effect]
+                value = int(ability["_param0"]["value"])
+                daily = reward(kind, value, 1) if kind == 307 else reward(kind, 0, value)
+                choices = [outcome(attachment) for attachment in multimap(tables["RANDOM_PICK"], {value}).get(value, [])] \
+                    if kind == 307 else []
+                term = dict(group=row[13], ability=effect, duration=round(ability["time"]), value=value,
+                            daily=daily, choices=choices, renewBefore=renewal["termBonusTimePre"],
+                            renewAfter=renewal["termBonusTime"], renewalReward=reward(
+                                renewal["rewardType"], renewal["rewardValue"], renewal["rewardQty"]))
         vip_gain = row[29] if crystals else 0
         if key in war_abilities:
             ability = war_abilities[key]
@@ -91,7 +116,7 @@ def build(rows, names, tables, odds, bonuses, conditional, version, digest, clie
             war = dict(kind=2, ability=0, group=0)
         # New agent, subscription, event pass, relay and account-conditioned
         # offers are recovered inventory metadata for a later policy pass.
-        if (war is None and (not (crystals or row[2] in (9, 23, 24)) or not row[18] or not names.get(key) or key in conditional
+        if (war is None and term is None and (not (crystals or row[2] in (9, 23, 24)) or not row[18] or not names.get(key) or key in conditional
                 or any(row.get(i, 0) for i in (11, 13, 14, 15, 17, 21, 35, 40, 46)))):
             continue
         wire = {field: row[i].decode("utf-8") if isinstance(row[i], bytes) else row[i]
@@ -99,6 +124,7 @@ def build(rows, names, tables, odds, bonuses, conditional, version, digest, clie
         offers.append(dict(id=key, name=names.get(key, ""), price=row[6], starts=row[22], ends=row[23], clientRow=wire,
                            dailyLimit=row[9], limit=row[20], resetType=row[43], resetValue=row[44],
                            mileage=row.get(42, 0), vipGain=vip_gain, **({"war": war} if war is not None else {}),
+                           **({"subscription": term} if term is not None else {}),
                            primary=reward(103 if key in standard_war else row[27], row[28], row[29]),
                            bonus=([reward(row[24], row[25], row[26])] if row[24] else []),
                            timed=by_goods[key]))
@@ -173,18 +199,21 @@ def main():
     with gzip.open(args.probabilities, "rt", encoding="utf-8") as stream:
         odds = json.load(stream)
     rows, version, digest = read_snapshot(args.archive, odds["clientVersion"])
-    prefs = read_preferences(args.archive, {"SHOP_EXTRA_BONUS_DATA", "RELAY_SHOP_DATA", "SHOP_CONDITION_LIST"})
+    prefs = read_preferences(args.archive, {"SHOP_EXTRA_BONUS_DATA", "RELAY_SHOP_DATA", "SHOP_CONDITION_LIST",
+                                            "TERM_GOODS_REBUY_BONUS"})
     bonuses, bonus_digest = decode_cache(prefs["SHOP_EXTRA_BONUS_DATA"])
     relays, relay_digest = decode_cache(prefs["RELAY_SHOP_DATA"])
     conditions, condition_digest = decode_cache(prefs["SHOP_CONDITION_LIST"])
     conditional = {r[1] for r in relays} | {r[2] for r in conditions}
+    renewals = unquote(prefs["TERM_GOODS_REBUY_BONUS"])
     hashes = dict(bundleSha256=hashlib.sha256(args.bundle.read_bytes()).hexdigest(),
                   localizationSha256=hashlib.sha256(args.localization.read_bytes()).hexdigest(),
-                  bonusSha256=bonus_digest, relaySha256=relay_digest, conditionSha256=condition_digest)
+                  bonusSha256=bonus_digest, relaySha256=relay_digest, conditionSha256=condition_digest,
+                  termRebuySha256=hashlib.sha256(renewals.encode()).hexdigest())
     result = build(rows, localized_goods(args.localization, {r[1] for r in rows if r[4] == 6}),
                    read_tables(args.bundle, {"ITEM_PACKAGE", "RANDOM_PICK", "MILEAGE", "HERO_LIST", "FIRST_PURCHASE",
                                              "ACTION_ABILITY", "EPIC_QUEST_SET", "DYNAMIC_STORY"}), odds, bonuses, conditional,
-                   version, digest, odds["clientVersion"], hashes, vip_thresholds(args.bundle))
+                   version, digest, odds["clientVersion"], hashes, vip_thresholds(args.bundle), json.loads(renewals))
     data = gzip.compress((json.dumps(result, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
                                      allow_nan=False) + "\n").encode(), mtime=0)
     args.output.write_bytes(data)

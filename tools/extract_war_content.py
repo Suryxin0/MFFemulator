@@ -17,7 +17,7 @@ TABLES = {
     "DISPATCH_ACHIEVEMENT", "DISPATCH_SLOT", "DISPATCH_TIME", "DISPATCH_TIME_MIN",
     "DISPATCH_GROWTH_SCORE", "DISPATCH_LEVEL", "DISPATCH_REWARD",
     "FARMING_STAGE", "FARMING_REWARD", "FARMING_MISSION", "FARMING_SCHEDULE", "FARMING_HERO_PICK_LIST",
-    "EPIC_QUEST_SET", "EPIC_QUEST", "EPIC_RESEARCH",
+    "EPIC_QUEST_SET", "EPIC_QUEST", "EPIC_RESEARCH", "HERO_GET_CONDITION",
     "EPIC_COLLECTION", "EPIC_COLLECTION_REWARD", "EPIC_COLLECTION_PROB_GET", "EPIC_COLLECTION_PROB_PARTS",
     "DYNAMIC_STORY", "DYNAMIC_CHAPTER", "DYNAMIC_EPISODE", "DYNAMIC_REWARD", "DYNAMIC_TEAM",
     "ACHIEVEMENTS", "HERO_LIST", "HERO_EQUIPMENT", "GAME_CONFIG", "RANDOM_PICK", "SPECIAL_ICON",
@@ -120,6 +120,17 @@ def export(bundle: Path, output: Path, probabilities: Path) -> None:
         str(key): {str(key): dict(fragment=row["heroMapId"], refund=row["heroMapRefundCount"])}
         for key, row in heroes.items() if row["grade"] > 1 and row["uniformGroupId"] == 0
     }
+    roster = {row["heroId"]: row for row in rows("HERO_LIST")}
+    hero_groups = {row["groupId"] for row in roster.values() if row["isVisible"]}
+    conditional_heroes = multimap(tables["HERO_GET_CONDITION"])
+    for group, conditions in conditional_heroes.items():
+        reward_ids = {row["rewardHeroId"] for row in conditions}
+        if len(reward_ids) != 1:
+            raise ValueError(f"Ambiguous additional hero reward for group {group}")
+        reward = roster[next(iter(reward_ids))]
+        if (reward["uniformGroupId"] != 0 or reward["grade"] != 1 or not reward["isVisible"]
+                or any(row["groupId"] != group or row["conditionHeroGroup"] not in hero_groups for row in conditions)):
+            raise ValueError(f"Invalid additional hero rule for group {group}")
     artifact["DISPATCH_HERO_TRAITS"] = {
         str(row["heroId"]): [row["classType"], row["stGender"], row["stCamps"], row["species"], *row["abilitys"]]
         for row in rows("HERO_LIST")

@@ -17,11 +17,14 @@ public enum DailyAchievementActivity
     AllianceBattlePlayed = 68,
     WorldBossUltimatePlayed = 82,
     EnergySpent = 83,
+    GiantBossCleared = 122,
+    Iso8Equipped = 127,
     DimensionRewardClaimed = 165,
     DimensionCleared = 166,
     StoryCleared = 183,
     OtherworldPlayed = 239,
     TeamBattleArenaPlayed = 268,
+    LegendWorldBossCleared = 282,
 }
 
 public static class DailyAchievementEvents

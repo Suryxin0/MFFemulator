@@ -5,6 +5,28 @@ import json
 from pathlib import Path
 
 
+def material_recipes(table: dict, items: dict) -> list[dict]:
+    recipes = []
+    seen = set()
+    for row in table["values"]:
+        source = items[row["materialId"]]
+        result = items[row["resultId"]]
+        mode, category = row["type"], row["category"]
+        key = mode, row["materialId"]
+        if (key in seen or mode not in (1, 2) or row["priceType"] != 2 or row["priceValue"] < 0 or
+                source["itemType"] != result["itemType"] or result["maxStackCount"] <= 1 or
+                row["materialValue"] < 1 or row["resultValue"] < 1 or
+                (mode == 1 and (result["grade"] != source["grade"] + 1 or row["resultValue"] != 1)) or
+                (mode == 2 and (result["grade"] != 1 or source["grade"] <= 1 or row["materialValue"] != 1))):
+            raise ValueError(f"Unsupported material conversion rule {row['id']}")
+        seen.add(key)
+        recipes.append({"mode": mode, "category": category, "materialId": row["materialId"],
+                        "required": row["materialValue"], "itemType": source["itemType"],
+                        "resultId": row["resultId"], "quantity": row["resultValue"],
+                        "maxStack": result["maxStackCount"], "gold": row["priceValue"]})
+    return recipes
+
+
 def build(tables: dict, digest: str) -> dict:
     items = {r["itemID"]: r for r in tables["ITEM"]["values"]}
     rules = {}
@@ -26,14 +48,15 @@ def build(tables: dict, digest: str) -> dict:
     unlocks = {key: config[key] for key in ["UNLOCK_TYPEKIT_STAGE", "UNLOCK_ISO8_STAGE", "UNLOCK_URU_STAGE",
         "UNLOCK_PRIVATE_STAGE", "UNLOCK_SPECIAL_GEAR_STAGE", "ATTR_ENCHANT_UNLOCK_LEVEL", "ATTR_ENCHANT_UNLOCK_POTENTIAL"]}
     return {"sourceVersion": "12.4.1", "bundleSha256": digest,
-            "sourceAssets": ["ATTRIBUTE_ENCHANT", "HERO_LIST", "ITEM", "GAME_CONFIG"],
+            "sourceAssets": ["ATTRIBUTE_ENCHANT", "HERO_LIST", "ITEM", "GAME_CONFIG", "CONVERT"],
             "unlockConditions": unlocks, "heroes": heroes, "rules": rules,
-            "tickets": {str(r["itemID"]): r["useValue"] for r in items.values() if r["itemType"] == 321}}
+            "tickets": {str(r["itemID"]): r["useValue"] for r in items.values() if r["itemType"] == 321},
+            "materialRecipeRevision": 1, "materialRecipes": material_recipes(tables["CONVERT"], items)}
 
 
 def extract(bundle: Path, output: Path):
     import UnityPy
-    names = {"ATTRIBUTE_ENCHANT", "HERO_LIST", "ITEM", "GAME_CONFIG"}
+    names = {"ATTRIBUTE_ENCHANT", "HERO_LIST", "ITEM", "GAME_CONFIG", "CONVERT"}
     tables = {}
     for obj in UnityPy.load(str(bundle)).objects:
         if obj.type.name != "MonoBehaviour": continue
@@ -53,4 +76,5 @@ if __name__ == "__main__":
     p.add_argument("--bundle", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args(); value = extract(a.bundle, a.output)
-    print(json.dumps({"unlocks": value["unlockConditions"], **{k: len(value[k]) for k in ["heroes", "rules", "tickets"]}}))
+    print(json.dumps({"unlocks": value["unlockConditions"],
+                      **{k: len(value[k]) for k in ["heroes", "rules", "tickets", "materialRecipes"]}}))

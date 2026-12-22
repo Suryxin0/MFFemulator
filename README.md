@@ -1,6 +1,18 @@
 # MFFemulator
 
-## 本次交接
+## 当前进度
+
+本轮同步 Phase 52–56 和巨型首领单人房。MuMu 原版 12.4.1 已验证 C# 单人房建房、开战、胜利结算和五轮奖励入账。各阶段的自动结果与剩余实机项目见 [原版集中验收清单](docs/original-client-acceptance.md)。
+
+Phase 52 已接入高阶英雄自选、刀剑选择器、更多邮件及背包奖励、商城英雄补给与累计保底、接力、四种期限商品，以及徽章碎片制作和类型材料转换。交付覆盖、剩余缺口和 Phase49–52 合并实机清单见 [Phase 52 商城、道具与英雄发放](docs/phase52-commerce-rewards.md)。
+
+Phase 53 接入日常与周常、成就、签到、答题、成长向导、学院阶段奖和有同版证据的通行证赛季。模块范围与自动结果见 [Phase 53 任务与长期运营](docs/phase53-tasks-and-passes.md)。原版验收统一维护在 [原版集中验收清单](docs/original-client-acceptance.md)。
+
+Phase 54 接入巨型首领大厅与预设、世界活动时段，以及更多常驻挑战的结算和任务联动。巨型首领单人房由内置 C# 服务托管，启动和验收见[单人房间联测与结算](docs/giant-boss-solo.md)。[Phase 54 挑战与特殊战斗](docs/phase54-challenges-and-special-battles.md)
+
+Phase 55 接入彼界与团队战自动连战、时间线助威与增益已有状态，以及联盟占领战的真实驻防、预设和奖。[Phase 55 对战与联盟](docs/phase55-pvp-and-alliance.md)
+
+Phase 56 接入原版有据活动的任务、发奖与限时兑换，覆盖活动标志、世界首领任务和英雄追击战任务。[Phase 56 活动系统](docs/phase56-timed-activities.md)
 
 Phase50 的 5092 隔离版已接游戏商城上下架、组合包发货、概率配置和 GM 邮件批量发放。主动使用的补给、选择器、组合包及待补路径见 [Phase50 游戏商城与道具](docs/phase50-shop-items-config.md)。
 

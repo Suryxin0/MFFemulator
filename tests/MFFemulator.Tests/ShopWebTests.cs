@@ -83,7 +83,9 @@ public sealed partial class ShopWebTests
                     services.GetRequiredService<ShopRedemptionContent>(),
                     services.GetRequiredService<NativeHeroShop>(),
                     services.GetRequiredService<MFFemulator.Game.CinematicBattle.CinematicBattleContent>(),
-                    allianceDrawsPath: Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "alliance-shop-draws.json"));
+                    allianceDrawsPath: Path.Combine(AppContext.BaseDirectory, "content", "12.4.1", "alliance-shop-draws.json"),
+                    mailbox: services.GetRequiredService<MailboxService>(), jarvis: services.GetRequiredService<JarvisContent>(),
+                    packages: services.GetRequiredService<ItemPackageContent>());
             }
             var originalRow = artifact["goods"]![AgentMarks.ToString()]!.AsObject();
             artifact["goods"]![AgentMarks.ToString()] = new JsonObject(originalRow.Reverse()
@@ -942,7 +944,9 @@ public sealed partial class ShopWebTests
                     services.GetRequiredService<RewardInventory>(), services.GetRequiredService<EmblemService>(),
                     services.GetRequiredService<LocalShopConfiguration>().Redemption.Offers,
                     services.GetRequiredService<ShopRedemptionContent>().Progress,
-                    services.GetRequiredService<MailboxService>(), services.GetRequiredService<NativeHeroShop>(), _ => 0));
+                    services.GetRequiredService<MailboxService>(), services.GetRequiredService<NativeHeroShop>(), _ => 0,
+                    heroRewards: services.GetRequiredService<CraftingHeroRewards>(), swords: services.GetRequiredService<SwordService>(),
+                    jarvis: services.GetRequiredService<JarvisService>(), squads: services.GetRequiredService<SquadService>()));
                 services.RemoveAll<ItemPackageService>();
                 services.AddSingleton(services => new ItemPackageService(services.GetRequiredService<IHeroGrowthAccountStore>(),
                     services.GetRequiredService<RewardInventory>(), _ => 0));

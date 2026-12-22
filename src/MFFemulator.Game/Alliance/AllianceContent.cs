@@ -106,7 +106,7 @@ public sealed record AllianceContent(
             new(0, Rule("ALLIANCE_ITEM_DONATION"), Rule("ALLIANCE_ITEM_EXP"), Rule("ALLIANCE_ITEM_POINT"), Rule("ALLIANCE_ITEM_TOKEN")),
             levels, shop, attendance, stages, scores, mobs, draws, dominationTimers, retryGold,
             materials, Rule("ALLIANCE_REQUEST_COUNT"), Rule("ALLIANCE_SUPPORT_COUNT"), weekly,
-            AllianceDominationContent.Load(tables));
+            AllianceDominationContent.Load(tables, Rule("DOMINATION_TEAMSET_COUNT")));
     }
 
     public int Level(long experience) => Level(LevelThresholds, experience);

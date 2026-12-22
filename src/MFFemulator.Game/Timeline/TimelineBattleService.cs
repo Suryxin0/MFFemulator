@@ -14,10 +14,10 @@ public sealed record TimelineMatch(JsonObject Opponent, int Deck, int Start, int
 }
 
 public sealed record TimelineSettlement(long GameKey, int Result, int PreviousPoints, int AddedPoints,
-    int AllKillBonus, int Tokens, JsonArray Items);
+    int AllKillBonus, int Tokens, JsonArray Items, int FuturePassPoints = 0);
 
 public sealed class TimelineBattleService(ITimelineAccountStore store, TimelineState state, TimelineOpponentCatalog catalog,
-    RewardInventory inventory, Func<int, int>? choose = null)
+    RewardInventory inventory, Func<int, int>? choose = null, FuturePassService? futurePass = null)
 {
     public const int WinPoints = 25;
     public const int LossPoints = -20;
@@ -110,7 +110,7 @@ public sealed class TimelineBattleService(ITimelineAccountStore store, TimelineS
         {
             var finishKey = BattleKey("finish", key);
             if (await Find<TimelineSettlement>(receipts, finishKey, ct) is { } replayed)
-                return respond(account, replayed, now);
+                return respond(account, replayed with { FuturePassPoints = 0 }, now);
             if (await Find<TimelineMatch>(receipts, BattleKey("run", key), ct) is not { } run ||
                 TimelineState.Saved(account) is not { } progress) return null;
 
@@ -128,9 +128,11 @@ public sealed class TimelineBattleService(ITimelineAccountStore store, TimelineS
             arena["maxLeagueID"] ??= arena["leagueID"]!.DeepClone();
             Increment(arena, "weeklyPlayCount");
             DailyAchievementEvents.Record(account, DailyAchievementActivity.TimelinePlayed);
+            if (won) AchievementEvent.Record(account, AchievementActivity.TimelineVictory);
             Increment(arena, won ? "weeklyWinCount" : "weeklyLoseCount");
             Increment(arena, won ? "totalWinCount" : "totalLoseCount");
             var streak = won ? checked(((int?)arena["winStreak"] ?? 0) + 1) : 0;
+            if (won) AchievementEvent.Record(account, AchievementActivity.TimelineWinStreak, amount: streak);
             arena["winStreak"] = streak;
             arena["maxWinStreak"] = Math.Max((int?)arena["maxWinStreak"] ?? 0, streak);
 
@@ -161,7 +163,8 @@ public sealed class TimelineBattleService(ITimelineAccountStore store, TimelineS
             if ((long?)progress["match"]?[nameof(TimelineMatch.GameKey)] == key)
                 progress.Remove("match");
             AccountProgressFragments.Save(account, TimelineState.ProgressField, progress);
-            var settlement = new TimelineSettlement(key, result, before, points - before, allKillBonus, quantity, items);
+            var passPoints = futurePass?.RecordStage(account, 5, now) ?? 0;
+            var settlement = new TimelineSettlement(key, result, before, points - before, allKillBonus, quantity, items, passPoints);
             Save(receipts, finishKey, settlement);
             return respond(account, settlement, now);
         }, token);

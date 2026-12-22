@@ -8,9 +8,10 @@ using MFFemulator.Game.Story;
 namespace MFFemulator.Game.Accounts;
 
 public sealed record DailyAchievementProgress(int Id, int Count, int State);
-public sealed record DailyAchievementClaim(int[] Ids, WarReward[] Rewards, long DayEnd);
+public sealed record DailyAchievementClaim(int[] Ids, WarReward[] Rewards, long DayEnd, AchievementClaim? Weekly = null);
 
-public sealed class DailyAchievements(IAccountReceiptStore accounts, DailyAchievementContent content, RewardInventory inventory)
+public sealed class DailyAchievements(IAccountReceiptStore accounts, DailyAchievementContent content, RewardInventory inventory,
+    Achievements? achievements = null)
 {
     private const string ProgressField = "dailyAchievements";
     public const int Category = 1;
@@ -19,12 +20,14 @@ public sealed class DailyAchievements(IAccountReceiptStore accounts, DailyAchiev
     private const int Claimed = 2;
 
     public IReadOnlySet<int> KnownIds { get; } = content.Definitions.Select(row => row.Id).ToHashSet();
+    public static long NextReset(long now) => ShopService.ResetDay(now);
 
     public static void Apply(Account account, DailyAchievementContent content, long now)
     {
         if (account.DailyAchievementEvents.Count == 0) return;
         var day = Day.Read(account, content, now);
         var changed = false;
+        var completed = 0;
         foreach (var definition in day.Definitions)
         {
             var amount = account.DailyAchievementEvents.GetValueOrDefault(definition.Activity);
@@ -33,21 +36,25 @@ public sealed class DailyAchievements(IAccountReceiptStore accounts, DailyAchiev
             var updated = Math.Min(definition.Goal, previous + Math.Min(amount, definition.Goal));
             if (updated == previous) continue;
             day.SetCount(definition.Id, checked((int)updated));
+            if (definition.Group > 0 && previous < definition.Goal && updated == definition.Goal) completed++;
             changed = true;
         }
         account.DailyAchievementEvents.Clear();
         if (changed) day.Save(account);
+        Achievements.AddDailyCompletions(account, now, completed);
     }
 
-    public DailyAchievementProgress[] Progress(Account account, long now)
+    public DailyAchievementProgress[] Progress(Account account, long now, DailyAchievementActivity? activity = null)
     {
         var day = Day.Read(account, content, now);
-        return day.Definitions.Select(row => new DailyAchievementProgress(row.Id, day.Count(row),
+        return day.Definitions.Where(row => activity is null || row.Activity == activity ||
+            row.Activity == DailyAchievementActivity.DailyTasksCompleted).Select(row => new DailyAchievementProgress(row.Id, day.Count(row),
             day.IsClaimed(row.Id) ? Claimed : day.Count(row) >= row.Goal ? Ready : InProgress)).ToArray();
     }
 
     public Task<JsonObject?> ClaimAsync(AccountSession session, int[]? requested, string? fingerprint,
-        Func<Account, DailyAchievementClaim, long, JsonObject> respond, CancellationToken token) =>
+        Func<Account, DailyAchievementClaim, long, JsonObject> respond, CancellationToken token,
+        bool includeWeekly = false) =>
         accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, cancel) =>
         {
             var day = Day.Read(account, content, now);
@@ -55,7 +62,9 @@ public sealed class DailyAchievements(IAccountReceiptStore accounts, DailyAchiev
             if (receiptKey is not null && await receipts.FindAsync(receiptKey, cancel) is { } previous)
             {
                 var recorded = JsonSerializer.Deserialize<DailyAchievementClaim>(previous.ValueJson)!;
-                return respond(account, recorded.DayEnd == day.End ? recorded : new([], [], day.End), now);
+                var weekly = recorded.Weekly is null ? null : Achievements.CurrentPeriod(recorded.Weekly, now);
+                return respond(account, recorded.DayEnd == day.End ? recorded with { Weekly = weekly }
+                    : new([], [], day.End, weekly), now);
             }
 
             var selected = requested?.ToHashSet();
@@ -77,7 +86,8 @@ public sealed class DailyAchievements(IAccountReceiptStore accounts, DailyAchiev
                 }
             }
             if (claimed.Count > 0) day.Save(account);
-            var result = new DailyAchievementClaim(claimed.ToArray(), rewards.ToArray(), day.End);
+            var result = new DailyAchievementClaim(claimed.ToArray(), rewards.ToArray(), day.End,
+                includeWeekly ? achievements?.ClaimWeekly(account, now) : null);
             if (receiptKey is not null)
                 receipts.Add(new HeroGrowthReceipt { RequestKey = receiptKey, ValueJson = JsonSerializer.Serialize(result) });
             return respond(account, result, now);
@@ -115,8 +125,10 @@ public sealed class DailyAchievements(IAccountReceiptStore accounts, DailyAchiev
         public void Claim(int id) => claimed.Add(id);
 
         public int Count(DailyAchievementDefinition definition) => definition.Activity == DailyAchievementActivity.DailyTasksCompleted
-            ? Math.Min(definition.Goal, Definitions.Count(row => row.Group > 0 && claimed.Contains(row.Id)))
-            : (int?)counts[definition.Id.ToString(CultureInfo.InvariantCulture)] ?? 0;
+            ? Math.Min(definition.Goal, Definitions.Count(row => row.Group > 0 && (claimed.Contains(row.Id) || SavedCount(row.Id) >= row.Goal)))
+            : SavedCount(definition.Id);
+
+        private int SavedCount(int id) => (int?)counts[id.ToString(CultureInfo.InvariantCulture)] ?? 0;
 
         public void SetCount(int id, int count) => counts[id.ToString(CultureInfo.InvariantCulture)] = count;
 

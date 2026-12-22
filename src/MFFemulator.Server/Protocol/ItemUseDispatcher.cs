@@ -53,12 +53,20 @@ public sealed class ItemUseDispatcher(Iso8Service iso8, HeroTypeService heroType
                 ? await lobbyThemes.ActivateAsync(session, lobbyThemeSerial,
                     p.ContainsKey("cKey") ? MutationFingerprint.For(p) : null,
                     LobbyThemeResponses.Change, cancellationToken) : null);
-        if (type is 350 or 351 || ItemPackageContent.IsContainer(type))
+        if (type is 307 or 350 or 351 || ItemPackageContent.IsContainer(type))
         {
             if (!long.TryParse(p.GetValueOrDefault("isn"), out var packageSerial) ||
                 !int.TryParse(p.GetValueOrDefault("cnt"), out var packageCount) ||
                 string.IsNullOrEmpty(p.GetValueOrDefault("cKey"))) return new(true, null);
-            return new(true, await packages.OpenAsync(session, MutationFingerprint.For(p), new(packageSerial, type, packageCount),
+            int? choice = null;
+            if (type == 307)
+            {
+                var selected = p.GetValueOrDefault("pickItemID") ?? p.GetValueOrDefault("pickItemId") ??
+                    p.GetValueOrDefault("append")?.Split(',', 2)[0];
+                if (!int.TryParse(selected, out var selectedId)) return new(true, null);
+                choice = selectedId;
+            }
+            return new(true, await packages.OpenAsync(session, MutationFingerprint.For(p), new(packageSerial, type, packageCount, choice),
                 ItemPackageResponses.Open, cancellationToken));
         }
 

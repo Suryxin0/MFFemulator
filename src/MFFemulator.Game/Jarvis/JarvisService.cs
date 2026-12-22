@@ -85,6 +85,8 @@ public sealed class JarvisService(IHeroGrowthAccountStore accounts, JarvisConten
                 _ => null,
             };
             if (desc is null) return null;
+            if (action is GrowJarvisItem growth)
+                AchievementEvent.Record(account, growth.Reroll ? AchievementActivity.ChangeChipOptions : AchievementActivity.UpgradeChip);
             AccountProgressFragments.Save(account, StateField, state);
             desc[StateField] = state;
             desc["ugi"] = CurrencyChanges.Project(account);

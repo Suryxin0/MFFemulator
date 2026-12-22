@@ -48,6 +48,8 @@ def read_sources(bundle):
                 tables[name] = row
             elif name == "ITEM":
                 tables[name] = keyed(row)
+            elif name == "HERO_LIST":
+                tables[name] = keyed(row)
             elif name == "EMBLEM_LIST":
                 tables[name] = set(unique(row["list"], lambda r: r["emblemId"], "emblem"))
             elif name == "ACTION_ABILITY":
@@ -58,7 +60,7 @@ def read_sources(bundle):
             if row.m_Name == "VIP":
                 tables["VIP"] = list(csv.DictReader(
                     base64.b64decode(row.m_Script).decode("utf-16-le").splitlines(), delimiter="\t"))
-    if tables.keys() != {"RANDOM_PICK", "ITEM", "EMBLEM_LIST", "ACTION_ABILITY", "VIP"}:
+    if tables.keys() != {"RANDOM_PICK", "ITEM", "HERO_LIST", "EMBLEM_LIST", "ACTION_ABILITY", "VIP"}:
         raise ValueError("required shop rule tables are missing")
     return tables
 
@@ -104,10 +106,12 @@ def localized_guarantees(path, goods):
     patterns = (
         ("必得1张★5 漫画卡片！", {106}, 5),
         ("100%获得5★强化乌鲁！", {108}, 5),
+        ("100%获得5★特殊装备！", {7}, 5),
         ("必得1个6★（4觉醒）宇宙能源！", set(range(200, 208)), 10),
     )
     wanted = {f"GOODS_DESC_{key}": key for key, row in goods.items() if row["gT"] == 300 and row["gQ"] == 9}
     rules = {}
+    hero_rules = {}
     for obj in UnityPy.load(str(path)).objects:
         if obj.type.name != "MonoBehaviour":
             continue
@@ -117,12 +121,17 @@ def localized_guarantees(path, goods):
         keys, values = table["keyTable"], table["valueTable"]
         text = dict(zip(values["keys"], values["values"], strict=True))
         for key, reference in zip(keys["keys"], keys["values"], strict=True):
-            if key not in wanted or "获得10" not in text[reference]:
+            if key not in wanted:
+                continue
+            description = text[reference]
+            if "必得1名6★英雄" in description:
+                hero_rules[wanted[key]] = 6
+            if "获得10" not in description:
                 continue
             for pattern, types, grade in patterns:
-                if pattern in text[reference]:
+                if pattern in description:
                     rules[wanted[key]] = (types, grade)
-    return rules
+    return rules, hero_rules
 
 
 def distinct_candidates(rows):
@@ -156,6 +165,7 @@ def build(rows, version, digest, catalog, tables, bundle_digest, companions, loc
         start = group["start"]
         published.setdefault(group["c2"], []).append(partition["rows"][start:start + group["count"]])
     advantage, advantage_digest = companions["PICK_ADVANTAGE"]
+    advantage_items, advantage_item_digest = companions["PICK_ADVANTAGE_ITEM"]
     menus, menu_digest = companions["SHOP_MENU_DATA_LIST"]
     bundles, bundle_digest_cache = companions["BUNDLE_SHOP_DATA"]
     relays, relay_digest = companions["RELAY_SHOP_DATA"]
@@ -166,7 +176,8 @@ def build(rows, version, digest, catalog, tables, bundle_digest, companions, loc
         public = published.get(pool, [])
         # Published currency entries use 1 for gold, while the static and
         # purchase result carry a type-3 resource with a value of 0.
-        verified = match_odds(rows_for_pool, public) or match_odds(rows_for_pool, public, gold_value=1)
+        verified = (match_odds(rows_for_pool, public) or match_odds(rows_for_pool, public, gold_value=1)
+                    or match_odds(rows_for_pool, public, reward_types=(200,), published_type=5))
         if verified:
             weighted[pool] = verified
     items = tables["ITEM"]
@@ -174,12 +185,53 @@ def build(rows, version, digest, catalog, tables, bundle_digest, companions, loc
     unweighted = {pool: pool_rewards for pool in sorted(draws - published.keys() - artifacts.keys())
                   if (pool_rewards := distinct_candidates(candidates.get(pool, [])))}
     guaranteed = {}
-    for goods_id, (types, grade) in localized_guarantees(localization, goods).items():
+    equipment_rules, hero_rules = localized_guarantees(localization, goods)
+    for goods_id, (types, grade) in equipment_rules.items():
         pool = goods[goods_id]["gV"]
         eligible = [row for row in candidates.get(pool, []) if row["Type"] == 100 and row["value"] in items and
                     items[row["value"]]["itemType"] in types and items[row["value"]]["grade"] == grade]
         if eligible:
             guaranteed[goods_id] = distinct_candidates(eligible)
+    for goods_id, grade in hero_rules.items():
+        pool = goods[goods_id]["gV"]
+        eligible = [row for row in candidates[pool] if row["Type"] == 200
+                    and tables["HERO_LIST"][row["value"]]["grade"] == grade
+                    and tables["HERO_LIST"][row["value"]]["tier"] == 1]
+        if eligible:
+            # The catalog has a separate public six-star pool with exactly
+            # these outcomes (currently 1988). Keep its published odds.
+            guaranteed[goods_id] = match_odds(eligible, [group for groups in published.values() for group in groups],
+                                              reward_types=(200,), published_type=5) or distinct_candidates(eligible)
+    eligible_advantage = {}
+    advantage_items_by_id = unique(advantage_items, lambda row: row[2], "loyalty item group")
+    for rule in advantage:
+        normal, preferred = rule[6], rule[7]
+        ids = [key for key in (rule[2], rule[11]) if key in goods]
+        group = advantage_items_by_id[rule[9]][1]
+        preferred_rows = candidates.get(preferred, [])
+        if (rule[3] != rule[4] or rule[3] <= 0 or rule[5] != 2 or not ids or
+                {row["value"] for row in preferred_rows} != set(group) or
+                any(row["Type"] != 100 or row["qty"] != 1 for row in preferred_rows)):
+            continue
+        rows_by_id = {key: goods[key] for key in ids}
+        if any(row["gT"] != 300 or row["gQ"] != 9 or row["gV"] != normal for row in rows_by_id.values()):
+            continue
+        # The chip goods promise ten chips and their ordinary slot reuses the draw.
+        # Special equipment goods specify a five-star slot independently of loyalty.
+        repeat_normal = all(items.get(row["value"], {}).get("itemType") == 16 for row in preferred_rows)
+        if not repeat_normal and any(not guaranteed.get(key) for key in ids):
+            continue
+        weighted_preferred = match_odds(preferred_rows, published.get(preferred, []))
+        if preferred in published and not weighted_preferred:
+            continue
+        preferred_outcomes = weighted_preferred or distinct_candidates(preferred_rows)
+        if not preferred_outcomes:
+            continue
+        wire = {key: (rule[index].decode("utf-8") if isinstance(rule[index], bytes) else rule[index])
+                for index, key in enumerate(("ID", "goodsID", "min", "max", "reset", "pID1", "pID2",
+                                             "print", "pItem", "pItemIcon", "goodsID2"), 1)}
+        eligible_advantage[rule[1]] = dict(row=wire, items=group, preferred=preferred_outcomes,
+                                         repeatNormal=repeat_normal)
     return dict(
         sourceVersion=catalog["clientVersion"], clientBuild=catalog["clientBuild"], sourceShopVersion=version,
         sourceSha256=digest, bundleSha256=bundle_digest, probabilityRevision=catalog["probVersion"],
@@ -187,10 +239,13 @@ def build(rows, version, digest, catalog, tables, bundle_digest, companions, loc
         sourceCount=len(rows), billingCount=sum(row[4] == 6 for row in rows),
         uniformCount=sum(row[4] != 6 and (row[2], row[27]) == (7, 700) for row in rows),
         advantageSourceSha256=advantage_digest,
+        advantageItemSourceSha256=advantage_item_digest, advantages=eligible_advantage,
         advantageGoods=sorted({r[field] for r in advantage for field in (2, 11) if r.get(field, 0)}),
         menuSourceSha256=menu_digest, bundleCacheSourceSha256=bundle_digest_cache,
         relaySourceSha256=relay_digest, conditionSourceSha256=condition_digest,
         conditionalGoods=sorted({row[1] for row in relays} | {row[2] for row in conditions}),
+        conditionGoods=sorted({row[2] for row in conditions}),
+        relayGoods=wire_rows(relays, {1: "goodsID", 2: "stepID", 3: "groupID", 4: "relayGroupImage"}),
         menus=wire_rows(menus, dict(enumerate(
             ("smid", "smor", "smme", "smsme", "smca", "smic", "smsi", "smso", "smmt", "smyn"), 1))),
         bundles=wire_rows(bundles, dict(enumerate(
@@ -217,7 +272,7 @@ def main():
     with gzip.open(args.probabilities, "rt", encoding="utf-8") as stream:
         catalog = json.load(stream)
     rows, version, digest = read_snapshot(args.archive, catalog["clientVersion"])
-    prefs = read_preferences(args.archive, {"PICK_ADVANTAGE", "SHOP_MENU_DATA_LIST", "BUNDLE_SHOP_DATA",
+    prefs = read_preferences(args.archive, {"PICK_ADVANTAGE", "PICK_ADVANTAGE_ITEM", "SHOP_MENU_DATA_LIST", "BUNDLE_SHOP_DATA",
                                            "RELAY_SHOP_DATA", "SHOP_CONDITION_LIST"})
     companions = {key: decode_cache(value) for key, value in prefs.items()}
     result = build(rows, version, digest, catalog, read_sources(args.bundle),

@@ -12,7 +12,8 @@ namespace MFFemulator.Game.Story;
 public sealed class StoryService(IStoryAccountStore accounts, StoryContent content,
     Func<int, int, int>? random = null, HeroGrowthContent? growth = null,
     MailboxService? mailbox = null, UniformService? uniforms = null, SquadService? squads = null,
-    EpicQuestService? epic = null, StoryPiecesService? pieces = null, ShieldProgression? shield = null)
+    EpicQuestService? epic = null, StoryPiecesService? pieces = null, ShieldProgression? shield = null,
+    FuturePassService? futurePass = null)
 {
     private MailboxService Mailbox => mailbox ?? throw new InvalidDataException("Story reward requires MailboxService.");
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
@@ -98,7 +99,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
         var storedRun = await runs.FindAsync(gameKey, cancellationToken);
         if (storedRun is null || storedRun.StageId != stage.StageId) return null;
         var run = JsonNode.Parse(storedRun.ValueJson)!.AsObject();
-        if (run["finish"] is { } receipt) return receipt.DeepClone().AsObject();
+        if (run["finish"] is JsonObject receipt) return FuturePassService.ReplaySettlement(receipt);
         var cleared = finished is "1" or "true" or "True";
         var first = cleared && IsFirst(state, stage);
         var attachments = new JsonArray();
@@ -108,6 +109,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
         var updated = new Dictionary<long, AccountItem>();
         var mailed = false;
         var epicProgress = false;
+        var passPoints = 0;
         ShieldBattleExperience? shieldExperience = null;
         if (cleared)
         {
@@ -162,7 +164,11 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
             var stageInfo = StoryClearProgress.Project(account, state);
             StoryClearProgress.RecordClear(account, stageInfo, stage.StageId, rank);
             DailyAchievementEvents.Record(account, DailyAchievementActivity.StoryCleared);
-            epicProgress = epic?.RecordClear(account, stage.StageId, stage.IsUltimate ? 50 : 49, stage.Chapter) == true;
+            var stageType = stage.IsUltimate ? 50 : 49;
+            passPoints = futurePass?.RecordStage(account, stageType, now) ?? 0;
+            AchievementEvent.Record(account, AchievementActivity.ClearStage, stage.StageId);
+            AchievementEvent.Record(account, AchievementActivity.ClearStageType, stageType);
+            epicProgress = epic?.RecordClear(account, stage.StageId, stageType, stage.Chapter) == true;
             ApplyUnlocks(state, stageInfo);
             run["clearRank"] = rank;
             if (growth is not null && run["start"]?["desc"]?["expList"] is JsonArray experience)
@@ -189,6 +195,7 @@ public sealed class StoryService(IStoryAccountStore accounts, StoryContent conte
             desc["sExp"] = gained.Experience;
             desc["addShieldExp"] = gained.Added;
         }
+        if (passPoints > 0) desc["addFuturePassPoint"] = passPoints;
         desc.Remove("sbhsList");
         desc.Remove("sbhsEndTime");
         var gids = run["heroes"]!.AsArray().Select(x => x!.GetValue<long>()).ToArray();

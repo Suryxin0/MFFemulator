@@ -17,7 +17,7 @@ public sealed record ConvertComicCards(IReadOnlyList<long> Serials) : ComicCardA
 public sealed record CompleteComicCardBook(int Group) : ComicCardAction;
 
 public sealed partial class ComicCardService(IHeroGrowthAccountStore accounts, ComicCardContent data, ItemIndexContent index,
-    ComicCardProbabilities probabilities, Func<int, int>? random = null)
+    ComicCardProbabilities probabilities, Func<int, int>? random = null, TimedActivityContent? timedActivities = null)
 {
     public const int ItemType = 106;
     public const int ReawakenTicketType = 346;
@@ -40,7 +40,10 @@ public sealed partial class ComicCardService(IHeroGrowthAccountStore accounts, C
             var key = "comicCard:" + operation + ":" +
                 Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));
             if (await receipts.FindAsync(key, token) is { } previous)
-                return JsonNode.Parse(previous.ValueJson)!.AsObject();
+            {
+                var replay = JsonNode.Parse(previous.ValueJson)!.AsObject();
+                return timedActivities is null ? replay : TimedActivities.RefreshReplay(account, timedActivities, now, replay);
+            }
             var desc = action switch
             {
                 OpenComicCardDeck x => Open(account, x),
@@ -61,6 +64,7 @@ public sealed partial class ComicCardService(IHeroGrowthAccountStore accounts, C
             if (desc is null) return null;
             if (action is not CompleteComicCardBook) desc["ugi"] = CurrencyChanges.Project(account);
             var reply = new JsonObject { ["err"] = 0, ["now"] = now, ["desc"] = desc };
+            if (timedActivities is not null) TimedActivities.ApplyEvents(account, timedActivities, now, reply);
             receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = reply.ToJsonString() });
             return reply;
         }, cancellationToken);

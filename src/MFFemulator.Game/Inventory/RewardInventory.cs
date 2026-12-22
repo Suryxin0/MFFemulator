@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Story;
 
 namespace MFFemulator.Game.Inventory;
 
@@ -42,11 +43,15 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
     private bool CanAddOrdinary(ItemDefinition item) => SupportsOrdinaryItem(item, iconItems);
 
     public static bool SupportsOrdinaryItem(ItemDefinition item, IReadOnlySet<int>? iconItems = null) =>
-        IsPlainReward(item) || item.ItemType is 122 or 602 or Iso8Service.IndividualEnhancementMaterialType or
+        IsPlainReward(item) || IsUncappedEventToken(item) ||
+        item.ItemType is 122 or 602 or Iso8Service.IndividualEnhancementMaterialType or
             PowerSavingThemeService.ItemType or LobbyThemeService.ItemType or SpecialEquipmentService.InventoryType
             or ArtifactService.ItemType or ComicCardService.ItemType || Iso8Service.IsIso8(item.ItemType) ||
             item.ItemType == PlayerProfileService.NicknameTicketType && PlayerProfileService.IsNicknameTicket(item.ItemId) ||
             item.ItemType == SpecialIconService.ItemType && iconItems?.Contains(item.ItemId) == true;
+
+    private static bool IsUncappedEventToken(ItemDefinition item) =>
+        item.ItemType == EventTokenArchiveService.TokenItemType && item.MaxStack == 0;
 
     public bool CanGrantFixed(int type, int value) =>
         CurrencyChanges.RewardResource(type) is not null || type == 100 && CanAdd(value) ||
@@ -96,7 +101,16 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
     private bool HasFixedDraw(int pool) => packages?.Draws.TryGetValue(pool, out var choices) == true &&
         choices.All(IsOrdinaryReward);
 
-    internal IReadOnlyList<ShopReward> FixedDraw(int pool) => HasFixedDraw(pool) ? packages!.Draws[pool] : [];
+    internal IReadOnlyList<ShopReward> DrawCandidates(int pool) => packages?.Draws.GetValueOrDefault(pool) ?? [];
+
+    internal ItemDefinition? InventoryContainer(int itemId) => packages is not null &&
+        !packages.NonInventoryDraws.ContainsKey(itemId) && definitions.GetValueOrDefault(itemId) is { } item &&
+        (item.ItemType == 307 || ItemPackageContent.IsContainer(item.ItemType)) ? item : null;
+
+    internal IReadOnlyList<AccountItem> GrantContainer(Account account, ItemDefinition container, int quantity) =>
+        InventoryChanges.Add(account, container.ItemId, container.ItemType, container.MaxStack, quantity);
+
+    internal IReadOnlyList<ShopReward>? PackageRewards(int package) => packages?.Packages.GetValueOrDefault(package);
 
     private bool IsOrdinaryReward(ShopReward reward) =>
         CurrencyChanges.RewardResource(reward.Type) is not null || reward.Type == 100 &&
@@ -139,10 +153,12 @@ public sealed class RewardInventory(ItemIndexContent inventory, Iso8Service iso8
             122 or 602 or Iso8Service.IndividualEnhancementMaterialType or PowerSavingThemeService.ItemType or LobbyThemeService.ItemType => (0, ""),
             PlayerProfileService.NicknameTicketType when PlayerProfileService.IsNicknameTicket(item.ItemId) => (0, ""),
             var type when ItemPackageContent.IsContainer(type) && ContainerRewards(itemId) is not null => (0, ""),
-            _ when IsPlainReward(item) || item.ItemType == SpecialIconService.ItemType && iconItems?.Contains(item.ItemId) == true => (0, ""),
+            _ when IsPlainReward(item) || IsUncappedEventToken(item) ||
+                   item.ItemType == SpecialIconService.ItemType && iconItems?.Contains(item.ItemId) == true => (0, ""),
             _ => throw new InvalidDataException("No generator for this reward item."),
         };
-        var added = InventoryChanges.Add(account, item.ItemId, item.ItemType, item.MaxStack, quantity);
+        var added = InventoryChanges.Add(account, item.ItemId, item.ItemType, IsUncappedEventToken(item) ? 999 : item.MaxStack,
+            quantity);
         if (option.Length == 0) return added;
         foreach (var row in added)
         {

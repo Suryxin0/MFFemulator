@@ -30,6 +30,25 @@ public sealed partial class SwordService(IHeroGrowthAccountStore accounts, Sword
     private readonly Func<int, int> draw = random ?? RandomNumberGenerator.GetInt32;
     private readonly Dictionary<int, ItemDefinition> items = inventory.Items.ToDictionary(x => x.ItemId);
 
+    public bool SupportsPick(int pickId) => data.Picks.ContainsKey(pickId);
+
+    public IReadOnlyList<AccountItem> GrantPick(Account account, int pickId, int quantity)
+    {
+        var pick = data.Picks[pickId];
+        var itemId = pick.Level == data.MaxLevel ? data.Forms[pick.Element] : data.SwordId;
+        var granted = Add(account, itemId, quantity);
+        foreach (var row in granted)
+        {
+            var details = Fields(row);
+            details["enLv"] = pick.Level;
+            details["opt"] = string.Join(',', Enumerable.Range(1, pick.Level)
+                .Select(slot => data.RollOption(pick.Element, slot, draw)));
+            details["seuCnt"] = 0;
+            row.DetailsJson = details.ToJsonString();
+        }
+        return granted;
+    }
+
     public Task<JsonObject?> ExecuteAsync(AccountSession session, string operation, string fingerprint, SwordAction action,
         CancellationToken cancellationToken = default) =>
         accounts.ExecuteGrowthAsync<JsonObject>(session, async (account, receipts, now, token) =>

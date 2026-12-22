@@ -93,6 +93,7 @@ public sealed class ZombieSurvivalService(IZombieAccountStore accounts, ZombieRu
             row.Kills = checked(row.Kills + kills);
             if (finish.Alive > 0)
             {
+                AchievementEvent.Record(account, AchievementActivity.ClearZombieSurvival, 1);
                 row.Clears = checked(row.Clears + 1);
                 if (finish.Alive >= 2) row.ClearsAtLeastTwo = checked(row.ClearsAtLeastTwo + 1);
                 if (finish.Alive >= 3) row.ClearsAtLeastThree = checked(row.ClearsAtLeastThree + 1);

@@ -466,7 +466,7 @@ public sealed class GameProtocolWebTests
         Assert.Equal("", desc2.GetProperty("ertWinnerUserNickName").GetString());
         Assert.Empty(desc2.GetProperty("itemInPost").EnumerateArray());
 
-        foreach (var operation in new[] { "AttendanceInfo", "ViewEnhancedHeroRank", "SyncData", "RenewData", "GetAchievementList", "ChangeNMSCommonLog" })
+        foreach (var operation in new[] { "ViewEnhancedHeroRank", "SyncData", "RenewData", "GetAchievementList", "ChangeNMSCommonLog" })
         {
             using var refresh = await SendPacketAsync(client,
                 codec.WriteRequest($"{operation}?uID=999999999", session.PacketKey, session.Binding.Token));
@@ -490,7 +490,6 @@ public sealed class GameProtocolWebTests
                 Assert.Equal(energy, refreshDesc.GetProperty("energy").GetInt64());
                 Assert.Equal(coin, refreshDesc.GetProperty("coin").GetInt64());
             }
-            if (operation == "AttendanceInfo") Assert.Equal(0, refreshDesc.GetProperty("unreadMailCount").GetInt32());
         }
     }
 

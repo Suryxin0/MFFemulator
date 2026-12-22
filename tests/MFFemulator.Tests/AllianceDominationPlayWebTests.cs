@@ -11,6 +11,83 @@ namespace MFFemulator.Tests;
 public sealed partial class WarWebTests
 {
     [Fact]
+    public async Task AllianceDominationDeckBatchesPreserveSlotsAndDoNotReplayAnOlderPreset()
+    {
+        var directory = TemporaryDirectory();
+        try
+        {
+            GameSession first;
+            long guild;
+            string firstSave;
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                var admin = server.Services.GetRequiredService<AccountAdministration>();
+                first = await Open(admin, "Domination deck A");
+                guild = await CreateWeeklyAllianceAsync(client, first, "Deck side A");
+                var other = await Open(admin, "Domination deck B");
+                await CreateWeeklyAllianceAsync(client, other, "Deck side B");
+                await admin.ExecuteAsync(first.Binding, (account, _) =>
+                {
+                    account.Progress.Add(new AccountProgress
+                    {
+                        Name = "allianceDominationDecks", AccountId = account.Id,
+                        ValueJson = """[{"deckNo":0,"firstDeck":[0,0,0],"secondDeck":[0,0,0],"oldExtension":21}]""",
+                    });
+                    return new JsonObject();
+                });
+                firstSave = Presets("0:3-0-0-0-1-0,29:0-0-3-0-0-0", "presets-first");
+                var saved = await FriendSend(client, first, firstSave);
+                Assert.Equal(new[] { 0, 1, 0 }, Deck(saved, 0)["secondDeck"]!.AsArray().Select(value => (int)value!));
+                Assert.Equal(new[] { 0, 0, 3 }, Deck(saved, 29)["firstDeck"]!.AsArray().Select(value => (int)value!));
+                Assert.Equal(21, (int?)Deck(saved, 0)["oldExtension"]);
+                Assert.Empty((await FriendSend(client, other, "GetAllianceDominationInfo?"))["deckList"]!.AsArray());
+                var update = Presets("0:0-0-0-0-0-0", "presets-clear");
+                var factory = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
+                await using (var db = await factory.CreateDbContextAsync())
+                    await db.Database.ExecuteSqlRawAsync("""
+                        CREATE TRIGGER abort_domination_deck BEFORE UPDATE ON Progress
+                        WHEN NEW.Name = 'allianceDominationDecks' BEGIN SELECT RAISE(ABORT, 'fixture'); END
+                        """);
+                await AssertTimelineRejected(client, first, update);
+                var prior = await FriendSend(client, first, "GetAllianceDominationInfo?");
+                Assert.Equal(3, (int?)Deck(prior, 0)["firstDeck"]![0]);
+                await using (var db = await factory.CreateDbContextAsync())
+                    await db.Database.ExecuteSqlRawAsync("DROP TRIGGER abort_domination_deck");
+                var clear = await FriendSend(client, first, update);
+                Assert.Equal(new[] { 0, 0, 0 }, Deck(clear, 0)["firstDeck"]!.AsArray().Select(value => (int)value!));
+                Assert.Equal(0, (int?)Deck(clear, 0)["secondDeck"]![1]);
+            }
+
+            await using (var server = new WarServer(directory))
+            using (var client = server.CreateClient())
+            {
+                var late = await FriendSend(client, first, firstSave);
+                Assert.Equal(0, (int?)Deck(late, 0)["firstDeck"]![0]);
+                Assert.Equal(21, (int?)Deck(late, 0)["oldExtension"]);
+                Assert.Equal(3, (int?)Deck(late, 29)["firstDeck"]![2]);
+                var admin = server.Services.GetRequiredService<AccountAdministration>();
+                await admin.SelectAsync(first.Binding.AccountId);
+                await admin.ResetAsync(first.Binding.AccountId);
+                await AssertTimelineRejected(client, first, firstSave);
+                var reset = await admin.OpenSelectedGameSessionAsync();
+                Assert.Empty((await FriendSend(client, reset, "GetAllianceDominationInfo?"))["deckList"]!.AsArray());
+            }
+
+            string Presets(string changes, string key) =>
+                $"UpdateDeckAllianceDomination?uID={first.Binding.AccountId}&guID={guild}&updateDeck={AllianceText(changes)}&cKey={key}";
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+
+        static JsonNode Deck(JsonObject reply, int id) =>
+            Assert.Single(reply["deckList"]!.AsArray(), row => (int?)row?["deckNo"] == id)!;
+    }
+
+    [Fact]
     public async Task AllianceDominationPairsRealAlliancesAndRetainsAnUnpairedRegistration()
     {
         var directory = TemporaryDirectory();
@@ -32,6 +109,10 @@ public sealed partial class WarWebTests
                 firstGuild = await CreateWeeklyAllianceAsync(client, first, "A defenders");
                 secondGuild = await CreateWeeklyAllianceAsync(client, second, "B defenders");
                 var third = await CreateWeeklyAllianceAsync(client, unpaired, "Unpaired");
+                var secondMember = await Open(admin, "Second defending member");
+                await Request(secondMember, $"JoinAlliance?guID={secondGuild}&cKey=domination-peer-join");
+                await Request(second, $"DecideAllianceReqJoin?guID={secondGuild}&id=1&targetID={secondMember.Binding.AccountId}" +
+                    "&decide=1&cKey=domination-peer-accept");
                 foreach (var pair in new[] { (first, firstGuild), (second, secondGuild), (unpaired, third) })
                 {
                     var reg = await Request(pair.Item1, $"MatchAllianceDomination?guID={pair.Item2}&tg=3&cKey=register");
@@ -67,6 +148,16 @@ public sealed partial class WarWebTests
                 Assert.Equal(1, (int?)conquered["adCurTotalPlayCount"]);
                 Assert.True(JsonNode.DeepEquals(conquered, await Request(first, finish)));
                 Assert.Equal(firstGuild, OwnerOf(await Request(second, lobbyRequest), 1));
+                var rewardCheck = await Request(first, "GetAllianceDominationRewardCheck?");
+                Assert.Equal(2, (int?)rewardCheck["adConquredArea"]);
+                Assert.Equal(1, (int?)rewardCheck["adWinCount"]);
+                Assert.Equal(1, (int?)rewardCheck["adCurTotalPlayCount"]);
+                var attemptMail = Assert.Single((await Request(first, "GetMailList?"))["mailList"]!.AsArray(),
+                    row => (int?)row?["sType"] == 86)!;
+                Assert.Equal(23, (int?)attemptMail["aID"]);
+                Assert.Equal(10, (int?)attemptMail["aQty"]);
+                Assert.DoesNotContain((await Request(second, "GetMailList?"))["mailList"]!.AsArray(),
+                    row => (int?)row?["sType"] == 86);
 
                 clock.Now = DateTimeOffset.FromUnixTimeSeconds((long)schedule[0]!["endTime"]!);
                 var closed = await Request(first, lobbyRequest);
@@ -89,6 +180,8 @@ public sealed partial class WarWebTests
                 var opponentGroup = AllianceText(JsonNode.Parse(opponentHero.DetailsJson)!["gid"]!.ToString());
                 await Request(second, $"ChangeAllianceDominationDefense?area=10&orderNo=1&heroListFirst={opponentGroup}" +
                     "&heroListSecond=&cKey=opposing-defender");
+                await Request(secondMember, $"ChangeAllianceDominationDefense?area=10&orderNo=2&heroListFirst={opponentGroup}" +
+                    "&heroListSecond=&cKey=opposing-second-defender");
                 var pvp = $"StartAllianceDomination?area=10&targetOrderNo=1&targetGUID={secondGuild}&targetUID={second.Binding.AccountId}" +
                     $"&heroListFirst={hero}&heroListSecond=&cKey=physical";
                 var pvpStart = await Request(first, pvp + "-loss");
@@ -99,11 +192,33 @@ public sealed partial class WarWebTests
                 Assert.Equal(secondGuild, OwnerOf(loss, 10));
                 pvpStart = await Request(first, pvp + "-win");
                 var victory = await Request(first, $"FinishAllianceDomination?gameKey={pvpStart["gameKey"]}&finish=1&clearTime=60");
+                Assert.Equal(secondGuild, OwnerOf(victory, 10));
+                var remaining = await Request(first, "GetAllianceDominationDefenseList?area=10");
+                Assert.Equal(secondMember.Binding.AccountId,
+                    (long?)Assert.Single(remaining["adAreaDef"]!["defList"]!.AsArray())?["uID"]);
+                pvpStart = await Request(first,
+                    $"StartAllianceDomination?area=10&targetOrderNo=2&targetGUID={secondGuild}&targetUID={secondMember.Binding.AccountId}" +
+                    $"&heroListFirst={hero}&heroListSecond=&cKey=physical-last-guard");
+                victory = await Request(first, $"FinishAllianceDomination?gameKey={pvpStart["gameKey"]}&finish=1&clearTime=60");
                 Assert.Equal(firstGuild, OwnerOf(victory, 10));
+                var afterVictory = await Request(first, "GetAllianceDominationRewardCheck?");
+                Assert.Equal(5, (int?)afterVictory["adWinCount"]);
+                Assert.Equal(6, (int?)afterVictory["adCurTotalPlayCount"]);
+                Assert.Equal(3, (await Request(first, "GetMailList?"))["mailList"]!.AsArray()
+                    .Count(row => (int?)row?["sType"] == 86));
+
+                clock.Now = DateTimeOffset.FromUnixTimeSeconds((long)schedule[3]!["startTime"]!);
+                var lateFinish = await Request(first, finish + "&cKey=replayed");
+                Assert.Equal(firstGuild, OwnerOf(lateFinish, 10));
+                Assert.Equal(0, (int?)lateFinish["adCurTotalPlayCount"]);
+                Assert.Equal(5, (int?)lateFinish["adWinCount"]);
 
                 clock.Now = DateTimeOffset.FromUnixTimeSeconds((long)schedule[^1]!["endTime"]!);
                 var final = await Request(first, finalClaim);
                 Assert.True((bool?)final["isGetRankReward"]);
+                Assert.True((bool?)final["isGetAttackReward"]);
+                Assert.Equal(1, (int?)final["adMyRecord"]?["rwfl"]);
+                Assert.Equal(3, final["attackReward"]!.AsArray().Count);
                 Assert.Equal(3_000_000, (int?)final["rankReward"]?["qty"]);
                 Assert.Equal(2, final["adGameInfo"]!["finalResult"]!.AsArray().Count);
                 var dbFactory = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
@@ -122,8 +237,17 @@ public sealed partial class WarWebTests
                 Assert.Equal(firstGuild, OwnerOf(recovered, 1));
                 var repeated = await FriendSend(client, first, finalClaim + "-after-restart");
                 Assert.False((bool?)repeated["isGetRankReward"]);
+                Assert.False((bool?)repeated["isGetAttackReward"]);
+                var mails = (await FriendSend(client, first, "GetMailList?"))["mailList"]!.AsArray();
+                var contribution = mails.Where(row => (int?)row?["sType"] == 234).ToArray();
+                Assert.Equal(3, contribution.Length);
+                var box = Assert.Single(contribution, row => (int?)row?["aID"] == 13620)!;
+                var delivered = await FriendSend(client, first,
+                    $"AcquireMailItem?mailNo={box["no"]}&chosenType=0&pickItemID=-1&cKey=domination-contribution");
+                Assert.NotEmpty(delivered["attachList"]!.AsArray());
                 var result = await FriendSend(client, second, finalClaim);
                 Assert.True((bool?)result["isGetRankReward"]);
+                Assert.False((bool?)result["isGetAttackReward"]);
                 Assert.Equal(2_000_000, (int?)result["rankReward"]?["qty"]);
                 var ranks = (await FriendSend(client, first, "GetAllianceDominationTopRankPerPage?page=1"))["adTopRankList"]!.AsArray();
                 Assert.Equal(new[] { firstGuild, secondGuild }, ranks.Select(row => (long)row!["guID"]!));

@@ -20,7 +20,7 @@ TABLES = {
     "ALLIANCE_EMBLEM_BG", "ALLIANCE_EMBLEM_SYMBOL", "ALLIANCE_EMBLEM_BORDER", "GAME_CONFIG",
     "DOMINATION", "DOMINATION_APPROACH", "DOMINATION_MOB", "DOMINATION_CONDITION",
     "DOMINATION_TIMER", "DOMINATION_SKILL", "DOMINATION_SPECIAL_PLACE", "DOMINATION_DISPATCH",
-    "DOMINATION_RANK_REWARD", "DOMINATION_OCCUPY_REWARD", "DOMINATION_ATTACK_REWARD",
+    "DOMINATION_RANK_REWARD", "DOMINATION_OCCUPY_REWARD", "DOMINATION_ATTACK_REWARD", "COMMON_REWARD",
 }
 
 
@@ -53,6 +53,12 @@ def export(bundle, probabilities, output):
                 tables[name] = node["values"] if "values" in node else node["list"]
     if missing := TABLES - tables.keys():
         raise ValueError(f"Missing tables: {sorted(missing)}")
+
+    attack_groups = {row["rewardGroupId"] for row in tables["DOMINATION_ATTACK_REWARD"]}
+    attack_rewards = [row for row in tables["COMMON_REWARD"] if row["GroupId"] in attack_groups]
+    if {row["GroupId"] for row in attack_rewards} != attack_groups or any(row["RewardQty"] <= 0 for row in attack_rewards):
+        raise ValueError("Domination attack reward groups are incomplete")
+    tables["COMMON_REWARD"] = attack_rewards
 
     stages = {row["stageId"]: row for row in tables.pop("STAGE")}
     battle = tables["ALLIANCE_BATTLE"]

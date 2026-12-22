@@ -10,11 +10,12 @@ namespace MFFemulator.Game.Story;
 public sealed record HiddenStoryOpening(JsonObject Room, JsonObject Overview, IReadOnlyList<InventoryAmount> Used);
 public sealed record HiddenStoryStart(int GameKey, WarStage Stage, int TeamSize);
 public sealed record HiddenStoryFinish(JsonObject Room, JsonObject Overview, WarMissionRewards Drops,
-    WarMissionRewards First, bool Mailed, long? ClearTicketsLeft, StageCollectionDrop? Collection, ShieldBattleExperience? Shield = null);
+    WarMissionRewards First, bool Mailed, long? ClearTicketsLeft, StageCollectionDrop? Collection,
+    ShieldBattleExperience? Shield = null, int FuturePassPoints = 0);
 
 public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAccountStore accounts, WarContent war,
     RewardInventory inventory, MailboxService mailbox, EpicQuestService epic, StageCollectionService collection, Func<int, int>? random = null,
-    ShieldProgression? shield = null)
+    ShieldProgression? shield = null, FuturePassService? futurePass = null)
 {
     private const string State = "hiddenStoryState";
     private const string Highest = "hiddenStoryHighestStep";
@@ -136,7 +137,7 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
             if (run is null || run.StageId != stageId) return null;
             var saved = JsonNode.Parse(run.ValueJson)!.AsObject();
             if ((string?)saved["hiddenRoom"] != id) return null;
-            if (saved["finish"] is JsonObject previous) return previous.DeepClone().AsObject();
+            if (saved["finish"] is JsonObject previous) return FuturePassService.ReplaySettlement(previous);
             var state = Read(account, now);
             if (state["room"] is not JsonObject room || (string?)room["hdHash"] != id ||
                 !war.Stages.TryGetValue(stageId, out var stage) ||
@@ -144,6 +145,7 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
             var drops = new List<WarReward>();
             var first = new List<WarReward>();
             var mailed = false;
+            var futurePassPoints = 0;
             if (cleared)
             {
                 var mine = room["myInfo"]!.AsObject();
@@ -180,6 +182,7 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
                     }
                 }
                 AccountProgressFragments.Save(account, State, state);
+                futurePassPoints = futurePass?.RecordStage(account, stage.Type, now) ?? 0;
             }
             var awardedDrops = Grant(account, drops);
             var awardedFirst = Grant(account, first);
@@ -188,7 +191,7 @@ public sealed class HiddenStoryService(IStoryAccountStore battles, IHeroGrowthAc
                 : null;
             var result = respond(account, new(room.DeepClone().AsObject(), Overview(account, now),
                 awardedDrops, awardedFirst, mailed, clearTicketsLeft, cleared ? collection.RollClear(account, stage.Id, stage.Type, now) : null,
-                cleared && (long?)saved["spentEnergyAmount"] is long spent ? shield?.AwardBattle(account, spent, now) : null), now);
+                cleared && (long?)saved["spentEnergyAmount"] is long spent ? shield?.AwardBattle(account, spent, now) : null, futurePassPoints), now);
             saved["finish"] = result.DeepClone();
             run.ValueJson = saved.ToJsonString();
             return result;

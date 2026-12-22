@@ -47,22 +47,19 @@ internal sealed class MailboxResponses(EmblemContent content)
             desc["updateItemList"] = new JsonArray(updatedItems.Select(x => (JsonNode?)InventoryChanges.ProjectItem(x)).ToArray());
         if ((claim.Emblems ?? claim.LegendExtras?.Emblems) is { } emblems)
             desc["attachEmblemList"] = WarResponses.EmblemAttachments(emblems);
-        if (claim.Jarvis is { } jarvis)
-        {
-            desc["attachTeamBuffList"] = new JsonArray(jarvis.Chips.Select(chip => chip.DeepClone()).ToArray());
-            desc["updateTeamBuffDataList"] = new JsonArray();
-            if (jarvis.Converted.Count > 0)
-                desc["convertTeamBuffList"] = new JsonArray(jarvis.Converted.Select(row => (JsonNode)new JsonObject
-                {
-                    ["originTeamBuffID"] = row.Original, ["replacedItemID"] = row.Item, ["replaceQty"] = row.Quantity,
-                }).ToArray());
-        }
+        if (claim.Jarvis is { } jarvis) AddJarvis(desc, jarvis);
         if (claim.LegendExtras is { Granted.Rewards.Count: > 0 } legend)
             desc["dynamicPlusRewardList"] = WarFields.RewardRows(legend.Granted.Rewards);
         if (claim.Hero is { } hero) desc["newHeroList"] = new JsonArray(hero.DeepClone());
+        if (claim.Costumes is { Count: > 0 } costumes) desc["newCostume"] = costumes.DeepClone();
         if (claim.Agent is { } agent) desc["aro"] = agent.DeepClone();
         if (claim.SquadProgress is { } squads) desc["updateSquadList"] = squads.DeepClone();
         if (claim.Representative is { } representative) desc["repHeroId"] = representative;
+        if (claim.Subscription is { } subscription)
+        {
+            desc["termServiceList"] = WarPaidEntitlement.TermServices(account);
+            desc["newTermService"] = new JsonArray(ShopResponses.TermNotification(subscription));
+        }
         if (claim.Activated is WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra)
             desc["termServiceList"] = WarPaidEntitlement.TermServices(account);
         if (claim.Activated == WarPaidKind.LegendExtra)
@@ -79,6 +76,17 @@ internal sealed class MailboxResponses(EmblemContent content)
     }
 
     private static JsonObject Envelope(long now, JsonObject desc) => new() { ["err"] = 0, ["now"] = now, ["desc"] = desc };
+
+    internal static void AddJarvis(JsonObject desc, JarvisGrants jarvis)
+    {
+        desc["attachTeamBuffList"] = new JsonArray(jarvis.Chips.Select(chip => chip.DeepClone()).ToArray());
+        desc["updateTeamBuffDataList"] = new JsonArray();
+        if (jarvis.Converted.Count > 0)
+            desc["convertTeamBuffList"] = new JsonArray(jarvis.Converted.Select(row => (JsonNode)new JsonObject
+            {
+                ["originTeamBuffID"] = row.Original, ["replacedItemID"] = row.Item, ["replaceQty"] = row.Quantity,
+            }).ToArray());
+    }
 
     public static ReceiveMail? ReadSingle(IReadOnlyDictionary<string, string> fields)
     {

@@ -453,3 +453,42 @@ E14 的 GetAchievementList 抓包只用于核对字段形状，内容值取 E03 
 
 - 目标商城原始 4,666 条，按同版发货、资格、显示字段和时段对照。旧版神器成功交易用于核对扣费、十连结果及附件类型。同版商品文字和定义用于核对候选、数量及可辨识的保证槽，旧数据未作为当版权重照搬。来源、重建及结果按本机阶段账本保留。 [Phase50 游戏商城](../docs/phase50-shop-items-config.md#游戏商城)
 - 随机补给 13670、13671 可逐项对回当版两份一致的公示基线。缺表、候选与数量齐全且可交付的池按用户确认用精确等权。普通商品、物品和各玩法经原来的实际抽样入口使用 GM 配置。 [自动回归与边界](../docs/phase50-shop-items-config.md)
+
+## Phase 52 奖励与商城证据
+
+- Android 12.4.1 build 280093，静态补丁 20261216，商城源版本 1796814979。Phase52 以 a2bcd8e 为代码基线，数据库结构头仍为 20261220135218_FriendPointGifts。
+- 当版 HERO_LIST、HERO_POTENTIAL 和自然升阶保存路径共同确定新增池用潜力 6／12、装备 +25／+30，四阶退款为 640。既有三阶首购等按已确认的潜力 7 规则。友方的统一 512 仅参考比较。退款为零的原生包和 1565 单独待核。
+- 1987 普通与 1988 保证池逐行匹配官方公示。PICK_ADVANTAGE、PICK_ADVANTAGE_ITEM、原版工具提示和计数解析核实商品入口、累计门槛、实际中奖清零。接力使用同版步骤表和 rgl 投影，历史商品保持当时日期。
+- ACTION_ABILITY、ITEM_PACKAGE、TERM_GOODS_REBUY_BONUS 与当版 50401–50404 说明给出期限、每日奖励和续期附赠。首领奖励余额、换日和 UI 待设备核对。未核实条件和其他能力见阶段页。
+- 类型材料使用同版 CONVERT 的 40 条定义，当版回调读取 useConvertItemList.count。AllCombineISO8 和 MakeEmblem 使用同版业务字段，AutoComposeUru 为同类乌鲁的既有命令。
+- 594 项证据的本机 CSV 索引见 research/private/offline-review-12.4.1；可执行覆盖与未完事项见 [Phase 52 阶段页](../docs/phase52-commerce-rewards.md)。原版和自然结果分别登记。
+
+## Phase 53 任务与长期运营
+
+- Android 12.4.1 build 280093、20261216 补丁，使用 `ACHIEVEMENTS`、`ACHIEVEMENT_LEVEL`、签到和答题规则、向导与学院及通行证相关表。原版计时调用、窗口样本和本机业务对照在原计划内登记。
+- 常规周成就客户端走 `TimerManager.GetWeeklyRemainTimeString`，Login 与 RenewData 的 `nextWeeklyResetTime` 是周五 01:00 UTC。月签用 15:00 UTC、来源 10 和七天邮件期限。签到第 7 日的 1091 邮件池由当版概率公示确认。
+- 学院已证实阶段扣分路径和奖励，槽生成、刷新及已达档角色补偿待证。未来、每周通行证采用同版窗口，独立保留以后轮换、每日任务积分映射和巨型首领依赖。 [Phase53 阶段页](../docs/phase53-tasks-and-passes.md)
+
+## Phase 54 挑战与特殊战斗
+
+- Android 12.4.1 build 280093、20261216 补丁。巨型首领的 `COOP_ULTIMATE`、奖励及关卡表确认 84 个入口、1,189 个奖励定义和 51 个限额。六份同版 RenewData 确认 `wrmpi` 和星期；真实房间、开战和结算留待独立证据。
+- 世界活动的 28 个窗口在目标和旧版表一致。目标 7 个和旧版 40 个原版登录时点都能对回具体窗口。活动队伍、世界邮件来源和真实参战交易待补。
+- 未来通行证的影域普通型 23 与裂缝型 61、丧尸生存常规成就类型 256，均有当版规则和实际本地结算回归。世界首领满血条件由原版 `totalRemainHP` 和目标里程碑确认。奥秘征服的法尔廷之魂有实际材料回归。[Phase54 阶段页](../docs/phase54-challenges-and-special-battles.md)
+
+## Phase55 对战与联盟
+
+- 原版自动结算的扫荡券实际消耗、客户端回包字段和 20261216 关卡表交叉核实。时间线新增三个状态读取入口，联盟占领战以真实账号驻防结算和原版档位证据为准。阶段定向 Release 7/7。[Phase55 阶段页](../docs/phase55-pvp-and-alliance.md)
+
+## Phase56 活动系统
+
+- 目标版 Login 和 RenewData 证明 9652、9663 的窗口、类型、事件值及组号。9652 当期持续 21 天，终极以上活动文案与 5–70 场档位、包 2258／2340 的基础奖励对应。
+- Phase37 同版后续样本第 67 包证明完成任务立即推英雄追击战里程碑，第 73 包使用 `eNo=9663` 批领两枚骰子。ITEM 440 类型 601、原始 maxStack 为 0，回包显示两枚同栈。9644 从类型 21 和组 922 对回 447 标志及五个商品，任务期与兑换期相差三天。[Phase56 阶段页](../docs/phase56-timed-activities.md)
+
+
+### Phase54 追加 · 原版单人房间
+
+早期联测使用独立房间服务。沿用当版关卡、费用、奖励和限额。本地概率及轮换采用用户确认方案，档案 10340002 按每胜独立 10%，原表为 0。
+
+当版客户端 SceneCoopUltimateReady.SetBonusHeroInfo 用难度的 synergeTier、synergeGrade、synergeLevel 和英雄制服显示卡片。二阶没有对应形态的英雄会出现空位。原版用户复验修正成功。FinishCoopUltimateOk 和 ShowRewardRoutine 确认奖励次数逐轮递减。两次胜利分别核对一轮和两轮的道具及金币增量。
+
+C# 内置房间版按旧版已实测的启动消息补齐保留字段。MuMu 12.4.1 在独立存档实测 410313 建房、开战、胜利结算；五轮回执与 SQLite 中的 14 种道具数量、79,262 金币及扣除一致。C# 传输、第二阶段、超时与重启回执另有分层自动结果。[联测与边界](../docs/giant-boss-solo.md)

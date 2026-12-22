@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
 using MFFemulator.Game.Story;
@@ -17,11 +18,26 @@ public sealed record DominationBattleOutcome(long AllianceId, long AccountId, in
     long TargetAllianceId, long TargetAccountId, int Result, long Time, string? Health);
 public sealed record DominationSideRank(long AllianceId, string Name, string Emblem, int Points, int Rank, int Wins);
 public sealed record DominationGameView(AllianceDominationMatch Match, AllianceRecord[] Sides, DominationGameState State,
-    AllianceDominationContent Map, DominationPhase[] Schedule, DominationSideRank[] Ranks, DominationPhase? LivePhase);
+    AllianceDominationContent Map, DominationPhase[] Schedule, DominationSideRank[] Ranks, DominationPhase? LivePhase)
+{
+    public DominationRewardProgress RewardProgress(AllianceMembership member, long now)
+    {
+        // MyDominationPacketInfo.GetPlayRewardInitTime uses phases 1, 4 and 7.
+        var period = Schedule.LastOrDefault(phase => (phase.Number - 1) % 3 == 0 && phase.StartsAt <= now)?.StartsAt
+            ?? Schedule[0].StartsAt;
+        var personal = State.Outcomes.Where(row => row.AllianceId == member.AllianceId && row.AccountId == member.AccountId &&
+            row.Generation == member.Generation).ToArray();
+        return new(State.Areas.Count(row => row.Value.AllianceId == member.AllianceId),
+            personal.Count(row => row.Result == 1), personal.Count(row => row.Time >= period));
+    }
+}
+
+public sealed record DominationRewardProgress(int Areas, int Wins, int Attempts);
 public sealed record DominationBattleStart(int Area, int Order, long TargetAlliance, long TargetPlayer, int[] First, int[] Second);
 public sealed record DominationStarted(string GameKey, int Stage, DominationBattleStart Request, DominationGuard? Opponent,
     int OpponentLevel);
-public sealed record DominationReward(bool Final, bool Granted, WarReward? Reward, AccountItem[] Items);
+public sealed record DominationReward(bool Final, bool Granted, WarReward? Reward, AccountItem[] Items,
+    WarReward[]? Contribution = null);
 
 public sealed class DominationGameState
 {
@@ -31,11 +47,14 @@ public sealed class DominationGameState
     public List<DominationGuard> Guards { get; init; } = [];
     public List<DominationClosedPhase> ClosedPhases { get; init; } = [];
     public List<DominationBattleOutcome> Outcomes { get; init; } = [];
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Extensions { get; init; }
 }
 
 public sealed partial class AllianceDominationService
 {
     private const string DominationRunField = "allianceDominationRun";
+    private const int AttemptMailSource = 86;
+    private const int ContributionMailSource = 234;
 
     private sealed record StoredDominationStart(int Season, long PairId, long AllianceId, DominationBattleStart Attack);
 
@@ -181,16 +200,23 @@ public sealed partial class AllianceDominationService
         }, token);
 
     public Task<JsonObject?> FinishAttackAsync(AccountSession session, string gameKey, int result, string? health,
-        Func<AllianceDominationLobby, long, JsonObject> respond, CancellationToken token) =>
+        Func<Account, AllianceDominationLobby, long, JsonObject> respond, CancellationToken token) =>
         accounts.ExecuteAllianceAsync<JsonObject>(session, async (account, directory, receipts, runs, now, cancel) =>
         {
             if (await runs.FindAsync(gameKey, cancel) is not { } run || JsonNode.Parse(run.ValueJson) is not JsonObject saved ||
                 saved[DominationRunField]?.Deserialize<StoredDominationStart>() is not { } start)
                 return null;
-            if (saved["finish"] is JsonObject replay) return replay;
             var lobby = await LobbyAsync(account, directory, receipts, now, cancel);
+            if (saved["finish"] is JsonObject replay)
+            {
+                var current = respond(account, lobby, now);
+                var desc = current["desc"]!.AsObject();
+                foreach (var field in replay["desc"]!.AsObject())
+                    if (!desc.ContainsKey(field.Key)) desc[field.Key] = field.Value?.DeepClone();
+                return current;
+            }
             if (lobby.Game is not { } game || start.Season != lobby.Season.Id || game.Match.FirstAllianceId != start.PairId ||
-                lobby.Alliance.Alliance?.Id != start.AllianceId)
+                lobby.Alliance.Alliance?.Id != start.AllianceId || lobby.Alliance.Membership is not { } member)
                 return null;
 
             var attack = start.Attack;
@@ -199,11 +225,22 @@ public sealed partial class AllianceDominationService
             if (result == 1 && game.State.ClosedPhases.Count < game.Schedule.Length &&
                 game.State.Areas[attack.Area].AllianceId == attack.TargetAlliance)
             {
-                game.State.Areas[attack.Area] = new(start.AllianceId, now);
-                game.State.Guards.RemoveAll(guard => guard.Area == attack.Area);
+                var guards = game.State.Guards;
+                var cleared = attack.TargetAlliance == 0 ||
+                    guards.RemoveAll(guard => guard.Area == attack.Area && guard.AllianceId == attack.TargetAlliance &&
+                        guard.AccountId == attack.TargetPlayer && guard.Order == attack.Order) > 0 &&
+                    !guards.Any(guard => guard.Area == attack.Area && guard.AllianceId == attack.TargetAlliance);
+                if (cleared)
+                {
+                    game.State.Areas[attack.Area] = new(start.AllianceId, now);
+                    guards.RemoveAll(guard => guard.Area == attack.Area);
+                }
             }
+            var attempts = game.RewardProgress(member, now).Attempts;
+            if (content.Domination.ParticipationRewards.SingleOrDefault(row => row.Count == attempts) is { } participation)
+                QueueBattleRewards(account, participation.Rewards, AttemptMailSource, now);
             Save(game.Match, game.State);
-            var response = respond(lobby, now);
+            var response = respond(account, lobby, now);
             saved["finish"] = response.DeepClone();
             run.ValueJson = saved.ToJsonString();
             return response;
@@ -228,15 +265,43 @@ public sealed partial class AllianceDominationService
                 ? phase?.Number == game.Schedule.Length ? content.Domination.RankPrize(rank.Rank, rank.Points)?.Reward : null
                 : phase is not null ? content.Domination.OccupyRewards.FirstOrDefault(row => row.Areas <= held)?.Reward : null;
             var key = RewardKey(game.Match, final ? null : phase?.Number);
-            if (reward is null || await receipts.FindAsync(key, cancel) is not null)
+            if (await receipts.FindAsync(key, cancel) is not null)
                 return respond(account, lobby, new(final, false, null, []), now);
-            var items = alliances.Grant(account, [reward], now);
-            if (final) lobby = lobby with { FinalRewardClaimed = true };
-            else lobby = lobby with { LastPhaseReward = phase!.Number };
-            var response = respond(account, lobby, new(final, true, reward, items), now);
-            Record(receipts, key, response);
+            WarReward[] contribution = [];
+            if (final && phase?.Number == game.Schedule.Length && !lobby.ContributionRewardClaimed)
+            {
+                var wins = game.RewardProgress(lobby.Alliance.Membership!, now).Wins;
+                var tier = content.Domination.ContributionRewards.LastOrDefault(row => row.Count <= wins);
+                if (tier is not null && QueueBattleRewards(account, tier.Rewards, ContributionMailSource, now))
+                {
+                    contribution = tier.Rewards;
+                    lobby = lobby with { ContributionRewardClaimed = true };
+                }
+            }
+            var items = reward is not null ? alliances.Grant(account, [reward], now) : [];
+            if (reward is not null)
+            {
+                if (final) lobby = lobby with { FinalRewardClaimed = true };
+                else lobby = lobby with { LastPhaseReward = phase!.Number };
+            }
+            var response = respond(account, lobby, new(final, reward is not null, reward, items, contribution), now);
+            if (reward is not null) Record(receipts, key, response);
+            if (contribution.Length > 0) Record(receipts, ContributionKey(game.Match), response);
+            if (reward is null && contribution.Length == 0) return response;
             return Record(receipts, requestKey, response);
         }, token);
+
+    private bool QueueBattleRewards(Account account, WarReward[] rewards, int source, long now)
+    {
+        var attachments = rewards.Select(row => new MailReward(row.Type, row.Value, row.Quantity)).ToArray();
+        if (attachments.Length == 0 || !attachments.All(mailbox.SupportsShopReward)) return false;
+        foreach (var attachment in attachments)
+        {
+            if (attachment.Type == 300) mailbox.QueueRandom(account, source, now, int.MaxValue, attachment.Value);
+            else mailbox.QueueNormal(account, source, now, int.MaxValue, attachment);
+        }
+        return true;
+    }
 
     public Task<JsonObject?> RanksAsync(AccountSession session, Func<DominationSideRank[], long, JsonObject> respond,
         CancellationToken token) =>
@@ -276,6 +341,9 @@ public sealed partial class AllianceDominationService
         var kind = phase is null ? "final" : FormattableString.Invariant($"phase:{phase}");
         return $"alliance-domination:reward:{match.Season}:{match.FirstAllianceId}:{kind}";
     }
+
+    private static string ContributionKey(AllianceDominationMatch match) =>
+        $"alliance-domination:contribution:{match.Season}:{match.FirstAllianceId}";
 
     private static JsonObject Record(IHeroGrowthReceiptStore receipts, string? key, JsonObject response)
     {

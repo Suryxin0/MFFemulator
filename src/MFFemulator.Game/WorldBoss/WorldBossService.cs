@@ -27,7 +27,8 @@ public sealed record RaidScore(int? Growth, int? Conquest)
 
 public sealed record RaidFinish(bool Won, RaidLobby Lobby, RaidRewardResult First, RaidRewardResult Normal,
     RaidRewardResult Daily, RaidRewardResult Master, RaidScore Score,
-    IReadOnlyList<RaidMissionState> Missions, IReadOnlyList<RaidPotentialProgress> Potential, StageCollectionDrop? Collection);
+    IReadOnlyList<RaidMissionState> Missions, IReadOnlyList<RaidPotentialProgress> Potential, StageCollectionDrop? Collection,
+    int FuturePassPoints = 0);
 public sealed record RaidDailyBoss(int Type, int Group, IReadOnlyList<int> Candidates);
 public sealed record RaidDailyChange(int Type, int Group, int CostCount, IReadOnlyList<int> History);
 public sealed record RaidBonusClaim(int Count, WarReward? Reward);
@@ -37,7 +38,8 @@ public sealed record RaidLobby(IReadOnlyList<RaidStageState> Stages, IReadOnlyLi
 
 public sealed partial class WorldBossService(IStoryAccountStore battles, IAccountReceiptStore receipts,
     WorldBossContent content, MailboxService mailbox, RewardInventory inventory, WorldBossPotentialService potential,
-    HigherGrowthContent higher, StageCollectionService collections, Func<int, int>? draw = null)
+    HigherGrowthContent higher, StageCollectionService collections, Func<int, int>? draw = null, FuturePassService? futurePass = null,
+    TimedActivityContent? timedActivities = null)
 {
     public const string Progress = "worldBoss";
     public const string RunField = "worldBossRaidId";
@@ -109,7 +111,11 @@ public sealed partial class WorldBossService(IStoryAccountStore battles, IAccoun
             var snapshot = JsonNode.Parse(run.ValueJson)!.AsObject();
             if ((int?)snapshot[RunField] is not { } raid || !content.Stages.TryGetValue(raid, out var stage) ||
                 stage.StageId != run.StageId) return null;
-            if (snapshot["finish"] is { } previous) return previous.DeepClone().AsObject();
+            if (snapshot["finish"] is JsonObject previous)
+            {
+                var replay = FuturePassService.ReplaySettlement(previous);
+                return timedActivities is null ? replay : TimedActivities.RefreshReplay(account, timedActivities, now, replay);
+            }
 
             var progress = Read(account);
             var ended = EndContinue(progress, raid, gameKey);
@@ -121,12 +127,19 @@ public sealed partial class WorldBossService(IStoryAccountStore battles, IAccoun
             RaidScore score = new(null, null);
             RaidMissionState[] missionChanges = [];
             IReadOnlyList<RaidPotentialProgress> potentialChanges = [];
+            var passPoints = 0;
             DailyAchievementEvents.Record(account, DailyAchievementActivity.WorldBossPlayed);
             if (stage.Type == content.UltimateType || content.IsLegendOrMythic(stage))
                 DailyAchievementEvents.Record(account, DailyAchievementActivity.WorldBossUltimatePlayed);
             if (won)
             {
                 DailyAchievementEvents.Record(account, DailyAchievementActivity.WorldBossCleared);
+                if (content.IsLegendOrMythic(stage))
+                    DailyAchievementEvents.Record(account, DailyAchievementActivity.LegendWorldBossCleared);
+                AchievementEvent.Record(account, AchievementActivity.ClearWorldBoss, stage.Group, stage.Type);
+                AchievementEvent.Record(account, AchievementActivity.ClearStage, stage.StageId);
+                if (health is 100)
+                    AchievementEvent.Record(account, AchievementActivity.WorldBossHealthClear, health, stage.Type);
                 var clears = StoryClearProgress.Project(account);
                 var first = !StoryClearProgress.HasCleared(clears, stage.StageId);
                 var day = Today(progress, now);
@@ -143,6 +156,8 @@ public sealed partial class WorldBossService(IStoryAccountStore battles, IAccoun
                 if (score.Total is { } total) RecordBest(progress, stage.Group, total, team);
                 if (IsRewarded(day, (bool?)snapshot["challenge"] == true))
                 {
+                    if (content.DailyType(stage) != 0)
+                        AchievementEvent.Record(account, AchievementActivity.ClearWorldBossEvent);
                     day["count"] = checked(((int?)day["count"] ?? 0) + 1);
                     var usedKey = content.IsLegendOrMythic(stage) ? "legendUsed" : "used";
                     var used = ReadIds(day[usedKey]).Concat(heroes).Where(hero => hero > 0).Distinct().ToArray();
@@ -151,6 +166,7 @@ public sealed partial class WorldBossService(IStoryAccountStore battles, IAccoun
                     AwardOrdinary(account, progress, stage, isToday, normalRewards, dailyRewards, now);
                     AwardExperience(account, progress, stage, isToday, masterRewards, now);
                     collection = collections.RollClear(account, stage.StageId, stage.StageType, now);
+                    passPoints = futurePass?.RecordStage(account, stage.StageType, now) ?? 0;
                 }
                 AdvanceBeginner(progress, stage);
                 missionChanges = RecordMissions(progress, stage, seconds, health,
@@ -163,7 +179,8 @@ public sealed partial class WorldBossService(IStoryAccountStore battles, IAccoun
             }
             if (won || ended) AccountProgressFragments.Save(account, Progress, progress);
             var response = respond(account, new(won, Lobby(account, progress, now), firstRewards.Result(), normalRewards.Result(),
-                dailyRewards.Result(), masterRewards.Result(), score, missionChanges, potentialChanges, collection), now);
+                dailyRewards.Result(), masterRewards.Result(), score, missionChanges, potentialChanges, collection, passPoints), now);
+            if (timedActivities is not null) TimedActivities.ApplyEvents(account, timedActivities, now, response);
             snapshot["finish"] = response.DeepClone();
             run.ValueJson = snapshot.ToJsonString();
             return response;

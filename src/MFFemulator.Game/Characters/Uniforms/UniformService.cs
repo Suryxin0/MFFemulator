@@ -8,13 +8,15 @@ using MFFemulator.Game.Inventory;
 namespace MFFemulator.Game.Characters;
 
 public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformContent content, UniformShopContent shop,
-    HigherGrowthContent heroes, ItemIndexContent items, Func<int, int, int>? random = null, SquadService? squads = null)
+    HigherGrowthContent heroes, ItemIndexContent items, Func<int, int, int>? random = null, SquadService? squads = null,
+    Func<UniformShopContent>? effectiveShop = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;
     private readonly IReadOnlyDictionary<int, UniformRule> byItem = content.Upgrades.Values.ToDictionary(x => x.Item);
     private readonly IReadOnlyDictionary<(int Group, int Tier, int Grade, int Uniform), HigherHero[]> variants = heroes.Heroes.Values
         .GroupBy(x => (x.Group, x.Tier, x.Grade, x.Uniform)).ToDictionary(g => g.Key, g => g.ToArray());
     private readonly IReadOnlyDictionary<int, int> itemTypes = items.Items.ToDictionary(i => i.ItemId, i => i.ItemType);
+    private UniformShopContent Shop => effectiveShop?.Invoke() ?? shop;
 
     public static bool HandlesItem(int type) => type is 303 or 317 or 318 or 334 or 335;
     public const string FirstPurchaseField = "isFirstPurchasePriceCostume";
@@ -27,7 +29,7 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
     }
 
     public bool IsUniformGoods(IReadOnlyDictionary<string, string> p) =>
-        N(p, "goodsID", out var id) && shop.Goods.ContainsKey(id);
+        N(p, "goodsID", out var id) && Shop.Goods.ContainsKey(id);
 
     internal bool MeetsCollectionRequirement(Account account, int requiredItem, int heroGroup, int ownedItem, long now) =>
         byItem.TryGetValue(requiredItem, out var required) &&
@@ -67,6 +69,8 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
         awarded = true;
         return true;
     }
+
+    internal bool SupportsReward(int itemId) => byItem.ContainsKey(itemId);
 
     internal JsonObject? CollectionRewardCostume(Account account, int itemId, long now) =>
         byItem.TryGetValue(itemId, out var rule) && AccountProgressFragments.Read(account, "costumeInfo") is JsonArray state
@@ -127,7 +131,7 @@ public sealed class UniformService(IHeroGrowthAccountStore accounts, UniformCont
 
     private JsonObject? Buy(Account account, JsonArray state, IReadOnlyDictionary<string, string> p, long now)
     {
-        if (!N(p, "goodsID", out var id) || !shop.Goods.TryGetValue(id, out var offer) || !offer.IsOpen(now) ||
+        if (!N(p, "goodsID", out var id) || !Shop.Goods.TryGetValue(id, out var offer) || !offer.IsOpen(now) ||
             content.At(offer.Group, 1) is not { } rule ||
             OwnedGroup(state, offer.Group, now) is not null) return null;
         var amountFields = new[] { "purchseQty", "fpPurchseQty" }.Where(p.ContainsKey).ToArray();

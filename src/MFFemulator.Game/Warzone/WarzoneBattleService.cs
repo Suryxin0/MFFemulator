@@ -11,7 +11,7 @@ namespace MFFemulator.Game.Warzone;
 
 public sealed record WarzoneCombatant(int Hero, long MaximumHealth, double Health);
 public sealed record WarzoneBattleResult(int Score, int ScoreChange, bool Won, int PassPoints,
-    IReadOnlyList<WarReward> Awards, IReadOnlyList<AccountItem> Items, WarzonePlacement Placement);
+    IReadOnlyList<WarReward> Awards, IReadOnlyList<AccountItem> Items, WarzonePlacement Placement, long? ClearTicketsLeft);
 public sealed record WarzonePlacement(int Rank, int Population);
 public sealed record WarzoneStanding(Account Account, int Score, int Rank, int Wins, int Losses, int? FinalPopulation = null);
 
@@ -68,7 +68,8 @@ public sealed partial class WarzoneBattleService(IWarzoneAccountStore accounts, 
 
     public Task<JsonObject?> StartAsync(AccountSession session, WarzoneDeck deck, bool retry, string? fingerprint,
         Func<WarzonePeer, WarzoneDeck, JsonObject> snapshot, Func<Account, long, JsonObject, JsonObject, long, JsonObject> respond,
-        CancellationToken token) => accounts.ExecuteWarzoneAsync<JsonObject>(session, async (account, runs, _, store, now, cancel) =>
+        CancellationToken token, int autoRun = 0, long ticketSerial = 0) =>
+        accounts.ExecuteWarzoneAsync<JsonObject>(session, async (account, runs, _, store, now, cancel) =>
         {
             var key = fingerprint is null ? null : "warzone:start:" + fingerprint;
             if (key is not null && await runs.FindStartAsync(key, cancel) is { } replay)
@@ -90,6 +91,12 @@ public sealed partial class WarzoneBattleService(IWarzoneAccountStore accounts, 
             var opponentRoster = match["opponent"]!.DeepClone().AsObject();
             var id = (long)match["id"]!;
             if (await store.FindAsync(id, cancel) is not { } peer || peer.Account.Generation != (int?)match["generation"]) return null;
+            if (autoRun > 1 && content.AutoClearTickets > 0)
+            {
+                var ticket = account.Items.SingleOrDefault(item => item.ItemType == 301 && item.InstanceId == ticketSerial);
+                if (ticket is null || ticket.Quantity < content.AutoClearTickets) return null;
+                InventoryChanges.Consume(account, ticket, content.AutoClearTickets);
+            }
             var playerPeer = await store.FindAsync(account.Id, cancel) ?? new WarzonePeer(account, null, null, null);
             var stats = ReadSeason(state, season.Id);
             stats["participated"] = true;
@@ -111,6 +118,7 @@ public sealed partial class WarzoneBattleService(IWarzoneAccountStore accounts, 
                 [RunField] = season.Id, ["opponentId"] = id, ["opponentGeneration"] = match["generation"]!.DeepClone(),
                 ["player"] = playerRoster.DeepClone(), ["opponent"] = opponentRoster.DeepClone(), ["start"] = response.DeepClone(),
             };
+            if (autoRun > 0) value["autoRun"] = autoRun;
             runs.Add(new StoryRun { GameKey = Key(gameKey), StageId = content.StageId, ValueJson = value.ToJsonString() }, key);
             return response;
         }, token);
@@ -121,12 +129,14 @@ public sealed partial class WarzoneBattleService(IWarzoneAccountStore accounts, 
         CancellationToken token) => accounts.ExecuteWarzoneAsync<JsonObject>(session, async (account, runs, receipts, store, now, cancel) =>
         {
             var receipt = giveUp && fingerprint is not null ? "warzone:give-up:" + fingerprint : null;
-            if (await Replay(receipts, receipt, cancel) is { } previous) return previous;
+            if (await Replay(receipts, receipt, cancel) is { } previous)
+                return await ProjectAutoReplayAsync(account, previous, store, now, cancel);
             var state = State(account);
             var key = gameKey ?? (long?)state["active"];
             if (key is null || await runs.FindAsync(Key(key.Value), cancel) is not { } run ||
                 JsonNode.Parse(run.ValueJson) is not JsonObject saved || (int?)saved[RunField] is not { } season) return null;
-            if (saved["finish"] is JsonObject replay) return replay.DeepClone().AsObject();
+            if (saved["finish"] is JsonObject replay)
+                return await ProjectAutoReplayAsync(account, replay.DeepClone().AsObject(), store, now, cancel);
             if (!giveUp && (!RosterMatches(saved["player"], mine) || !RosterMatches(saved["opponent"], enemy))) return null;
             if (await CloseDueSeasonsAsync(account, store, now, cancel)) state = State(account);
             var won = !giveUp && PlayerWins(mine, enemy);
@@ -177,11 +187,41 @@ public sealed partial class WarzoneBattleService(IWarzoneAccountStore accounts, 
             if (defender is not null) participants[defender.Id] = defender;
             var displaySeason = content.LobbySeasonAt(now)?.Id ?? (int?)player["sID"] ?? season;
             var placement = PlacementFor(participants.Values, displaySeason, account.Id);
-            var response = respond(account, new(score, score - oldScore, won, pass, rewards, items.Values.ToArray(), placement), now);
+            long? tickets = (int?)saved["autoRun"] > 0 ? ClearTickets(account) : null;
+            var response = respond(account, new(score, score - oldScore, won, pass, rewards, items.Values.ToArray(), placement, tickets), now);
             saved["finish"] = response.DeepClone();
             run.ValueJson = saved.ToJsonString();
             return Remember(receipts, receipt, response);
         }, token);
+
+    private static long ClearTickets(Account account) =>
+        account.Items.FirstOrDefault(item => item.ItemType == 301)?.Quantity ?? 0;
+
+    private async Task<JsonObject> ProjectAutoReplayAsync(Account account, JsonObject replay,
+        IWarzonePeerStore store, long now, CancellationToken token)
+    {
+        if (replay["desc"] is not JsonObject desc || !desc.ContainsKey("clearTicketsLeft")) return replay;
+
+        desc["clearTicketsLeft"] = ClearTickets(account);
+        desc["ugi"] = CurrencyChanges.Project(account);
+        var season = content.LobbySeasonAt(now)?.Id ?? 0;
+        var player = DisplayPlayer(account, season, now);
+        var participants = await store.WithWarzoneStateAsync(token);
+        var placement = PlacementFor(participants.Where(peer => peer.Id != account.Id).Append(account),
+            season > 0 ? season : (int?)player["sID"] ?? 0, account.Id);
+        player["rank"] = placement.Rank;
+        player["userCount"] = placement.Population;
+        desc["wzInfo"] = player;
+        if (PassInfo(account, season) is { } pass) desc["wzPassInfo"] = pass;
+        else desc.Remove("wzPassInfo");
+        if ((int?)desc["operateInfo"]?["seasonID"] != season) desc.Remove("operateInfo");
+
+        if (desc["updateItemList"] is JsonArray items)
+            foreach (var snapshot in items.OfType<JsonObject>())
+                if ((long?)snapshot["isn"] is { } serial)
+                    snapshot["qty"] = account.Items.FirstOrDefault(item => item.InstanceId == serial)?.Quantity ?? 0;
+        return replay;
+    }
 
     public WarzoneStanding[] Standings(IEnumerable<Account> peers, int season)
     {

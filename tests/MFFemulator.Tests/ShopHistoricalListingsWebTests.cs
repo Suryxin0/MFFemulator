@@ -35,7 +35,7 @@ public sealed partial class ShopWebTests
                 Assert.Contains(90470, settings.Entries);
                 Assert.Contains(350004, settings.Entries);
                 Assert.DoesNotContain(90496, settings.Entries);
-                Assert.DoesNotContain(30036082, settings.Entries);
+                Assert.DoesNotContain(161058, settings.Entries);
                 settings.SetListing(90470, settings.Pending().Revision, true);
             }
 

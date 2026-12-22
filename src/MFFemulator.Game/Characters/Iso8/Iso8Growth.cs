@@ -52,12 +52,15 @@ public sealed partial class Iso8Service
 
     private JsonObject? Combine(Account account, string operation, IReadOnlyDictionary<string, string> p)
     {
-        var batch = operation == "CombineISO8Multi";
-        if (Serials(p.GetValueOrDefault(batch ? "targetISNListStr" : "targetISN")) is not { } targets
-            || Serials(p.GetValueOrDefault(batch ? "consumeISNListStr" : "consumeISN")) is not { } consumes
-            || targets.Length != consumes.Length || (!batch && targets.Length != 1)
+        var batch = operation != "CombineISO8";
+        var combineAll = operation == "AllCombineISO8";
+        var serials = combineAll ? CombineAllPairs(p) : (
+            Serials(p.GetValueOrDefault(batch ? "targetISNListStr" : "targetISN")),
+            Serials(p.GetValueOrDefault(batch ? "consumeISNListStr" : "consumeISN")));
+        if (serials is not (long[] targets, long[] consumes) ||
+            targets.Length != consumes.Length || (!batch && targets.Length != 1)
             || targets.Concat(consumes).Distinct().Count() != targets.Length * 2) return null;
-        var preserve = batch && p.GetValueOrDefault("isSameOption") == "1";
+        var preserve = operation == "CombineISO8Multi" && p.GetValueOrDefault("isSameOption") == "1";
         var choices = new List<(AccountItem Source, AccountItem Material, JsonObject Target, string Opt, DeckSlot? Slot)>();
         long price = 0;
         for (var i = 0; i < targets.Length; i++)
@@ -112,14 +115,43 @@ public sealed partial class Iso8Service
             rows.Add(ProjectItem(row, state));
         }
         var coin = CurrencyChanges.Spend(account, "gcoin", price);
-        var desc = batch ? new JsonObject { ["newISO8ItemList"] = rows } : rows[0]!.DeepClone().AsObject();
-        desc[batch ? "materialIsnList" : "mISN"] = new JsonArray(choices
-            .SelectMany(x => new[] { x.Source.InstanceId, x.Material.InstanceId }).Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+        JsonObject desc;
+        if (combineAll)
+        {
+            var updated = new JsonArray(choices.SelectMany(x => new[] { x.Source, x.Material })
+                .Select(InventoryChanges.ProjectItem).ToArray());
+            foreach (var row in rows) updated.Add(row!.DeepClone());
+            desc = new() { ["mix"] = rows, ["updateItemList"] = updated };
+        }
+        else
+        {
+            desc = batch ? new JsonObject { ["newISO8ItemList"] = rows } : rows[0]!.DeepClone().AsObject();
+            desc[batch ? "materialIsnList" : "mISN"] = new JsonArray(choices
+                .SelectMany(x => new[] { x.Source.InstanceId, x.Material.InstanceId })
+                .Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+        }
         desc["stats"] = AddStat(account, 10, choices.Count);
         desc["coin"] = coin;
         Story.EpicQuestActivities.Record(account, Story.EpicQuestActivity.Iso8Combined, choices.Count);
         DailyAchievementEvents.Record(account, DailyAchievementActivity.Iso8Combined, choices.Count);
         return desc;
+    }
+
+    private static (long[]?, long[]?) CombineAllPairs(IReadOnlyDictionary<string, string> p)
+    {
+        if (p.GetValueOrDefault("data") is not { Length: > 0 } raw || !Number(p, "cnt", out var count))
+            return (null, null);
+        var fields = raw.Split(',');
+        if (count != fields.Length) return (null, null);
+        var targets = new long[fields.Length];
+        var materials = new long[fields.Length];
+        for (var i = 0; i < fields.Length; i++)
+        {
+            var pair = fields[i].Split('-');
+            if (pair.Length != 2 || !Positive(pair[0], out targets[i]) || !Positive(pair[1], out materials[i]))
+                return (null, null);
+        }
+        return (targets, materials);
     }
 
     private JsonObject? Awaken(Account account, string operation, IReadOnlyDictionary<string, string> p)

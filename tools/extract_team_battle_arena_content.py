@@ -18,7 +18,10 @@ def extract(bundle, target, version):
     config_table = tables["GAME_CONFIG"]
     config = config_table.get("values", config_table.get("list", config_table))
     stage = config["TEAM_BATTLE_ARENA_STAGE_ID"]
-    stage_type, = (row["stageType"] for row in tables["STAGE"]["values"] if row["stageId"] == stage)
+    stage_row, = (row for row in tables["STAGE"]["values"] if row["stageId"] == stage)
+    if stage_row["enableAutoStage"] != 1 or stage_row["clearTicketConsumption"] <= 0:
+        raise ValueError("Team Battle Arena auto-run rules are missing")
+    stage_type = stage_row["stageType"]
     card_group, = (key for key, rows in multimap(tables["CARD_CONTENTS"]).items()
                    if any(row["stageType"] == stage_type for row in rows))
     prices = sorted(tables["TEAM_BATTLE_ARENA_PRICE"]["list"], key=lambda row: row["resetTime"])
@@ -31,6 +34,7 @@ def extract(bundle, target, version):
         "sourceVersion": version,
         "bundleSha256": hashlib.sha256(bundle.read_bytes()).hexdigest(),
         "stage": stage,
+        "autoClearTickets": stage_row["clearTicketConsumption"],
         "cardGroup": card_group,
         "initialScore": config["TEAM_BATTLE_ARENA_DEFAULT_POINT"],
         "initialLeague": min(row["leagueId"] for row in tables["TEAM_BATTLE_ARENA_LEAGUE"]["list"]),

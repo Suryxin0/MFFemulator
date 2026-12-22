@@ -35,15 +35,16 @@ internal sealed class WarzoneRequests(AccountAdministration accounts, WarzoneSer
                 }), cancellationToken);
         if (operation == "StartWarZone")
         {
-            if ((Number(fields, "autoRunCount", out var auto) && auto > 0) ||
-                !Number(fields, "teamBuffPreset", out var preset) ||
+            if (!Number(fields, "teamBuffPreset", out var preset) ||
                 DecodeDeck(fields.GetValueOrDefault("deckInfo"), preset) is not { } deck) return null;
+            Number(fields, "autoRunCount", out var auto);
+            long.TryParse(fields.GetValueOrDefault("autoRunClearTicketISN"), NumberStyles.None, CultureInfo.InvariantCulture, out var ticketSerial);
             return await battles.StartAsync(session, deck, IsSet(fields.GetValueOrDefault("isRematch")), fingerprint,
                 (peer, current) => WarzoneRosterResponses.BattleRoster(peer, content.CardGroup, allianceContent, current),
                 (_, gameKey, player, opponent, moment) => Reply(moment, new()
                 {
                     ["gameKey"] = gameKey, ["playerData"] = player, ["opponentData"] = opponent, ["expList"] = new JsonArray(),
-                }), cancellationToken);
+                }), cancellationToken, auto, ticketSerial);
         }
         if (operation == "FinishWarZone")
         {
@@ -155,6 +156,7 @@ internal sealed class WarzoneRequests(AccountAdministration accounts, WarzoneSer
             ["historyNew"] = true, ["ugi"] = CurrencyChanges.Project(account), ["isSendMail"] = 0,
             ["attachedItemList"] = RewardRows(result.Awards), ["updateItemList"] = ItemRows(result.Items),
         };
+        if (result.ClearTicketsLeft is { } tickets) desc["clearTicketsLeft"] = tickets;
         var lobby = warzone.Lobby(account, now);
         WritePlacement(lobby.Player, result.Placement);
         WriteLobby(desc, lobby);

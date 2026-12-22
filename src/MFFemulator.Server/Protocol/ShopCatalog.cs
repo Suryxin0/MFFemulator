@@ -17,6 +17,8 @@ namespace MFFemulator.Server.Protocol;
 public sealed class ShopCatalog
 {
     private sealed record EmblemWeightRule(Dictionary<int, int> BaseWeights, Dictionary<int, int> Adjustments);
+    private sealed record LoyaltySource(JsonObject Row, HashSet<int> Items, ShopReward[] Preferred, bool RepeatNormal);
+    private sealed record EventQuestGroup(int Event, int Token, long Starts, int[] Goods);
     private readonly JsonObject payload;
     private readonly JsonObject source;
     private readonly IReadOnlyDictionary<int, ShopOffer> defaults;
@@ -29,7 +31,8 @@ public sealed class ShopCatalog
 
     private ShopCatalog(JsonObject source, IReadOnlyDictionary<int, JsonObject> rows,
         IReadOnlyDictionary<int, ShopOffer> offers, IReadOnlySet<int> emblemIds,
-        IReadOnlySet<int>? requiresListing = null, IReadOnlyDictionary<int, bool>? listings = null)
+        IReadOnlySet<int>? requiresListing = null, IReadOnlyDictionary<int, bool>? listings = null,
+        IReadOnlyDictionary<int, ShopReward[]>? packageContents = null)
     {
         this.source = source;
         ListingRows = rows;
@@ -39,11 +42,15 @@ public sealed class ShopCatalog
         listings ??= new Dictionary<int, bool>();
         HiddenGoods = rows.Keys.Where(id => !listings.GetValueOrDefault(id, !RequiresListing.Contains(id))).ToHashSet();
         var visible = rows.Where(entry => !HiddenGoods.Contains(entry.Key)).ToDictionary(entry => entry.Key, entry =>
-            listings.ContainsKey(entry.Key) ? LocalShopConfiguration.ListedRow(entry.Value) : entry.Value);
-        payload = Payload(source, visible);
+            listings.ContainsKey(entry.Key) && offers.GetValueOrDefault(entry.Key)?.EventQuest != true
+                ? LocalShopConfiguration.ListedRow(entry.Value) : entry.Value);
+        payload = Payload(source, visible, offers);
         Offers = offers.ToDictionary(entry => entry.Key, entry =>
-            listings.ContainsKey(entry.Key) || HiddenGoods.Contains(entry.Key)
-                ? LocalShopConfiguration.WithListing(entry.Value, !HiddenGoods.Contains(entry.Key)) : entry.Value);
+        {
+            var offer = HiddenGoods.Contains(entry.Key) || listings.ContainsKey(entry.Key) && !entry.Value.EventQuest
+                ? LocalShopConfiguration.WithListing(entry.Value, !HiddenGoods.Contains(entry.Key)) : entry.Value;
+            return packageContents?.GetValueOrDefault(entry.Key) is { } contents ? offer with { Package = contents } : offer;
+        });
         var hash = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(payload));
         // Nine decimal digits keep the local revision distinct from today's
         // official timestamp version and the released uniform-only revision 1.
@@ -55,17 +62,21 @@ public sealed class ShopCatalog
     {
         var desc = string.Equals(clientVersion, Version, StringComparison.Ordinal)
             ? new JsonObject() : payload.DeepClone().AsObject();
+        foreach (var field in new[] { "relayGroupList", "relaySelectGroupList" })
+            if (!desc.ContainsKey(field) && payload[field] is { } groups) desc[field] = groups.DeepClone();
         desc["shopVersion"] = Version;
         return desc;
     }
 
-    internal ShopCatalog WithListings(IReadOnlyDictionary<int, bool> listings)
-        => listings.Count == 0 ? this : new(source, ListingRows, defaults, EmblemIds, RequiresListing, listings);
+    internal ShopCatalog WithManagement(IReadOnlyDictionary<int, bool> listings, IReadOnlyDictionary<int, ShopReward[]> packages)
+        => listings.Count == 0 && packages.Count == 0 ? this :
+            new(source, ListingRows, defaults, EmblemIds, RequiresListing, listings, packages);
 
     public static ShopCatalog Load(string path, string emblemWeightsPath, UniformShopContent uniforms,
         ItemIndexContent items, RewardInventory inventory, EmblemContent emblems, ShopRedemptionContent points,
         NativeHeroShop nativeHeroes, CinematicBattleContent? cinematic = null, string? allianceDrawsPath = null,
-        RewardConfiguration? rewardConfiguration = null)
+        RewardConfiguration? rewardConfiguration = null, MailboxService? mailbox = null,
+        JarvisContent? jarvis = null, ItemPackageContent? packages = null, string? eventQuestShopPath = null)
     {
         using var file = File.OpenRead(path);
         using var stream = new GZipStream(file, CompressionMode.Decompress);
@@ -82,7 +93,9 @@ public sealed class ShopCatalog
         if (goods.Count + (int)source["uniformCount"]! + (int)source["billingCount"]! != (int)source["sourceCount"]! ||
             uniforms.Goods.Count > (int)source["uniformCount"]!)
             throw new InvalidDataException("Shop catalog coverage does not match its source.");
-        var definitions = items.Items.Select(x => x.ItemId).ToHashSet();
+
+        var eventQuestGoods = LoadEventQuestGoods(eventQuestShopPath, source, goods);
+        var definitions = items.Items.ToDictionary(x => x.ItemId);
         var draws = source["draws"]!.Deserialize<Dictionary<int, ShopReward[]>>(JsonSerializerOptions.Web)!;
         var allianceTerms = LoadAllianceDraws(draws, source, allianceDrawsPath);
         var guarantees = AddEmblemWeights(draws, source, emblemWeightsPath, emblems, rewardConfiguration);
@@ -94,7 +107,16 @@ public sealed class ShopCatalog
         var guaranteedCandidates = source["guaranteedCandidates"]!
             .Deserialize<Dictionary<int, ShopReward[]>>(JsonSerializerOptions.Web)!;
         var advantageGoods = source["advantageGoods"]!.Deserialize<HashSet<int>>()!;
+        var loyaltyRules = LoyaltyRules(source).SelectMany(rule =>
+                new[] { I(rule.Row, "goodsID"), I(rule.Row, "goodsID2") }.Where(id => id > 0)
+                    .Select(id => (Id: id, Rule: rule)))
+            .ToDictionary(entry => entry.Id, entry => entry.Rule);
         var conditionalGoods = source["conditionalGoods"]!.Deserialize<HashSet<int>>()!;
+        var conditionGoods = source["conditionGoods"]?.Deserialize<HashSet<int>>() ?? conditionalGoods;
+        var relayGroups = RelayGroups(source);
+        var relaySteps = relayGroups.SelectMany(group => group.Select(row => (Row: row, Group: group)))
+            .ToDictionary(x => I(x.Row, "goodsID"), x => new ShopRelayStep(x.Group.Key, I(x.Row, "stepID"),
+                x.Group.Select(row => I(row, "stepID")).Distinct().Count() != x.Group.Count()));
         var regularMenus = source["menus"]!.AsArray().OfType<JsonObject>()
             .Where(row => I(row, "smmt") == 0 && I(row, "smyn") == 0)
             .Select(row => I(row, "smca")).ToHashSet();
@@ -123,6 +145,7 @@ public sealed class ShopCatalog
             var artifactDraw = category == 34 && reward.Type == 300;
             var artifactEqual = artifactDraw && artifactDraws.ContainsKey(reward.Value);
             var localGuarantee = guaranteedCandidates.GetValueOrDefault(id);
+            var loyaltySource = loyaltyRules.GetValueOrDefault(id);
             var bonus = (artifactEqual || localGuarantee is not null) && I(row, "bT") != 0
                 ? new ShopReward(I(row, "bT"), I(row, "bV"), I(row, "bQ")) : null;
             if (bonus is not null && (!inventory.CanGrantFixed(bonus.Type, bonus.Value) || bonus.Quantity <= 0))
@@ -132,15 +155,19 @@ public sealed class ShopCatalog
             var levelFilterType = I(row, "filterType");
             var filterValue = I(row, "filterValue");
             var deluxe = deluxeGoods.GetValueOrDefault(id);
+            var relay = relaySteps.GetValueOrDefault(id);
+            var eventQuest = eventQuestGoods.Contains(id);
             var ordinaryCategory = category is 1 or 2 or 6 or 13 or 14 or 16 or 17 or 20 or 21 or 22 or 25 or 26 or 27
-                or 28 or 31 or 34 or 37 or 38 or 40 or 43 or 51 or 54 or 55 or 56 or 62;
-            var manualListing = !ordinaryCategory || (bool?)row["vis"] != true && deluxe is null;
+                or 28 or 31 or 34 or 37 or 38 or 40 or 43 or 51 or 54 or 55 or 56 or 62 || eventQuest;
+            var regularRelay = relay is not null && !conditionGoods.Contains(id) && category is 23 or 44;
+            var manualListing = !ordinaryCategory && !regularRelay || (bool?)row["vis"] != true && deluxe is null;
             var allianceLevel = category == 14 ? I(row, "rVG") : 0;
-            if (!ordinaryCategory && !regularMenus.Contains(category) ||
+            if (!ordinaryCategory && !regularRelay && !regularMenus.Contains(category) ||
+                relay is not null && !regularRelay ||
                 manualListing && (conditionalGoods.Contains(id) ||
                     new[] { "cG", "tT", "tV", "tQ", "tMM" }.Any(field => I(row, field) != 0)) ||
                 priceType is not (1 or 2 or 3 or 5 or 100) ||
-                (priceType == 100 && !definitions.Contains(priceItem)) ||
+                (priceType == 100 && !definitions.ContainsKey(priceItem)) ||
                 (category == 14 ? allianceLevel <= 0 || priceType != 100 || priceItem != 23 : I(row, "rVG") != 0) ||
                 I(row, "price") <= 0 || I(row, "pS") < 0 || freeMode is not (0 or 1 or 2) ||
                 freeMode == 1 && freeCooldown <= 0 || freeCooldown < 0 ||
@@ -165,50 +192,116 @@ public sealed class ShopCatalog
             var candidates = reward.Type switch
             {
                 300 => artifactEqual ? artifactDraws[reward.Value] : draws.GetValueOrDefault(reward.Value) ?? equal,
-                307 => selectors.GetValueOrDefault(reward.Value),
+                307 => mailbox?.SelectorCandidates(reward.Value)?.ToArray() ?? selectors.GetValueOrDefault(reward.Value),
                 _ => null,
             };
+            var package = (reward.Type == 103 || regularRelay && reward.Type == 100) && reward.Quantity == 1
+                ? packages?.Packages.GetValueOrDefault(reward.Value) : null;
             bool Deliverable(ShopReward x) => x.Quantity > 0 &&
                 (inventory.CanGrantFixed(x.Type, x.Value) ||
-                    x is { Type: 100, Quantity: 1 } && emblems.Emblems.ContainsKey(x.Value));
+                    x is { Type: 100, Quantity: 1 } &&
+                        (emblems.Emblems.ContainsKey(x.Value) || jarvis?.Chips.ContainsKey(x.Value) == true) ||
+                    mailbox?.SupportsShopCandidate(reward.Value, x) == true);
+            var eventContainer = eventQuest && reward is { Type: 100, Quantity: > 0 } &&
+                definitions.TryGetValue(reward.Value, out var container) &&
+                ItemPackageContent.IsContainer(container.ItemType) &&
+                packages?.Packages.GetValueOrDefault(container.UseValue) is { Length: > 0 } eventContents &&
+                eventContents.All(attachment => mailbox?.SupportsPurchasedPackageReward(attachment, container.UseValue) == true);
+            var preferred = loyaltySource is { Preferred.Length: > 0 } && loyaltySource.Preferred.All(Deliverable)
+                ? loyaltySource.Preferred : null;
+            var loyaltyReady = loyaltySource is not null && preferred is not null;
             var supported = reward.Type switch
             {
-                300 => reward.Quantity > 0 && !advantageGoods.Contains(id) &&
+                300 => reward.Quantity > 0 && (!advantageGoods.Contains(id) || loyaltyReady) &&
                     (reward.Quantity != 9 || guaranteed is not null ||
+                        loyaltyReady && loyaltySource!.RepeatNormal ||
                         localGuarantee is { Length: > 0 } && localGuarantee.All(Deliverable)) &&
                     candidates is { Length: > 0 } && candidates.All(x => x.Weight >= 0 && Deliverable(x)) &&
                     (equal is not null || artifactEqual || candidates.Sum(x => x.Weight) == 1_000_000),
                 307 => reward.Quantity == 1 && candidates is { Length: > 0 } &&
-                    candidates.All(x => x.Type == 100 && Deliverable(x)) &&
+                    candidates.All(Deliverable) &&
                     candidates.Select(x => x.Value).Distinct().Count() == candidates.Length,
                 500 => reward.Quantity == 1 && allianceTerm is not null,
-                _ => Deliverable(reward) && (reward.Type != 100 || !emblems.Emblems.ContainsKey(reward.Value)),
+                _ => eventContainer || Deliverable(reward) && (reward.Type != 100 || !emblems.Emblems.ContainsKey(reward.Value)),
             };
+            if (package is not null)
+                supported = package.Length > 0 && package.All(attachment =>
+                    mailbox?.SupportsPurchasedPackageReward(attachment, reward.Value) == true);
+            if (regularRelay && package is null) continue;
             if (!supported && deluxe is null && recruitment is null) continue;
             if (manualListing) requiresListing.Add(id);
+            ShopLoyalty? loyalty = null;
+            if (loyaltySource is not null && preferred is not null)
+            {
+                var pool = I(loyaltySource.Row, "pID2");
+                var outcomes = preferred.Any(x => x.Weight > 0)
+                    ? rewardConfiguration?.ApplyDraw("shop-loyalty", "商城累计保底", pool, preferred) ?? preferred
+                    : ApplyEqualDraw(rewardConfiguration, "shop-loyalty", "商城累计保底", pool, preferred);
+                loyalty = new(I(loyaltySource.Row, "ID"), I(loyaltySource.Row, "max"), loyaltySource.Items, outcomes);
+            }
             if (reward.Type == 300 && !artifactEqual && candidates is not null)
             {
                 candidates = equal is not null
                     ? ApplyEqualDraw(rewardConfiguration, "shop", "商城购买", reward.Value, candidates)
                     : rewardConfiguration?.ApplyDraw("shop", "商城购买", reward.Value, candidates) ?? candidates;
                 if (localGuarantee is not null && guaranteed is null)
-                    guaranteed = ApplyEqualDraw(rewardConfiguration, "shop-guarantee", "商城十连保底", reward.Value, localGuarantee);
+                    guaranteed = localGuarantee.Any(x => x.Weight > 0)
+                        ? rewardConfiguration?.ApplyDraw("shop-guarantee", "商城十连保底", reward.Value, localGuarantee) ?? localGuarantee
+                        : ApplyEqualDraw(rewardConfiguration, "shop-guarantee", "商城十连保底", reward.Value, localGuarantee);
+                if (loyaltySource?.RepeatNormal == true) guaranteed = candidates;
             }
             var offer = new ShopOffer(id, priceType, priceItem, I(row, "price"), I(row, "pS"), L(row, "st"), L(row, "et"),
                 L(row, "sst"), L(row, "set"), I(row, "dbq"), I(row, "lbc"), resetType, resetValue,
                 levelFilterType == 1 ? filterValue : 0, reward, candidates,
                 category == 20 ? supportHeroPrices : null, guaranteed, recruitment, allianceLevel, allianceTerm,
-                freeMode, freeMode == 0 ? 0 : freeCooldown, artifactDraw, bonus, levelFilterType == 2 ? filterValue : 0);
+                freeMode, freeMode == 0 ? 0 : freeCooldown, artifactDraw, bonus, levelFilterType == 2 ? filterValue : 0,
+                relay, package, loyalty, eventQuest);
             if (offer.Starts < 0 || offer.Ends != 0 && offer.Ends <= offer.Starts || offer.DailyLimit < 0 || offer.Limit < 0)
                 throw new InvalidDataException("Invalid shop offer schedule or count.");
             offers.Add(id, offer);
             rows.Add(id, row);
         }
+        foreach (var group in relayGroups.Where(group => group.Any(row => !offers.ContainsKey(I(row, "goodsID")))))
+            foreach (var row in group)
+            {
+                var id = I(row, "goodsID");
+                offers.Remove(id);
+                rows.Remove(id);
+                requiresListing.Remove(id);
+            }
         if (offers.Count == 0) throw new InvalidDataException("Shop catalog has no applicable non-uniform offers.");
         if (!deluxeGoods.Keys.All(offers.ContainsKey)) throw new InvalidDataException("A registered Legendary Battle offer is unavailable in the catalog.");
         foreach (var (id, row) in points.Rows)
             rows.Add(id, row);
         return new ShopCatalog(source, rows, offers, emblems.Emblems.Keys.ToHashSet(), requiresListing);
+    }
+
+    private static HashSet<int> LoadEventQuestGoods(string? path, JsonObject source, JsonObject goods)
+    {
+        if (path is null) return [];
+        var data = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        if ((int?)data["schemaVersion"] != 1 ||
+            !new[] { "sourceVersion", "clientBuild", "sourceShopVersion", "sourceSha256", "bundleSha256" }
+                .All(field => JsonNode.DeepEquals(data[field], source[field])))
+            throw new InvalidDataException("Event quest shop listings do not match the catalog version.");
+
+        var groups = data["groups"]?.Deserialize<EventQuestGroup[]>(JsonSerializerOptions.Web);
+        var result = new HashSet<int>();
+        if (groups is not { Length: > 0 } || groups.DistinctBy(group => group.Event).Count() != groups.Length)
+            throw new InvalidDataException("Event quest shop listings contain invalid groups.");
+        foreach (var group in groups)
+        {
+            if (group.Event <= 0 || group.Token <= 0 || group.Starts <= 0 || group.Goods is not { Length: > 0 })
+                throw new InvalidDataException("Event quest shop listings contain an invalid window or currency.");
+            foreach (var id in group.Goods)
+            {
+                if (goods[id.ToString(CultureInfo.InvariantCulture)] is not JsonObject row ||
+                    I(row, "cate") != 12 || I(row, "pT") != 100 || I(row, "pID") != group.Token ||
+                    L(row, "st") != group.Starts || L(row, "et") <= group.Starts || !result.Add(id))
+                    throw new InvalidDataException("Event quest shop listing does not match its source goods.");
+            }
+        }
+        return result;
     }
 
     private static ShopReward[] ApplyEqualDraw(RewardConfiguration? configuration, string scope, string group, int pool,
@@ -242,7 +335,16 @@ public sealed class ShopCatalog
         return (normal, guaranteed);
     }
 
-    private static JsonObject Payload(JsonObject source, Dictionary<int, JsonObject> goods)
+    private static IGrouping<int, JsonObject>[] RelayGroups(JsonObject source) =>
+        source["relayGoods"] is JsonArray rows
+            ? rows.OfType<JsonObject>().GroupBy(row => I(row, "groupID")).ToArray() : [];
+
+    private static IEnumerable<LoyaltySource> LoyaltyRules(JsonObject source) =>
+        source["advantages"]?.Deserialize<Dictionary<int, LoyaltySource>>(JsonSerializerOptions.Web)?.Values
+            ?? Enumerable.Empty<LoyaltySource>();
+
+    private static JsonObject Payload(JsonObject source, Dictionary<int, JsonObject> goods,
+        IReadOnlyDictionary<int, ShopOffer> offers)
     {
         var categories = goods.Values.Select(x => I(x, "cate")).ToHashSet();
         categories.Add(30); // The client builds the first purchase menu from the active event.
@@ -269,12 +371,36 @@ public sealed class ShopCatalog
                     if (!goods.ContainsKey(I(row, slot))) row[slot] = 0;
                 return row;
             });
-        return new JsonObject
+        var payload = new JsonObject
         {
             ["goodsList"] = new JsonArray(goods.OrderBy(x => x.Key).Select(x => (JsonNode)Sorted(x.Value)).ToArray()),
             ["shopMenu"] = new JsonArray(menuRows.OrderBy(x => I(x, "smid")).Select(x => (JsonNode)Sorted(x)).ToArray()),
             ["bundle"] = new JsonArray(bundles.OrderBy(x => I(x, "bID")).Select(x => (JsonNode)Sorted(x)).ToArray()),
         };
+        var relays = RelayGroups(source).Where(group => group.All(row =>
+            goods.ContainsKey(I(row, "goodsID")) && offers.GetValueOrDefault(I(row, "goodsID"))?.Relay is not null)).ToArray();
+        if (relays.Length > 0)
+        {
+            payload["relayGoodsList"] = new JsonArray(relays.SelectMany(group => group).Select(row => row.DeepClone()).ToArray());
+            payload["relayGroupList"] = RelayIds(select: false);
+            payload["relaySelectGroupList"] = RelayIds(select: true);
+        }
+        var loyalty = LoyaltyRules(source).Where(rule =>
+            new[] { I(rule.Row, "goodsID"), I(rule.Row, "goodsID2") }.Any(id =>
+                goods.ContainsKey(id) && offers.GetValueOrDefault(id)?.Loyalty is not null)).ToArray();
+        if (loyalty.Length > 0)
+        {
+            payload["pickAdvantage"] = new JsonArray(loyalty.Select(rule => rule.Row.DeepClone()).ToArray());
+            payload["pickAdvantageItem"] = new JsonArray(loyalty.Select(rule => (JsonNode)new JsonObject
+            {
+                ["groupID"] = I(rule.Row, "pItem"),
+                ["itemID"] = new JsonArray(rule.Items.Order().Select(id => (JsonNode?)JsonValue.Create(id)).ToArray()),
+            }).ToArray());
+        }
+        return payload;
+
+        JsonArray RelayIds(bool select) => new(relays.Where(group => offers[I(group.First(), "goodsID")].Relay!.Select == select)
+            .Select(group => (JsonNode?)JsonValue.Create(group.Key)).ToArray());
     }
 
     private static JsonObject Sorted(JsonObject row) => new(row.OrderBy(field => field.Key, StringComparer.Ordinal)

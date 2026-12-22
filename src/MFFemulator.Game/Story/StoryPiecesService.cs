@@ -79,6 +79,7 @@ public sealed class StoryPiecesService(IHeroGrowthAccountStore accounts, WarCont
             var items = new Dictionary<long, AccountItem>();
             foreach (var reward in rewards)
                 foreach (var item in Grant(account, reward)) items[item.InstanceId] = item;
+            AchievementEvent.Record(account, AchievementActivity.CombineStoryPieces, theme, difficulty, count);
             var result = respond(account, new(new(rewards, items.Values.ToArray()), materials), now);
             if (key is not null) receipts.Add(new HeroGrowthReceipt { RequestKey = key, ValueJson = result.ToJsonString() });
             return result;

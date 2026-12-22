@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Characters;
+using MFFemulator.Game.Story;
 
 namespace MFFemulator.Game.Alliance;
 
@@ -46,9 +47,10 @@ public sealed record DominationSeason(int Id, long OpensAt, IReadOnlyDictionary<
 public enum DominationRegistrationAction { Register, ChangeTime, Cancel }
 public sealed record AllianceDominationLobby(AllianceView Alliance, DominationSeason Season,
     AllianceDominationRegistration? Registration, DominationGameView? Game = null,
-    int LastPhaseReward = 0, bool FinalRewardClaimed = false);
+    int LastPhaseReward = 0, bool FinalRewardClaimed = false, JsonArray? Decks = null, bool ContributionRewardClaimed = false);
 
-public sealed partial class AllianceDominationService(IAllianceAccountStore accounts, AllianceService alliances, AllianceContent content)
+public sealed partial class AllianceDominationService(IAllianceAccountStore accounts, AllianceService alliances, AllianceContent content,
+    MailboxService mailbox)
 {
     public Task<JsonObject?> ReadAsync(AccountSession session, Func<AllianceDominationLobby, long, JsonObject> respond,
         CancellationToken token) =>
@@ -119,7 +121,8 @@ public sealed partial class AllianceDominationService(IAllianceAccountStore acco
             if (matches.FirstOrDefault(match => match.FirstAllianceId == own.Id || match.SecondAllianceId == own.Id) is { } pair)
                 game = await ReadGameAsync(directory, season, pair, now, token);
         }
-        if (game is null) return new(view, season, registered);
+        var decks = ReadDecks(account);
+        if (game is null) return new(view, season, registered, Decks: decks);
         var last = 0;
         foreach (var phase in game.State.ClosedPhases.AsEnumerable().Reverse())
         {
@@ -128,6 +131,7 @@ public sealed partial class AllianceDominationService(IAllianceAccountStore acco
             break;
         }
         var final = await receipts.FindAsync(RewardKey(game.Match, null), token) is not null;
-        return new(view, season, registered, game, last, final);
+        var contribution = await receipts.FindAsync(ContributionKey(game.Match), token) is not null;
+        return new(view, season, registered, game, last, final, decks, contribution);
     }
 }

@@ -22,7 +22,7 @@ public sealed partial class Iso8Service(IHeroGrowthAccountStore accounts, Iso8Co
         ExecuteAsync(session, operation, p, account => operation switch
             {
                 "EnchantISO8" => Enchant(account, p),
-                "CombineISO8" or "CombineISO8Multi" => Combine(account, operation, p),
+                "CombineISO8" or "CombineISO8Multi" or "AllCombineISO8" => Combine(account, operation, p),
                 "AwakenISO8" or "AwakenDirectISO8" => Awaken(account, operation, p),
                 "ChangeOptionISO8" => ChangeOption(account, p),
                 _ => ChangeDeckState(account, operation, p)
@@ -105,6 +105,7 @@ public sealed partial class Iso8Service(IHeroGrowthAccountStore accounts, Iso8Co
         slots[slot] = item.InstanceId;
         deck["slots"] = string.Join(',', slots);
         details["curIsoDeckNo"] = number;
+        DailyAchievementEvents.Record(account, DailyAchievementActivity.Iso8Equipped);
         return new JsonObject { ["itemQty"] = 1, ["isn"] = returned.InstanceId, ["slot"] = slot,
             ["lockYN"] = (int?)returnedState["lockYN"] ?? 0, ["isoDeckNo"] = number };
     }

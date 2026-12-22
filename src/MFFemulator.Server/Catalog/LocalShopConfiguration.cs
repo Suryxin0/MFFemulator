@@ -60,7 +60,8 @@ public sealed class LocalShopConfiguration
         pointNames = points.Names;
         itemNames = items.Items.ToDictionary(item => item.ItemId, item => item.NameZh);
         draftGoods = defaults.RequiresListing;
-        var rows = defaults.ListingRows.ToDictionary(entry => entry.Key, entry => Describe(entry.Value));
+        var rows = defaults.ListingRows.ToDictionary(entry => entry.Key,
+            entry => Describe(entry.Value, defaults.Offers.GetValueOrDefault(entry.Key)));
         foreach (var goods in war.StoreGoods.SelectMany(group => group).Where(goods => inventory.CanGrantFixed(100, goods.Item)))
         {
             var name = RewardName(new ShopReward(100, goods.Item, goods.Quantity));
@@ -71,7 +72,10 @@ public sealed class LocalShopConfiguration
         Active = Read();
         var listings = Active.Goods.Where(entry => entry.Value.Listed.HasValue && defaults.ListingRows.ContainsKey(entry.Key))
             .ToDictionary(entry => entry.Key, entry => entry.Value.Listed!.Value);
-        Catalog = defaults.WithListings(listings);
+        var packageContents = Active.Goods.Where(entry => entry.Value.Contents is not null &&
+            defaults.Offers.GetValueOrDefault(entry.Key)?.Package is not null)
+            .ToDictionary(entry => entry.Key, entry => entry.Value.Contents!);
+        Catalog = defaults.WithManagement(listings, packageContents);
         Uniforms = listings.Count == 0 ? uniforms : new UniformShopContent(uniforms.ShopVersion,
             uniforms.Goods.ToDictionary(entry => entry.Key, entry =>
                 listings.TryGetValue(entry.Key, out var listed)
@@ -142,7 +146,7 @@ public sealed class LocalShopConfiguration
         return listed;
     }
 
-    private ShopConfigurationEntry Describe(JsonObject row)
+    private ShopConfigurationEntry Describe(JsonObject row, ShopOffer? regularOffer)
     {
         var id = (int)row["id"]!;
         var reward = new ShopReward((int)row["gT"]!, (int)row["gV"]!, (int)row["gQ"]!);
@@ -150,7 +154,7 @@ public sealed class LocalShopConfiguration
         return new(id, (int)row["cate"]!, reward.Type, reward.Value, reward.Quantity,
             pointNames.GetValueOrDefault(id, RewardName(reward)), (string?)row["icon"] ?? "",
             (long?)row["st"] ?? 0, (long?)row["et"] ?? 0, draftGoods.Contains(id),
-            reward.Type == 103 ? point?.Rewards : null, point?.Bonuses ?? []);
+            regularOffer?.Package ?? (reward.Type == 103 ? point?.Rewards : null), point?.Bonuses ?? []);
     }
 
     private PointShopOffer Adjust(PointShopOffer original)
@@ -228,8 +232,9 @@ public sealed class LocalShopConfiguration
         if (edit.Contents is not { } lines) return;
         if (entry.Package is null || lines.Length == 0)
             throw new ArgumentException($"商品 #{id} 需要至少一条有效组合包内容。");
-        var offer = defaultPointOffers[id];
-        bool IsEntitlementLine(ShopReward? line) => offer.War is not null && line?.Type is 200 or 500;
+        var offer = defaultPointOffers.GetValueOrDefault(id);
+        bool IsEntitlementLine(ShopReward? line) => offer?.War is not null && line?.Type is 200 or 500 ||
+            offer?.Subscription is not null && line?.Type == 500;
         if (!lines.Where(IsEntitlementLine).SequenceEqual(entry.Package.Where(IsEntitlementLine)))
             throw new ArgumentException("该组合包的玩法权益或英雄选择器需保留原条目和数量。");
         foreach (var (line, index) in lines.Select((line, index) => (line, index)))

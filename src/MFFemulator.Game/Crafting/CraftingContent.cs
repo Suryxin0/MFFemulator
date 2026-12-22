@@ -22,7 +22,7 @@ public sealed record CraftingLevel(int ReqShieldLevel, long ReqGold, int Jackpot
     IReadOnlyList<CraftingUpgradeMaterial> Materials);
 public sealed record CraftingUpgradeMaterial(int ItemId, int Quantity);
 public sealed record CraftingCandidate(int ItemId, int Quantity, int Weight);
-public sealed record CraftingHeroChoice(int Fragment, int Refund);
+public sealed record CraftingHeroChoice(int Fragment, int Refund, int? Potential = null);
 public sealed record CraftingMaterial(int Slot, IReadOnlyList<int> ItemIds, int Quantity, bool NeedsSelection);
 public sealed record CraftingRecipe(int ExchangeId, int CategoryId, int Group, int UnlockLevel, int UnlockType,
     int UnlockValue, int ResetType, int LimitCount, int LimitCountCash, int SetCountYn, long CostGold, long CostCash,

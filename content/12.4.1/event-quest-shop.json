@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "sourceVersion": "12.4.1",
+  "clientBuild": 280093,
+  "sourceShopVersion": "1796814979",
+  "sourceSha256": "4227e5efcfd52d867373487fea042c28f9fbe9314834ab0169b79a0122e0d6a7",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "loginSha256": "94b568459f0b8dc69726fb66c9f22c6efbc46ad5ce80cf3bea53d5d2e29c752a",
+  "groups": [
+    {
+      "event": 9644,
+      "token": 447,
+      "starts": 1795532400,
+      "goods": [
+        60122669,
+        60122670,
+        60122671,
+        60122672,
+        60122673
+      ]
+    }
+  ]
+}

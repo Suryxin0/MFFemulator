@@ -17,6 +17,7 @@
       "goal": 5,
       "value1": 1,
       "value2": 0,
+      "passPoints": 10,
       "rewards": [
         {
           "type": 4,
@@ -32,6 +33,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -52,6 +54,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -72,6 +75,7 @@
       "goal": 10,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -92,6 +96,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -112,6 +117,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -132,6 +138,7 @@
       "goal": 10000,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -152,6 +159,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -172,6 +180,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -192,6 +201,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 99999,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -212,6 +222,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -232,6 +243,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -252,6 +264,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -272,6 +285,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -292,6 +306,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -312,6 +327,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -332,6 +348,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 99999,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -352,6 +369,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -372,6 +390,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -392,6 +411,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -412,6 +432,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -432,6 +453,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -452,6 +474,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -472,6 +495,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -492,6 +516,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 99999,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -512,6 +537,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -532,6 +558,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -552,6 +579,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -572,6 +600,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -592,6 +621,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -612,6 +642,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -632,6 +663,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -652,6 +684,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -672,6 +705,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 99999,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -692,6 +726,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -712,6 +747,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -732,6 +768,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -752,6 +789,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -772,6 +810,7 @@
       "goal": 1,
       "value1": 99998,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -792,6 +831,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -812,6 +852,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -832,6 +873,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -852,6 +894,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -872,6 +915,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -892,6 +936,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -912,6 +957,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -932,6 +978,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -952,6 +999,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -972,6 +1020,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -992,6 +1041,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1012,6 +1062,7 @@
       "goal": 1,
       "value1": 99998,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1032,6 +1083,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1052,6 +1104,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1072,6 +1125,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 99999,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1092,6 +1146,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1112,6 +1167,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1132,6 +1188,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1152,6 +1209,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1172,6 +1230,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1192,6 +1251,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1212,6 +1272,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1232,6 +1293,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1252,6 +1314,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1272,6 +1335,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1292,6 +1356,7 @@
       "goal": 1,
       "value1": 1,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1312,6 +1377,7 @@
       "goal": 1,
       "value1": 99998,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1332,6 +1398,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1352,6 +1419,7 @@
       "goal": 1,
       "value1": 99999,
       "value2": 99999,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1372,6 +1440,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1392,6 +1461,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,
@@ -1412,6 +1482,7 @@
       "goal": 1,
       "value1": 0,
       "value2": 0,
+      "passPoints": 5,
       "rewards": [
         {
           "type": 2,

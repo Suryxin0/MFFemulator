@@ -110,6 +110,10 @@ public sealed partial class WarWebTests
                 Assert.Equal(ticket.Quantity - 3, (long)settled["ticketInfo"]!["qty"]!);
                 Assert.Equal(3, settled["achievement"]!.AsArray().Count(row => (int?)row?["state"] == 1));
                 Assert.True(JsonNode.DeepEquals(settled, await Send(player, aToken, aKey, oldFinish)));
+                var aAchievements = (await Send(player, aToken, aKey, "GetAchievementList?"))["achievement"]!.AsArray();
+                var bAchievements = (await Send(player, b.Binding.Token, b.PacketKey, "GetAchievementList?"))["achievement"]!.AsArray();
+                Assert.Equal(1, (int)Assert.Single(aAchievements, row => (int?)row?["achID"] == 35080910)!["acc"]!);
+                Assert.Equal(1, (int)Assert.Single(bAchievements, row => (int?)row?["achID"] == 35080910)!["acc"]!);
                 await store.ExecuteManagementAsync(1, "zombie-profile-test", (account, _) =>
                 {
                     var progress = account.Progress.Single(row => row.Name == "accountInfo");
@@ -155,6 +159,7 @@ public sealed partial class WarWebTests
             Assert.Equal(790, (await renewed.ReadAccountAsync(1))!.Items.Where(row => row.ItemId == 292).Sum(row => row.Quantity));
             var objectives = (await Send(resumed, aToken, aKey, "GetAchievementList?"))["achievement"]!.AsArray();
             Assert.Equal(0, (int)Assert.Single(objectives, row => (int?)row?["achID"] == 57301060)!["acc"]!);
+            Assert.Equal(1, (int)Assert.Single(objectives, row => (int?)row?["achID"] == 35080910)!["acc"]!);
 
             var startNext = await Send(resumed, aToken, aKey, $"StartZombieSurvival?step=1&playHeros={aHeroes}&cKey=zombie-next-start");
             var lowResult = await Send(resumed, aToken, aKey, $"FinishZombieSurvival?step=1&gameKey={startNext["gameKey"]}" +

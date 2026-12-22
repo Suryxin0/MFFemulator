@@ -1,6 +1,10 @@
+using System.Net;
 using System.Text.Json.Nodes;
 using MFFemulator.Game.Accounts;
 using MFFemulator.Game.Warzone;
+using MFFemulator.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MFFemulator.Tests;
 
@@ -47,6 +51,7 @@ public sealed partial class AccountProgressionWebTests
 
         var before = await Read(admin, attacker.Session);
         var gold = before.Balances.Single(row => row.Resource == "gcoin").Amount;
+        var tickets = before.Items.Single(row => row.ItemType == 301);
         var first = (await Send(client, attacker.Session, "MatchingWarZone?isRematch=0&cKey=match-first"))["desc"]!;
         Assert.Equal(secondId, (long)first["opponent"]!["uID"]!);
         var reroll = (await Send(client, attacker.Session, "MatchingWarZone?isRematch=1&cKey=match-free"))["desc"]!;
@@ -61,12 +66,28 @@ public sealed partial class AccountProgressionWebTests
         Assert.Empty((await Send(client, attacker.Session, "GetWarZoneRankingList?seasonID=24&page=1"))["desc"]!["wzRanking"]!.AsArray());
         Assert.Equal(0, await PlaysForAchievement());
 
+        string? firstAutoFinish = null;
         string? lastFinish = null;
         for (var index = 0; index < 6; index++)
         {
             if (index > 0)
                 await Send(client, attacker.Session, $"MatchingWarZone?isRematch=0&cKey=match-{index}");
-            var request = $"StartWarZone?deckInfo={attacker.Deck}&teamBuffPreset=1&isRematch=0&autoRunCount=0&cKey=play-{index}";
+            var autoRun = index < 3 ? index + 1 : 0;
+            var request = $"StartWarZone?deckInfo={attacker.Deck}&teamBuffPreset=1&isRematch=0&autoRunCount={autoRun}" +
+                $"&autoRunClearTicketISN={tickets.InstanceId}&cKey=play-{index}";
+            if (index == 1)
+            {
+                var dbFactory = server.Services.GetRequiredService<IDbContextFactory<GameDbContext>>();
+                await using (var db = await dbFactory.CreateDbContextAsync())
+                    await db.Database.ExecuteSqlRawAsync("""
+                        CREATE TRIGGER phase55_warzone_start_failure BEFORE INSERT ON StoryRuns
+                        WHEN NEW.StageId = 630101 BEGIN SELECT RAISE(ABORT, 'fixture'); END
+                        """);
+                await Send(client, attacker.Session, request, HttpStatusCode.BadRequest);
+                Assert.Equal(tickets.Quantity, (await Read(admin, attacker.Session)).Items.Single(row => row.ItemType == 301).Quantity);
+                await using (var db = await dbFactory.CreateDbContextAsync())
+                    await db.Database.ExecuteSqlRawAsync("DROP TRIGGER phase55_warzone_start_failure");
+            }
             var started = (await Send(client, attacker.Session, request))["desc"]!;
             Assert.True(JsonNode.DeepEquals(started, (await Send(client, attacker.Session, request))["desc"]));
             Assert.Equal(firstId, (long)started["playerData"]!["uID"]!);
@@ -74,8 +95,11 @@ public sealed partial class AccountProgressionWebTests
             var mine = Encode($"{attacker.Hero}-100-100");
             var opponent = Encode($"{defender.Hero}-100-{(index < 5 ? 0 : 100)}");
             var finishRequest = $"FinishWarZone?gameKey={(long)started["gameKey"]!}&myHeroInfo={mine}&opponentHeroInfo={opponent}&clearTime=300";
+            if (index == 0) firstAutoFinish = finishRequest;
             lastFinish = finishRequest;
             var result = (await Send(client, attacker.Session, finishRequest))["desc"]!;
+            if (autoRun > 0) Assert.Equal(tickets.Quantity - index * 3, (long)result["clearTicketsLeft"]!);
+            else Assert.Null(result["clearTicketsLeft"]);
             Assert.Equal(index < 5 ? 1 : 0, (int)result["isWin"]!);
             Assert.Equal(index < 5 ? 1000 + (index + 1) * 25 : 1105, (int)result["wzInfo"]!["score"]!);
             Assert.Equal(index < 4 ? 0 : 1, (int)result["wzInfo"]!["rank"]!);
@@ -93,6 +117,11 @@ public sealed partial class AccountProgressionWebTests
             Assert.True(JsonNode.DeepEquals(result, (await Send(client, attacker.Session, finishRequest))["desc"]));
         }
         Assert.Equal(1, await PlaysForAchievement());
+        Assert.Equal(tickets.Quantity - 6, (await Read(admin, attacker.Session)).Items.Single(row => row.ItemType == 301).Quantity);
+        var lateAutoFinish = (await Send(client, attacker.Session, firstAutoFinish!))["desc"]!;
+        Assert.Equal(tickets.Quantity - 6, (long)lateAutoFinish["clearTicketsLeft"]!);
+        Assert.Equal(1105, (int)lateAutoFinish["wzInfo"]!["score"]!);
+        Assert.Equal(5, (int)lateAutoFinish["wzInfo"]!["trrCount"]!);
 
         var rank = Assert.Single((await Send(client, attacker.Session, "GetWarZoneRankingList?seasonID=24&page=1"))["desc"]!["wzRanking"]!.AsArray())!;
         Assert.Equal(firstId, (long)rank["uID"]!);

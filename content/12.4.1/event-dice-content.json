@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "sourceVersion": "12.4.1",
+  "bundleSha256": "623ff9bfa989b678086c1865f1ecafa50a8cf32b7991ca282919ee1e5dbad0a7",
+  "groups": [
+    {
+      "id": 1,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 2,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 3,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 4,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 5,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 6,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 7,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 8,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 9,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 10,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 11,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 12,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 13,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 14,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 15,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 16,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 17,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 18,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 19,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 20,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 21,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 22,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 23,
+      "heroStart": 1,
+      "villainStart": 9
+    },
+    {
+      "id": 24,
+      "heroStart": 1,
+      "villainStart": 9
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Extract ordinary supply candidates and assign verified or approved local weights."""
+"""Extract supply candidates and assign verified or approved local weights."""
 
 import argparse
 from collections import defaultdict
@@ -13,8 +13,9 @@ from extract_sword_content import read_tables
 
 
 def export(bundle: Path, public_odds: Path, existing: list[Path], output: Path) -> None:
-    tables = read_tables(bundle, {'ITEM', 'RANDOM_PICK'})
+    tables = read_tables(bundle, {'ITEM', 'RANDOM_PICK', 'HERO_LIST'})
     items = keyed(tables['ITEM'])
+    heroes = keyed(tables['HERO_LIST'])
     supply_ids = {row['useValue'] for row in items.values() if row['itemType'] == 300}
     current = hashlib.sha256(bundle.read_bytes()).hexdigest()
     with gzip.open(public_odds, 'rt', encoding='utf-8') as source:
@@ -28,6 +29,7 @@ def export(bundle: Path, public_odds: Path, existing: list[Path], output: Path) 
             raise ValueError('Supply candidates and probabilities must be from the same release')
         shipped_pools.update(map(int, shipped['draws']))
         shipped_pools.update(map(int, shipped.get('artifactCandidates', {})))
+        shipped_pools.update(map(int, shipped.get('heroMailDraws', {})))
 
     groups = defaultdict(list)
     for category in (3, 4):
@@ -44,17 +46,27 @@ def export(bundle: Path, public_odds: Path, existing: list[Path], output: Path) 
 
     candidates = supply_ids - shipped_pools
     draws = {}
+    currency_types = (2, 3, 4, 6, 14, 28)
     for pool, rows in sorted(multimap(tables['RANDOM_PICK'], candidates).items()):
         # Preserve exact outcomes. Conditional rows and ambiguous duplicate outcomes keep their owning domain.
         if any(row['qty'] <= 0 or row['isn'] or row['vipLevel'] or not (
-                row['Type'] in (2, 3, 4, 14, 28) and row['value'] == 0 or row['Type'] == 100 and row['value'] in items)
+                row['Type'] in currency_types and row['value'] >= 0
+                or row['Type'] == 100 and row['value'] in items
+                or row['Type'] == 200 and row['qty'] == 1 and row['value'] in heroes)
                for row in rows):
             continue
-        if len({(row['Type'], row['value'], row['qty']) for row in rows}) != len(rows):
+        by_outcome = {(row['Type'], row['value'], row['qty']): row for row in rows}
+        if any(by_outcome[row['Type'], row['value'], row['qty']] != row for row in rows):
             continue
+        # Identical rows describe one reward outcome. Different quantities remain separate candidates.
+        added_outcomes = len(by_outcome) != len(rows) or any(
+            row['Type'] == 6 or row['Type'] in currency_types and row['value'] != 0 for row in rows)
+        rows = list(by_outcome.values())
         matches = []
         for group in groups.get(pool, []):
-            matched = match_odds(rows, [group])
+            matched = match_odds(rows, [group]) or match_odds(rows, [group], reward_types=(200,), published_type=5)
+            if not matched and added_outcomes:
+                matched = match_odds(rows, [group], reward_types=(*currency_types, 100))
             if matched:
                 matches.append(sorted(matched, key=lambda row: (row['type'], row['value'], row['quantity'])))
         if matches:
@@ -67,7 +79,7 @@ def export(bundle: Path, public_odds: Path, existing: list[Path], output: Path) 
             type=row['Type'], value=row['value'], quantity=row['qty'], highlight=row['highlightCount'],
             jackpot=row['jackpot'], weight=weight + (index < remainder)) for index, row in enumerate(rows)])
 
-    artifact = {'formatRevision': 2, 'sourceVersion': published['clientVersion'], 'bundleSha256': current,
+    artifact = {'formatRevision': 3, 'sourceVersion': published['clientVersion'], 'bundleSha256': current,
                 'probabilityRevision': published['probVersion'],
                 'probabilitySha256': hashlib.sha256(public_odds.read_bytes()).hexdigest(), 'draws': draws}
     output.parent.mkdir(parents=True, exist_ok=True)

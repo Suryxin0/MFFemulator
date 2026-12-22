@@ -22,14 +22,15 @@ public sealed record ShadowlandStarted(int GameKey, int Floor, int Stage);
 public sealed record ShadowlandFinished(ShadowlandMode Mode, ShadowlandView View, int Floor, int Stage,
     IReadOnlyList<WarReward> Rewards, IReadOnlyList<WarReward> FirstRewards, IReadOnlyList<AccountItem> Items,
     int MailCount, InventoryAmount? Ticket, int AliveHeroes = 0, WarReward? Tokens = null,
-    int ExtraTokens = 0, WarReward? QuestReward = null, StageCollectionDrop? Collection = null);
+    int ExtraTokens = 0, WarReward? QuestReward = null, StageCollectionDrop? Collection = null, int FuturePassPoints = 0);
 public sealed record ShadowlandSkipRow(int Floor, IReadOnlyList<WarReward> Rewards, int MailCount,
     WarReward? QuestReward, StageCollectionDrop? Collection);
 public sealed record ShadowlandSkipped(ShadowlandView View, int Start, int RequestedEnd, InventoryAmount Ticket,
     IReadOnlyList<ShadowlandSkipRow> Floors, IReadOnlyList<AccountItem> Items);
 
 public sealed class ShadowlandService(IStoryAccountStore battles, IAccountReceiptStore receipts, ShadowlandContent content,
-    RewardInventory inventory, MailboxService mailbox, StageCollectionService collections, Func<int, int>? random = null)
+    RewardInventory inventory, MailboxService mailbox, StageCollectionService collections, Func<int, int>? random = null,
+    FuturePassService? futurePass = null)
 {
     private const string Fragment = "shadowland";
     private const string RunField = "shadowlandRun";
@@ -100,7 +101,7 @@ public sealed class ShadowlandService(IStoryAccountStore battles, IAccountReceip
                 floor is int requestedFloor && requestedFloor != start.Floor ||
                 stage is int requestedStage && requestedStage != start.Stage ||
                 step is int requestedStep && requestedStep != start.Step) return null;
-            if (saved["finish"] is JsonObject prior) return prior;
+            if (saved["finish"] is JsonObject prior) return FuturePassService.ReplaySettlement(prior);
             var state = Read(account, now);
             var view = View(state);
             if (mode != ShadowlandMode.Challenge && (long?)saved["cycle"] != view.Reset) return null;
@@ -114,6 +115,7 @@ public sealed class ShadowlandService(IStoryAccountStore battles, IAccountReceip
             WarReward? questReward = null;
             var extraTokens = 0;
             var firstClear = start.Floor > view.Best;
+            var futurePassPoints = 0;
             InventoryAmount? ticketUse = null;
             if (won && definition is not null)
             {
@@ -126,6 +128,7 @@ public sealed class ShadowlandService(IStoryAccountStore battles, IAccountReceip
                 {
                     if (start.Heroes.Any(view.UsedHeroes.Contains)) return null;
                     RecordWin(state, view, new ShadowlandWin(start.Floor, start.Stage, start.Step, start.Heroes));
+                    AchievementEvent.Record(account, AchievementActivity.ClearShadowland, start.Floor);
                     if (mode == ShadowlandMode.Regular)
                     {
                         if (start.AutoOrder > 0 && definition.ClearTickets > 0)
@@ -137,6 +140,7 @@ public sealed class ShadowlandService(IStoryAccountStore battles, IAccountReceip
                         questReward = DrawQuestReward(start.QuestEligible);
                         rewards.AddRange(RegularRewards(account, definition, now, questReward));
                         if (firstClear && content.Regular[start.Floor].FirstReward is { } firstReward) first = [firstReward];
+                        futurePassPoints = futurePass?.RecordStage(account, definition.Type, now) ?? 0;
                     }
                     else
                     {
@@ -164,7 +168,7 @@ public sealed class ShadowlandService(IStoryAccountStore battles, IAccountReceip
             var collection = won && definition is not null && mode != ShadowlandMode.Challenge
                 ? collections.RollClear(account, definition.Id, definition.Type, now) : null;
             var result = respond(account, new(mode, view, start.Floor, start.Stage, rewards, first, updated.Values.ToArray(),
-                mailed, ticketUse, aliveHeroes, tokens, extraTokens, questReward, collection), now);
+                mailed, ticketUse, aliveHeroes, tokens, extraTokens, questReward, collection, futurePassPoints), now);
             saved["finish"] = result.DeepClone();
             run.ValueJson = saved.ToJsonString();
             return result;
@@ -195,6 +199,7 @@ public sealed class ShadowlandService(IStoryAccountStore battles, IAccountReceip
                 var rewards = RegularRewards(account, stage, now, questReward).ToArray();
                 foreach (var reward in rewards) Grant(account, reward, now, items, ref mailed);
                 RecordWin(state, view, oldWin);
+                AchievementEvent.Record(account, AchievementActivity.ClearShadowland, oldWin.Floor);
                 view = View(state);
                 projected.Add(new(floor, rewards, mailed, questReward, collections.RollClear(account, stage.Id, stage.Type, now)));
             }

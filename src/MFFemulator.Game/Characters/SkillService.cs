@@ -62,6 +62,7 @@ public sealed class SkillService(IGameAccountStore accounts, SkillContent conten
         var changed = selected.Select(x => InventoryChanges.Consume(account, x.Item, x.Quantity)).ToArray();
         skills[index.Value] = upgrade.After;
         hero.DetailsJson = details.ToJsonString();
+        AchievementEvent.Record(account, AchievementActivity.EnhanceSkill, groupId);
         var coin = account.Balances.Single(x => x.Resource == "gcoin");
         CurrencyChanges.Spend(account, "gcoin", upgrade.CoinCost);
         var response = content.Response.DeepClone().AsObject();

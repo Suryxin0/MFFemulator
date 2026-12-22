@@ -17,6 +17,8 @@ public sealed class Account
     internal (BurningRecovery Rules, long Now)? BurningClock { get; set; }
     internal Dictionary<Story.EpicQuestActivity, long> EpicQuestActivities { get; } = [];
     internal Dictionary<DailyAchievementActivity, long> DailyAchievementEvents { get; } = [];
+    internal Dictionary<AchievementEvent, long> AchievementEvents { get; } = [];
+    internal bool TimedActivityEventsApplied { get; set; }
 }
 
 public sealed class AccountBalance

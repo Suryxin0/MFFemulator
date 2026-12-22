@@ -434,6 +434,47 @@ public sealed class Iso8DeckWebTests
         }
     }
 
+    [Fact]
+    public async Task AllCombineUsesPairedWireRequestAndReturnsBothOutputsAndConsumedSerials()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mff-iso8-test", Guid.NewGuid().ToString("N"));
+        const string request = "AllCombineISO8?data=93001-93003,93002-93004&cnt=2&cKey=all-combine";
+        try
+        {
+            await using var server = new Server(directory);
+            using var client = server.CreateClient();
+            var accounts = server.Services.GetRequiredService<AccountAdministration>();
+            await accounts.CreateAsync("ISO-8 all combine fixture");
+            var session = await accounts.OpenSelectedGameSessionAsync();
+            await accounts.ExecuteAsync(session.Binding, (account, _) =>
+            {
+                account.Balances.Single(x => x.Resource == "gcoin").Amount = 400000;
+                for (var i = 0; i < 4; i++)
+                    Add(account, 93001 + i, 20005001, 200, 1, 0, 5, opt: "101510100-1-110");
+                return new JsonObject();
+            });
+
+            var result = await Send(client, session.Binding.Token, session.PacketKey, request);
+            Assert.Equal(216000, (long)result["coin"]!);
+            Assert.Equal(2, (long)result["stats"]![10]!);
+            var mixed = result["mix"]!.AsArray();
+            Assert.Equal(2, mixed.Count);
+            Assert.All(mixed, x => Assert.Equal(20006001, (int)x!["id"]!));
+            var changes = result["updateItemList"]!.AsArray();
+            Assert.Equal(new long[] { 93001, 93003, 93002, 93004 },
+                changes.Where(x => (long)x!["qty"]! == 0).Select(x => (long)x!["isn"]!));
+            Assert.True(JsonNode.DeepEquals(result, await Send(client, session.Binding.Token, session.PacketKey, request)));
+            var saved = (await accounts.LoadGameAccountAsync(session.Binding))!;
+            Assert.DoesNotContain(saved.Items, x => x.InstanceId is >= 93001 and <= 93004);
+            Assert.All(mixed, x => Assert.Contains(saved.Items, item => item.InstanceId == (long)x!["isn"]!));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string Equip(long heroId, long isn, int type, int sequence) =>
         $"UseItem?isn={isn}&itemType={type}&heroID={heroId}&heroGroupID=1&isoDeckNo=2&slotNo=0&cKey=equip{sequence}";
 

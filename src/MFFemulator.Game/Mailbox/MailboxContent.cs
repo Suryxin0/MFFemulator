@@ -12,6 +12,8 @@ public sealed record MailboxContent(int SchemaVersion, string BundleSha256, Dict
         new Dictionary<int, Dictionary<int, CraftingHeroChoice>>();
     public IReadOnlyDictionary<int, Dictionary<int, CraftingHeroChoice>> PackageHeroes { get; init; } =
         new Dictionary<int, Dictionary<int, CraftingHeroChoice>>();
+    public IReadOnlyDictionary<int, Dictionary<int, CraftingHeroChoice>> HeroRandomRewards { get; init; } =
+        new Dictionary<int, Dictionary<int, CraftingHeroChoice>>();
 
     public static MailboxContent Load(string path, ItemIndexContent items)
     {
@@ -26,8 +28,9 @@ public sealed record MailboxContent(int SchemaVersion, string BundleSha256, Dict
             data.HeroSelectors.Any(pool => !data.Selectors.TryGetValue(pool.Key, out var choices) ||
                 choices.Length != pool.Value.Count || choices.Any(choice => choice.Type != 200 ||
                     choice.Quantity != 1 || !pool.Value.ContainsKey(choice.Value))) ||
-            data.HeroSelectors.Values.Concat(data.PackageHeroes.Values).Any(pool => pool.Count == 0 ||
-                pool.Values.Any(row => row.Refund <= 0 || !itemIds.Contains(row.Fragment))))
+            data.HeroSelectors.Values.Concat(data.PackageHeroes.Values).Concat(data.HeroRandomRewards.Values)
+                .Any(pool => pool.Count == 0 || pool.Values.Any(row => row.Refund <= 0 ||
+                    !itemIds.Contains(row.Fragment) || row.Potential is < 0)))
             throw new InvalidDataException("Mailbox selector catalog does not match the active content.");
         return data;
     }

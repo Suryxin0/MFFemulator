@@ -60,6 +60,10 @@ public sealed partial class WarWebTests
                 Assert.DoesNotContain(saved["completeList"]!.AsArray(), id => (int?)id == achievement);
 
                 var dimensionClaim = await Send(client, token, key, "GetFarmingMissionReward?cKey=mature-dimension-reward");
+                var live = dimensionClaim["achievement"]!.AsArray();
+                Assert.Equal(1, (int)Row(live, 110000)["acc"]!);
+                Assert.Equal(1, (int)Row(live, 20110)["acc"]!);
+                Assert.Equal(1, (int)Row(live, achievement)["state"]!);
                 Assert.True(JsonNode.DeepEquals(dimensionClaim,
                     await Send(client, token, key, "GetFarmingMissionReward?cKey=mature-dimension-reward")));
                 var ready = Row((await Send(client, token, key, "GetAchievementList?"))["achievement"]!.AsArray(), achievement);

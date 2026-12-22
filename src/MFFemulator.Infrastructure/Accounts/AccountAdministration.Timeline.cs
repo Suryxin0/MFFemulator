@@ -39,6 +39,11 @@ public sealed partial class AccountAdministration : ITimelineAccountStore
             .Where(account => account.Progress.Any(row => row.Name == TimelineState.ProgressField))
             .Include(account => account.Progress).ToArrayAsync(token);
 
+        public Task<AccountItem[]> InventoryRowsAsync(int itemId, CancellationToken token) =>
+            db.Accounts.AsNoTracking().Where(account => account.Id == session.AccountId && account.Generation == session.Generation)
+                .SelectMany(account => account.Items.Where(item => item.ItemId == itemId))
+                .OrderBy(item => item.InstanceId).ToArrayAsync(token);
+
         private IQueryable<long> MembersOf(long alliance) =>
             from members in db.AllianceMemberships
             join account in db.Accounts on new { Id = members.AccountId, members.Generation }

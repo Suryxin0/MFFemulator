@@ -15,7 +15,7 @@ public sealed class ShopRedemptionContent
         int FirstPurchaseSelector, Dictionary<int, ShopReward[]> PointSelectors);
     private sealed record OfferRow(int Id, string? Name, int Price, int DailyLimit, int Limit, long Starts, long Ends,
         int ResetType, int ResetValue, int Mileage, int VipGain, ShopReward Primary, ShopReward[] Bonus, TimedShopReward[] Timed,
-        JsonObject ClientRow, WarPaidEntitlement? War);
+        JsonObject ClientRow, WarPaidEntitlement? War, TermSubscription? Subscription);
 
     private ShopRedemptionContent(IReadOnlyDictionary<int, PointShopOffer> offers, IReadOnlyDictionary<int, JsonObject> rows,
         PaidShopProgress progress, IReadOnlyDictionary<int, string> names, IReadOnlySet<int>? hidden = null)
@@ -37,7 +37,7 @@ public sealed class ShopRedemptionContent
         new(offers, Rows, Progress, Names, hidden);
 
     public static ShopRedemptionContent Load(string path, UniformShopContent uniformShop, ItemIndexContent items,
-        ItemPackageContent packages, RewardInventory inventory, MailboxService mailbox)
+        ItemPackageContent packages, RewardInventory inventory, MailboxService mailbox, PassContent? passes = null)
     {
         using var file = File.OpenRead(path);
         using var gzip = new GZipStream(file, CompressionMode.Decompress);
@@ -74,6 +74,17 @@ public sealed class ShopRedemptionContent
                     _ => true,
                 }))
                 throw new InvalidDataException("Invalid war paid entitlement.");
+            if (row.Subscription is { } subscription &&
+                (row.War is not null || row.Primary.Type != 103 || priceType != 6 ||
+                 (int?)row.ClientRow?["cID"] != subscription.Group ||
+                 subscription.Ability <= 0 || subscription.Duration <= 0 || subscription.Value <= 0 ||
+                 subscription.RenewBefore < 0 || subscription.RenewAfter < 0 || !CanDeliver(subscription.RenewalReward) ||
+                 (subscription.Daily.Type == 307
+                    ? subscription.Daily.Value != subscription.Value || subscription.Choices.Length == 0 ||
+                      subscription.Choices.Any(x => x.Type != 100 || !CanDeliver(x)) ||
+                      subscription.Choices.Select(x => x.Value).Distinct().Count() != subscription.Choices.Length
+                    : subscription.Choices.Length != 0 || !CanDeliver(subscription.Daily))))
+                throw new InvalidDataException("Invalid paid term subscription.");
 
             var selector = row.Primary.Type == 307;
             var candidates = selector ? source.PointSelectors.GetValueOrDefault(row.Primary.Value) : null;
@@ -97,6 +108,7 @@ public sealed class ShopRedemptionContent
                         mailbox.SupportsPurchasedPackageReward(reward, row.Primary.Value)
                     : CanDeliver(reward);
             if (!rewards.All(reward => CanDeliverOrderReward(reward) ||
+                    row.Subscription is { } term && reward is { Type: 500, Quantity: 1 } && reward.Value == term.Group ||
                     row.War is { Kind: WarPaidKind.EpicDeluxe or WarPaidKind.LegendExtra } &&
                     (reward.Type == 500 || reward.Type == 200 &&
                         packages.ShopHeroChoices.GetValueOrDefault(row.Primary.Value)?.ContainsKey(reward.Value) == true)) ||
@@ -107,7 +119,7 @@ public sealed class ShopRedemptionContent
             var offer = new ShopOffer(row.Id, priceType, 0, row.Price, 0,
                 existingLocalOffer ? 0 : row.Starts, existingLocalOffer ? 0 : row.Ends, 0, 0,
                 row.DailyLimit, row.Limit, row.ResetType, row.ResetValue, 0, row.Primary, candidates);
-            offers.Add(row.Id, new(offer, row.Mileage, row.VipGain, rewards, row.Timed, row.War));
+            offers.Add(row.Id, new(offer, row.Mileage, row.VipGain, rewards, row.Timed, row.War, row.Subscription));
             var clientRow = row.ClientRow.DeepClone().AsObject();
             if (priceType == 6)
             {
@@ -120,12 +132,48 @@ public sealed class ShopRedemptionContent
             rows.Add(row.Id, clientRow);
             if (!string.IsNullOrWhiteSpace(row.Name)) names.Add(row.Id, row.Name);
         }
+        if (passes is not null)
+        {
+            if (passes.SourceShopVersion != uniformShop.ShopVersion || passes.SourceShopSha256 != uniformShop.SourceSha256)
+                throw new InvalidDataException("Pass products are from a different shop source.");
+            var products = passes.Goods.ToDictionary(row => row.Id);
+            foreach (var season in passes.Seasons)
+            {
+                var legendary = products[season.LegendaryGoods];
+                var mythic = products[season.MythicGoods];
+                AddPassProduct(legendary, new(legendary.Ability, season.Starts, season.Ends, passes.FutureUnlockStage),
+                    "Future Pass Legendary");
+                AddPassProduct(mythic, new(mythic.Ability, season.Starts, season.Ends, passes.FutureUnlockStage,
+                    RequiredAbility: legendary.Ability), "Future Pass Mythic");
+            }
+            foreach (var window in passes.WeeklyWindows)
+            {
+                var product = products[window.PremiumGoods];
+                AddPassProduct(product, new(product.Ability, window.Starts, window.Ends, passes.WeeklyUnlockStage,
+                    passes.WeeklyUnlockLevel), "Premium Weekly Pass");
+            }
+        }
         if (offers.Count == 0) throw new InvalidDataException("No local point products can be fulfilled.");
         return new(offers, rows, new PaidShopProgress(source.VipThresholds, source.MileageTiers,
             source.FirstPurchaseSelector, mailbox), names);
 
         bool CanDeliver(ShopReward reward) =>
             (reward.Type != 100 || reward.Value != ShopPointItem.Id) && inventory.CanResolve(reward);
+
+        void AddPassProduct(PassGoods product, PassShopEntitlement pass, string name)
+        {
+            int Number(string field) => (int)product.Row[field]!;
+            var reward = new ShopReward(Number("gT"), Number("gV"), Number("gQ"));
+            var offer = new ShopOffer(product.Id, 6, 0, Number("price"), 0,
+                (long)product.Row["st"]!, (long)product.Row["et"]!, 0, 0, Number("dbq"), Number("lbc"),
+                Number("resetT"), Number("resetV"), 0, reward);
+            offers.Add(product.Id, new(offer, Number("mQ"), 0, [], [], Pass: pass));
+            var row = product.Row.DeepClone().AsObject();
+            row["pT"] = 100;
+            row["pID"] = ShopPointItem.Id;
+            rows.Add(product.Id, row);
+            names.Add(product.Id, name);
+        }
     }
 
     internal JsonArray EpicGoods(JsonArray? source)

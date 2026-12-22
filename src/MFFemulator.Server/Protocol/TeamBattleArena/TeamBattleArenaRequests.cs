@@ -24,9 +24,12 @@ internal sealed class TeamBattleArenaRequests(TeamBattleArenaLineups lineups, Te
                 return lineups.SaveAsync(session, change, fingerprint, (lineup, now) => Saved(lineup, change, now), token);
             case "MatchingTeamBattleArena":
                 return battles.MatchAsync(session, IsSet(fields.GetValueOrDefault("isRematch")), fingerprint, Match, token);
-            case "StartTeamBattleArena" when Id(fields, "opponentUID", out var opponent) &&
-                (!fields.ContainsKey("autoRunCount") || Number(fields, "autoRunCount", out var runCount) && runCount == 0):
-                return battles.StartAsync(session, opponent, fingerprint, Start, token);
+            case "StartTeamBattleArena" when Id(fields, "opponentUID", out var opponent):
+                var runCount = 0;
+                if (fields.ContainsKey("autoRunCount") && !Number(fields, "autoRunCount", out runCount))
+                    return Task.FromResult<JsonObject?>(null);
+                Id(fields, "autoRunClearTicketISN", out var ticket);
+                return battles.StartAsync(session, new(opponent, runCount, ticket), fingerprint, Start, token);
             case "FinishTeamBattleArena" when Id(fields, "gameKey", out var key) && Number(fields, "finishType", out var result) &&
                 result is 1 or 2 && Numeric(fields, "clearTime", out _) && Number(fields, "roundResult", out _):
                 return battles.FinishAsync(session, key, result == 1, Finish, token);
@@ -97,9 +100,9 @@ internal sealed class TeamBattleArenaRequests(TeamBattleArenaLineups lineups, Te
         ["changeOpponentCount"] = player.PaidRematches, ["ugi"] = CurrencyChanges.Project(account),
     });
 
-    private JsonObject Start(long gameKey, TeamBattleArenaPeer peer, TeamBattleArenaPlayer opponent, long now) => Reply(now, new()
+    private JsonObject Start(long gameKey, TeamBattleArenaPeer peer, TeamBattleArenaPlayer opponent, int runCount, long now) => Reply(now, new()
     {
-        ["gameKey"] = gameKey, ["opponentData"] = Roster(peer, opponent), ["autoRunCount"] = 0,
+        ["gameKey"] = gameKey, ["opponentData"] = Roster(peer, opponent), ["autoRunCount"] = runCount,
     });
 
     private JsonObject Roster(TeamBattleArenaPeer peer, TeamBattleArenaPlayer player) =>
@@ -112,7 +115,7 @@ internal sealed class TeamBattleArenaRequests(TeamBattleArenaLineups lineups, Te
         WriteProgress(info, player);
         var itemIds = settlement.ItemSerials.ToHashSet();
         var items = account.Items.Where(item => itemIds.Contains(item.InstanceId)).Select(item => (JsonNode)InventoryChanges.ProjectItem(item)).ToArray();
-        return Reply(now, new()
+        var desc = new JsonObject
         {
             ["gameResult"] = settlement.Won ? 1 : 2, ["userScoreChange"] = settlement.ScoreChange,
             ["playScore"] = settlement.ScoreChange, ["score"] = player.Score, ["teamBattleArenaInfo"] = info,
@@ -120,7 +123,9 @@ internal sealed class TeamBattleArenaRequests(TeamBattleArenaLineups lineups, Te
             ["attachedItemList"] = settlement.RewardQuantity > 0 ? RewardRows([new WarReward(100, content.TokenItem, settlement.RewardQuantity)]) : new JsonArray(),
             ["updateItemList"] = new JsonArray(items),
             ["historyNew"] = true,
-        });
+        };
+        if (settlement.Automated) desc["clearTicketsLeft"] = TeamBattleArenaBattles.ClearTicketsLeft(account);
+        return Reply(now, desc);
     }
 
     private static JsonObject Rankings(TeamBattleArenaRank[] rankings, int league, int page, long now)

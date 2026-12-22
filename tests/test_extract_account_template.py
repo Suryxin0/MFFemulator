@@ -75,8 +75,12 @@ class AccountTemplateExtractionTests(unittest.TestCase):
             login = sample["operations"]["Login"]["response"]["desc"]
             login2 = sample["operations"]["Login2"]["response"]["desc"]
             login.update(eqInfo=epic, eqcrList=[], growthMissionInfo={"popUpCount": 1})
+            academy = {"gaList": [], "accScore": 9, "nextRewardMissioID": 202, "extension": None}
+            next_day = {"missionIDInfo": [], "resetTime": 1797354141, "extension": [7]}
+            login["sagInfo"] = academy
             login2.update(eqInfo={"eqList": []}, guideTipPopUpList=[602], guideTipRewardList=[],
-                          lobbyThemeIDList=[18001, 18005], currentLobbyThemeID=18005)
+                          lobbyThemeIDList=[18001, 18005], currentLobbyThemeID=18005,
+                          userNextDayMissionInfo=next_day)
             source = root / "source.json"
             source.write_text(json.dumps(sample), encoding="utf-8")
             for progressed in (True, False):
@@ -90,8 +94,11 @@ class AccountTemplateExtractionTests(unittest.TestCase):
                     self.assertEqual({"popUpCount": 1}, fields["growthMissionInfo"])
                     self.assertEqual([602], fields["guideTipPopUpList"])
                     self.assertEqual([], fields["guideTipRewardList"])
+                    self.assertEqual(academy, fields["sagInfo"])
+                    self.assertEqual(next_day, fields["userNextDayMissionInfo"])
                     self.assertEqual([18001, 18005], fields["lobbyThemeIDList"])
                     self.assertEqual(18005, fields["currentLobbyThemeID"])
                 else:
-                    self.assertFalse(fields.keys() & {"eqInfo", "growthMissionInfo", "guideTipPopUpList"})
+                    self.assertFalse(fields.keys() & {"eqInfo", "growthMissionInfo", "guideTipPopUpList", "sagInfo",
+                                                      "userNextDayMissionInfo"})
                 self.assertNotIn("eqcpList", fields)

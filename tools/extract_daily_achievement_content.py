@@ -25,6 +25,7 @@ def extract(bundle, output, client):
             continue
         rows.append({"id": row["id"], "group": row["groupId"], "activity": row["acheieveType"],
                      "goal": row["complete"], "value1": row["value1"], "value2": row["value2"],
+                     "passPoints": row["passPoint"],
                      "rewards": [{"type": reward["Type"], "value": reward["value"], "quantity": reward["qty"]}
                                  for reward in rewards]})
     if not set(STARTER_TASKS) <= {row["id"] for row in rows if row["group"] == 1001}:

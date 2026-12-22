@@ -37,6 +37,15 @@ public sealed class StageCollectionService(IGameAccountStore accounts, IAccountR
             WeightedRewardChoice.Pick(candidates, piece => piece.Weight, draw), 1);
     }
 
+    // An independently approved draw must not mix in unrelated stage-specific candidates.
+    internal StageCollectionDrop? RollSinglePiece(Account account, int pieceId)
+    {
+        var state = Read(account);
+        var piece = content.Pieces[pieceId];
+        return Quantity(state, pieceId) < piece.CollectionQty && draw(100) < content.DropPercent
+            ? Add(account, state, piece, 1) : null;
+    }
+
     internal StageCollectionDrop? RollWarClear(Account account, int stageId, int stageType, long now) =>
         content.WarDropStages?.Contains(stageId) == true ? RollClear(account, stageId, stageType, now) : null;
 

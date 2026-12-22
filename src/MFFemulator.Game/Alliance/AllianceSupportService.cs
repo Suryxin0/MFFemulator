@@ -127,6 +127,7 @@ public sealed class AllianceSupportService(IAllianceAccountStore accounts, Allia
             Active = request with { Quantity = checked(request.Quantity + quantity), Contributions = [.. request.Contributions, contributor] },
         });
         state.Save(state.Account.Id, state.Mine with { Supported = checked(state.Mine.Supported + action.Units) });
+        AchievementEvent.Record(state.Account, AchievementActivity.AllianceMemberSupported, amount: action.Units);
         return new(state.View(), null, changes, [officialReward], []);
     }
 

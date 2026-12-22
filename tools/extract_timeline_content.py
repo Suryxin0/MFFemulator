@@ -39,6 +39,7 @@ def export(bundle: Path, output: Path, version: str) -> None:
         "bundleSha256": hashlib.sha256(bundle.read_bytes()).hexdigest(),
         "startingKeys": tables["GAME_CONFIG"]["DEFAULT_ARENA_KEY"],
         "cardGroup": card_group,
+        "buffPointItem": tables["GAME_CONFIG"]["ARENA_BUFF_POINT_ID"],
         "challengerPreviewSize": tables["GAME_CONFIG"]["ARENA_CHALLENGER_ADVERTISE_MAX"],
         "leagues": leagues,
         "rankRewards": rank_rewards,

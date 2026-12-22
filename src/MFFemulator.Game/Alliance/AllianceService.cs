@@ -201,6 +201,9 @@ public sealed class AllianceService(IAllianceAccountStore accounts, AllianceCont
                 stack.ItemType != request.ItemType || stack.Quantity < request.Quantity) return null;
             used = InventoryChanges.Consume(account, stack, request.Quantity);
         }
+        AchievementEvent.Record(account,
+            gold ? AchievementActivity.AllianceGoldDonated : AchievementActivity.AllianceMaterialsDonated,
+            amount: gold ? request.Gold : request.Quantity);
         var points = checked(rules.Points * count);
         var experience = checked(rules.Experience * count);
         member.Contribution = checked(member.Contribution + points);

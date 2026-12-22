@@ -9,16 +9,22 @@ namespace MFFemulator.Game.Characters;
 
 public sealed record HeroTypeContent(string SourceVersion, string BundleSha256,
     IReadOnlyDictionary<string, int> UnlockConditions, IReadOnlyDictionary<long, int> Heroes,
-    IReadOnlyDictionary<string, HeroTypeRule> Rules, IReadOnlyDictionary<int, int> Tickets)
+    IReadOnlyDictionary<string, HeroTypeRule> Rules, IReadOnlyDictionary<int, int> Tickets,
+    int MaterialRecipeRevision, IReadOnlyList<HeroTypeMaterialRecipe> MaterialRecipes)
 {
-    public static HeroTypeContent Load(string path) => JsonSerializer.Deserialize<HeroTypeContent>(
-        File.ReadAllText(path), JsonSerializerOptions.Web) ?? throw new InvalidDataException("Hero type content is empty.");
+    public static HeroTypeContent Load(string path)
+    {
+        var content = JsonSerializer.Deserialize<HeroTypeContent>(File.ReadAllText(path), JsonSerializerOptions.Web);
+        if (content?.MaterialRecipeRevision != 1 || content.MaterialRecipes is not { Count: > 0 })
+            throw new InvalidDataException("Hero type material recipes are missing or use an unsupported revision.");
+        return content;
+    }
 }
 public sealed record HeroTypeRule(long Coin, int Probability, int MaterialId, int MaterialType, long Quantity);
 public sealed record HeroTypeResult(string Operation, long Now, int Group, int Level,
     bool Success, InventoryAmount Item, JsonObject Ugi, JsonObject Aro);
 
-public sealed class HeroTypeService(IHeroGrowthAccountStore accounts, HeroTypeContent content,
+public sealed partial class HeroTypeService(IHeroGrowthAccountStore accounts, HeroTypeContent content,
     Func<int, int, int>? random = null, ItemIndexContent? itemIndex = null, HigherGrowthContent? higher = null)
 {
     private readonly Func<int, int, int> draw = random ?? RandomNumberGenerator.GetInt32;

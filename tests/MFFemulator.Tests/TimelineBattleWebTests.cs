@@ -96,6 +96,13 @@ public sealed partial class WarWebTests
             var late = await FriendSend(resumed, session, won);
             Assert.Equal(1010, (int)late["currentArenaPoint"]!);
             Assert.Equal(370L, (long)Assert.Single(late["updateItemList"]!.AsArray())!["qty"]!);
+            var achievements = (await FriendSend(resumed, session, "GetAchievementList?"))["achievement"]!.AsArray();
+            var oneWin = Assert.Single(achievements, row => (int?)row?["achID"] == 30470)!;
+            var streak = Assert.Single(achievements, row => (int?)row?["achID"] == 33320)!;
+            Assert.Equal(1, (int)oneWin["state"]!);
+            Assert.Equal(1, (int)streak["acc"]!);
+            var achievementReward = await FriendSend(resumed, session, "GetAchievementReward?achievementID=30470&cKey=first-arena-win");
+            Assert.Equal(30470, (int)achievementReward["completeAchievementID"]!);
             var ranked = await FriendSend(resumed, session, "GetArenaRankList?leagueID=1&page=1&prevWeek=0");
             Assert.Equal(new[] { viewer.Binding.AccountId }, FriendIds(ranked, "ranklist"));
             Assert.Equal(2, (await FriendSend(resumed, session, "GetArenaHistory?"))["normalHistory"]!.AsArray().Count);

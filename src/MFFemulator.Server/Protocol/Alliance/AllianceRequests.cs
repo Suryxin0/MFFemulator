@@ -21,6 +21,7 @@ internal sealed class AllianceRequests(AllianceService alliances, AllianceBattle
         "ChangeAllianceDominationTimeGroup" or "CancelMatchAllianceDomination" or
         "GetAllianceDominationDefenseList" or "ChangeAllianceDominationDefense" or "StartAllianceDomination" or
         "FinishAllianceDomination" or "GetAllianceDominationPhaseReward" or "GetAllianceDominationFinishReward" or
+        "GetAllianceDominationRewardCheck" or "UpdateDeckAllianceDomination" or
         "GetMyAllianceRequestSupportInfo" or "SetAllianceRequestSupport" or "GiveAllianceRequestSupport" or
         "CancelAllianceRequestSupport" or "GetAllianceRequestSupport";
 
@@ -57,6 +58,10 @@ internal sealed class AllianceRequests(AllianceService alliances, AllianceBattle
             "FinishAlliancePve" when ParseFinish(fields) is { } request =>
                 battles.FinishAsync(session, request, Finished, token),
             "GetAllianceDominationInfo" => domination.ReadAsync(session, DominationLobby, token),
+            "GetAllianceDominationRewardCheck" => domination.ReadAsync(session, DominationRewardCheck, token),
+            "UpdateDeckAllianceDomination" when ParseDominationPresets(fields) is { } decks =>
+                domination.SaveDecksAsync(session, decks, fingerprint, (rows, now) =>
+                    Reply(now, new() { ["deckList"] = rows }), token),
             "GetAllianceDominationTopRankPerPage" when Number(fields, "page", out var page) =>
                 domination.RanksAsync(session, (rows, now) => DominationRankPage(rows, page, now), token),
             "GetAllianceDominationDefenseList" when Number(fields, "area", out var requestedArea) =>
@@ -69,7 +74,7 @@ internal sealed class AllianceRequests(AllianceService alliances, AllianceBattle
             "StartAllianceDomination" when ParseDominationAttack(fields) is { } attack =>
                 domination.StartAttackAsync(session, attack, fingerprint, DominationStarted, token),
             "FinishAllianceDomination" when fields.GetValueOrDefault("gameKey") is { } gameKey && Number(fields, "finish", out var outcome) =>
-                domination.FinishAttackAsync(session, gameKey, outcome, DecodedText(fields, "hp"), DominationLobby, token),
+                domination.FinishAttackAsync(session, gameKey, outcome, DecodedText(fields, "hp"), DominationFinished, token),
             "GetAllianceDominationPhaseReward" or "GetAllianceDominationFinishReward" =>
                 domination.ClaimAsync(session, operation == "GetAllianceDominationFinishReward", fingerprint, DominationReward, token),
             "MatchAllianceDomination" when id is long group && Number(fields, "tg", out var time) =>
@@ -216,6 +221,27 @@ internal sealed class AllianceRequests(AllianceService alliances, AllianceBattle
         Long(fields, "targetGUID") is long guild && Long(fields, "targetUID") is long uid &&
         DominationDeck(fields, "heroListFirst") is { } first && DominationDeck(fields, "heroListSecond") is { } second
             ? new(area, order, guild, uid, first, second) : null;
+
+    private static DominationDeckUpdate[]? ParseDominationPresets(IReadOnlyDictionary<string, string> fields)
+    {
+        const int sideSize = 3;
+        if (DecodedText(fields, "updateDeck") is not { } text) return null;
+        var entries = text.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        var decks = new DominationDeckUpdate[entries.Length];
+        for (var i = 0; i < entries.Length; i++)
+        {
+            var entry = entries[i].Split(':', 2);
+            if (entry.Length != 2 || !int.TryParse(entry[0], NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+                return null;
+            var slots = entry[1].Split('-');
+            var groups = new int[sideSize * 2];
+            if (slots.Length != groups.Length) return null;
+            for (var j = 0; j < slots.Length; j++)
+                if (!int.TryParse(slots[j], NumberStyles.None, CultureInfo.InvariantCulture, out groups[j])) return null;
+            decks[i] = new(number, groups[..sideSize], groups[sideSize..]);
+        }
+        return decks;
+    }
 
     private static JsonObject Changed(Account account, AllianceChange change, long now)
     {
@@ -394,6 +420,7 @@ internal sealed class AllianceRequests(AllianceService alliances, AllianceBattle
         desc["rewardList"] = RewardRows(result.Rewards);
         desc["updateItemList"] = Items(result.Items);
         desc["unreadMailCount"] = MailboxService.Count(account, now);
+        if (result.FuturePassPoints > 0) desc["addFuturePassPoint"] = result.FuturePassPoints;
         return Reply(now, desc);
     }
 
@@ -468,7 +495,9 @@ internal sealed class AllianceRequests(AllianceService alliances, AllianceBattle
             },
             ["adGameInfo"] = new JsonObject { ["phase"] = 0, ["groupNo"] = 0, ["areaList"] = new JsonArray(),
                 ["allianceList"] = new JsonArray(), ["skillCoolTime"] = new JsonArray(), ["finalResult"] = new JsonArray() },
-            ["adGameResult"] = new JsonArray(), ["adHistory"] = new JsonArray(), ["deckList"] = new JsonArray(),
+            ["adGameResult"] = new JsonArray(), ["adHistory"] = new JsonArray(),
+            ["deckList"] = lobby.Decks ?? new JsonArray(),
+            ["adConquredArea"] = 0, ["adWinCount"] = 0, ["adCurTotalPlayCount"] = 0,
         };
         if (lobby.Game is { } game)
             WriteDominationGame(desc, game, lobby, now);
@@ -531,11 +560,14 @@ internal sealed class AllianceRequests(AllianceService alliances, AllianceBattle
         {
             ["total"] = game.Sides.Length, ["rankSeasonID"] = game.Match.Season, ["rank"] = side.Rank, ["rankPoint"] = side.Points,
         };
-        desc["adCurTotalPlayCount"] = played.Length;
+        var rewards = game.RewardProgress(view.Membership!, now);
+        desc["adCurTotalPlayCount"] = rewards.Attempts;
+        desc["adConquredArea"] = rewards.Areas;
+        desc["adWinCount"] = rewards.Wins;
         desc["adMyRecord"] = new JsonObject
         {
             ["dominationPlayCount"] = played.Length, ["lrph"] = lobby.LastPhaseReward, ["rrfl"] = lobby.FinalRewardClaimed ? 1 : 0,
-            ["rwfl"] = 0, ["defHeroList"] = new JsonArray(game.State.Guards.Where(row =>
+            ["rwfl"] = lobby.ContributionRewardClaimed ? 1 : 0, ["defHeroList"] = new JsonArray(game.State.Guards.Where(row =>
                 row.AccountId == view.Membership!.AccountId && row.Generation == view.Membership.Generation)
                 .Select(guard => (JsonNode)new JsonObject
                 {
@@ -546,6 +578,25 @@ internal sealed class AllianceRequests(AllianceService alliances, AllianceBattle
             ["dieHeroList"] = new JsonArray(),
             ["waitHeroList"] = new JsonArray(), ["dispatchHero"] = new JsonArray(),
         };
+    }
+
+    private static JsonObject DominationRewardCheck(AllianceDominationLobby lobby, long now)
+    {
+        var progress = lobby.Game is { } game && lobby.Alliance.Membership is { } member
+            ? game.RewardProgress(member, now) : new DominationRewardProgress(0, 0, 0);
+        return Reply(now, new()
+        {
+            ["adConquredArea"] = progress.Areas,
+            ["adWinCount"] = progress.Wins,
+            ["adCurTotalPlayCount"] = progress.Attempts,
+        });
+    }
+
+    private static JsonObject DominationFinished(Account account, AllianceDominationLobby lobby, long now)
+    {
+        var result = DominationLobby(lobby, now);
+        result["desc"]!["unreadMailCount"] = MailboxService.Count(account, now);
+        return result;
     }
 
     private static JsonObject DominationDefense(AllianceDominationLobby lobby, int area, long now)
@@ -602,10 +653,12 @@ internal sealed class AllianceRequests(AllianceService alliances, AllianceBattle
         var rows = award.Reward is { } reward ? RewardRows([reward]) : new JsonArray();
         if (award.Final)
         {
+            var contribution = award.Contribution ?? [];
             desc["isGetRankReward"] = award.Granted;
-            desc["isGetAttackReward"] = false;
+            desc["isGetAttackReward"] = contribution.Length > 0;
             if (rows.Count != 0) desc["rankReward"] = rows[0]!.DeepClone();
-            desc["attackReward"] = new JsonArray();
+            desc["attackReward"] = RewardRows(contribution);
+            desc["unreadMailCount"] = MailboxService.Count(account, now);
         }
         else
         {

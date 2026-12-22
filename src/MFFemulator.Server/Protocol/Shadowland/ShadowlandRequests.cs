@@ -119,6 +119,7 @@ internal sealed class ShadowlandRequests(ShadowlandService gameplay)
         desc["slcf"] = result.View.LastFloor;
         desc["suhl"] = Numbers(result.View.UsedHeroes);
         StageCollectionRequests.WriteDrop(desc, result.Collection);
+        if (result.FuturePassPoints > 0) desc["addFuturePassPoint"] = result.FuturePassPoints;
         if (result.QuestReward is { } quest) desc["qr"] = RewardRows([quest])[0]!.DeepClone();
         if (result.Ticket is { } ticket) desc["clearTicket"] = new JsonObject
         { ["isn"] = ticket.InstanceId, ["qty"] = ticket.Quantity };

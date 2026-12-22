@@ -25,8 +25,20 @@ internal static class ItemPackageResponses
                 }).ToArray()),
             },
         };
-        if (result.Consumed.ItemType is 350 or 351)
-            reply["desc"]!["chargeQty"] = result.Rewards.Single().Quantity;
+        var desc = reply["desc"]!.AsObject();
+        if (result.Consumed.ItemType is 350 or 351) desc["chargeQty"] = result.Rewards.Single().Quantity;
+        if (result.Heroes is { } heroes)
+        {
+            desc["newHeroList"] = heroes.DeepClone();
+            desc["hero"] = heroes.Last()?.DeepClone();
+        }
+        if (result.Agent is { } agent) desc["aro"] = agent.DeepClone();
+        if (result.Representative is { } represent) desc["repHeroId"] = represent;
+        if (result.SquadProgress is { } squads) desc["updateSquadList"] = squads.DeepClone();
+        if (result.Costumes is { Count: > 0 } costumes) desc["newCostume"] = costumes.DeepClone();
+        if (result.Emblems is { } emblems) desc["attachEmblemList"] = WarResponses.EmblemAttachments(emblems);
+        if (result.Jarvis is { } jarvis) MailboxResponses.AddJarvis(desc, jarvis);
+        if (result.PendingMailCount is { } pending) desc["unreadMailCount"] = pending;
         return reply;
     }
 }

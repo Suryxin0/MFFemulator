@@ -26,10 +26,12 @@ public sealed class ItemAudit
         var definitions = index.Items.ToDictionary(i => i.ItemId);
         var delivery = Get<GameMasterDelivery>();
         var rewards = Get<RewardInventory>();
+        var opening = Get<ItemPackageService>();
         var packages = Get<ItemPackageContent>();
         var war = Get<WarContent>();
         var mailbox = Get<MailboxContent>();
         var emblems = Get<EmblemContent>();
+        var jarvis = Get<JarvisContent>();
         var sources = new Dictionary<int, SortedSet<string>>();
         var uses = new Dictionary<int, SortedSet<string>>();
         var issues = new SortedSet<string>(StringComparer.Ordinal);
@@ -60,7 +62,7 @@ public sealed class ItemAudit
                 Source(value, path);
                 if (war.SpecialIcons.Contains(value) && path == "主题奖励") { Use(value, "账号图标权益"); return; }
                 if (definitions.TryGetValue(value, out var d) && !rewards.CanAdd(value) &&
-                    !emblems.Emblems.ContainsKey(value) && d.ItemType != 600)
+                    !emblems.Emblems.ContainsKey(value) && !jarvis.Chips.ContainsKey(value) && d.ItemType != 600)
                     issues.Add($"{path} · 核对专域发放 {value} (type {d.ItemType})");
             }
             if (type is not (300 or 307)) return;
@@ -158,15 +160,39 @@ public sealed class ItemAudit
                 Use(offer.Reward.Value, "英雄商店直招包装");
                 Reward(recruitment.DuplicateReward.Type, recruitment.DuplicateReward.Value, "英雄商店重复招募");
             }
+            else if (offer.Package is { } package)
+            {
+                Source(offer.Reward.Value, "商城组合包发货");
+                foreach (var attachment in package)
+                    Reward(attachment.Type, attachment.Value, "商城 → 商品邮件");
+            }
             else if (offer.Candidates is { } candidates)
             {
                 foreach (var candidate in candidates) Reward(candidate.Type, candidate.Value, $"商城候选 {offer.Reward.Value}");
             }
+            else if (offer.Reward.Type == 100 && definitions.TryGetValue(offer.Reward.Value, out var container) &&
+                ItemPackageContent.IsContainer(container.ItemType) &&
+                packages.Packages.GetValueOrDefault(container.UseValue) is { Length: > 0 } contents)
+            {
+                // The shop grants the usable container. Its attachments are awarded when opened.
+                Source(container.ItemId, "商城道具包");
+                Use(container.ItemId, "背包打开组合包");
+                foreach (var attachment in contents)
+                    Reward(attachment.Type, attachment.Value, "商城道具包 → 背包打开");
+            }
             else Reward(offer.Reward.Type, offer.Reward.Value, "商城");
         }
         foreach (var offer in Get<ShopRedemptionContent>().Offers.Values)
+        {
             foreach (var r in offer.Rewards.Concat(offer.Bonuses.Select(x => x.Reward)))
                 Reward(r.Type, r.Value, offer.Offer.Reward.Type == 103 ? "积分商城 → 商品邮件" : "积分商城");
+            if (offer.Subscription is { } term)
+            {
+                foreach (var reward in term.Choices)
+                    Reward(reward.Type, reward.Value, "期限权益 → 每日自选");
+                Reward(term.RenewalReward.Type, term.RenewalReward.Value, "期限权益续订奖励");
+            }
+        }
         var growth = Get<HeroGrowthContent>();
         Material(growth.Summons.Values.Select(r => r.MaterialId), "英雄招募");
         Material(growth.Ranks.Values.Select(r => r.MapId), "英雄升星");
@@ -202,6 +228,12 @@ public sealed class ItemAudit
         Material(emblems.Emblems.Keys, "徽章");
         var agent = Get<AgentContent>().EnchantMaterials.Select(x => (x.ItemType, x.ItemGrade)).ToHashSet();
         Material(Get<HeroTypeContent>().Rules.Values.Select(x => x.MaterialId), "类型强化");
+        foreach (var recipe in Get<HeroTypeContent>().MaterialRecipes)
+        {
+            var label = recipe.Mode == 1 ? "类型强化材料转换" : "类型强化材料分解";
+            Use(recipe.MaterialId, label);
+            Source(recipe.ResultId, label);
+        }
         Material(war.HiddenStory.OpeningPrices.Values.Where(x => x.Type == 100).Select(x => x.Value), "次元裂缝开房");
         var rankMaterials = Get<RiftStoneContent>();
         foreach (var rule in rankMaterials.Recipes.Values)
@@ -213,6 +245,7 @@ public sealed class ItemAudit
             Source(rule.DisassemblyItem, label + "分解");
         }
         Material(emblems.Emblems.Values.Select(x => x.MapId), "徽章升级");
+        Material(emblems.Emblems.Values.Select(x => x.MapId), "碎片制作徽章");
         Use(9821, "徽章升级");
         Use(Get<AgentContent>().TokenItemId, "特工强化");
         Use(Get<ArtifactContent>().DustItemId, "神器强化");
@@ -230,7 +263,6 @@ public sealed class ItemAudit
             Use(group.Value.Token, $"协作收藏 {group.Key} 属性提升");
             Source(group.Value.Token, $"协作收藏 {group.Key} 成就与属性成长");
         }
-        var jarvis = Get<JarvisContent>();
         Material(jarvis.Chips.Keys, "J.A.R.V.I.S. 芯片装配");
         Material(jarvis.Upgrades.Values.SelectMany(x => x).SelectMany(x => x.MaterialIds), "J.A.R.V.I.S. 升级");
         Material(jarvis.Reroll.Values.SelectMany(x => x.MaterialIds), "J.A.R.V.I.S. 词条");
@@ -266,8 +298,8 @@ public sealed class ItemAudit
             if (route == GrantRoute.Supply) Use(id, "邮箱补给");
             if (route == GrantRoute.Selector) Use(id, "邮箱自选");
             if (route == GrantRoute.Package) Use(id, "邮箱商品组合包");
-            if (type == 300 && rewards.CanAdd(id)) Use(id, "背包随机补给");
-            if (type is >= 400 and <= 403 && route == GrantRoute.Instance) Use(id, "背包开包");
+            if ((type == 307 || ItemPackageContent.IsContainer(type)) && opening.CanOpen(id))
+                Use(id, type switch { 300 => "背包随机补给", 307 => "背包自选", _ => "背包开包" });
             if (type is >= 400 and <= 403 && packages.Packages.TryGetValue(item.UseValue, out var contents))
             {
                 foreach (var part in contents)
@@ -303,6 +335,9 @@ public sealed class ItemAudit
                 14009 => "FairyQueenDeluxeThemeCanBeClaimedActivatedAndSelectedAcrossRestart",
                 4010001 or 4020001 => "BothStoryBoxesUsePublishedPoolsAndReplayTheOriginalDraw",
                 2248 => "ConverterHeroSelectorGrantsUpgradesAndConvertsDuplicates",
+                2418 or 2423 => "SwordSelectorCreatesARealSwordAndKeepsItsReceiptAcrossRestart",
+                5002 => "UniformPackageKeepsItsRewardMailsOnFailedBatchAndAltersOwnershipOnce",
+                1015 => "HeroSupplyInInventoryRollsAndConsumesWithoutChangingItsSavedReceipt",
                 8101 => "AdditionalTargetVersionIconCanBeGrantedConsumedSelectedAndReloaded",
                 8001 or 8002 => "LocalNicknameUsesStarterAndPurchasedTicketsAcrossRestart",
                 7001 => "IndividualIso8EnhancementMaterialsAreGrantedAndConsumedAsSeparateInstances",

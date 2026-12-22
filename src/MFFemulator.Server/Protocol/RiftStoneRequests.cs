@@ -31,7 +31,7 @@ internal sealed class RiftStoneRequests(RiftStoneService stones)
         return stones.ChangeAsync(session, item, serial, quantity, disassemble, fingerprint, DirectResponse, token);
     }
 
-    private static Dictionary<long, long>? ParseMaterials(string? encoded)
+    internal static Dictionary<long, long>? ParseMaterials(string? encoded)
     {
         if (string.IsNullOrEmpty(encoded)) return null;
         string text;

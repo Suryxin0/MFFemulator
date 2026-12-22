@@ -9,6 +9,7 @@ public sealed record SwordOption(int Id, int Type, int Min, int Max, int SkillId
 public sealed record SwordBreak(int Level, int RewardId, int RewardQty, int BreakCost);
 public sealed record SwordConversion(int ConvertItemGrade, int ConvertCost, int ResultItemId, int ResultItemQty);
 public sealed record SwordUsage(int StageType, int StageGroupId, int Sort);
+public sealed record SwordPick(int Level, int Element);
 
 public sealed record SwordContent(int SchemaVersion, string SourceVersion, string BundleSha256, string ProbabilityRevision,
     int BlankId, int SwordId, int MaxLevel, Dictionary<int, int> SellPrices, Dictionary<int, int> Forms,
@@ -18,6 +19,8 @@ public sealed record SwordContent(int SchemaVersion, string SourceVersion, strin
     int UndoItemId, int UndoLimit, Dictionary<int, int> UndoCosts, int BatchLimit, int BreakLimit, int RerollGold,
     Dictionary<int, int> FixPrices, Dictionary<int, SwordUsage[]> Contents)
 {
+    public IReadOnlyDictionary<int, SwordPick> Picks { get; init; } = new Dictionary<int, SwordPick>();
+
     public static SwordContent Load(string path, ItemIndexContent inventory)
     {
         var rules = JsonSerializer.Deserialize<SwordContent>(File.ReadAllText(path), JsonSerializerOptions.Web)
@@ -25,7 +28,7 @@ public sealed record SwordContent(int SchemaVersion, string SourceVersion, strin
         var items = inventory.Items.ToDictionary(x => x.ItemId);
         var levels = Enumerable.Range(1, rules.MaxLevel).ToHashSet();
         var elements = rules.OptionGroups.Keys.ToHashSet();
-        if (rules.SchemaVersion != 2 || rules.SourceVersion != inventory.ClientVersion ||
+        if (rules.SchemaVersion is not (2 or 3) || rules.SourceVersion != inventory.ClientVersion ||
             !string.Equals(rules.BundleSha256, inventory.Source.BundleSha256, StringComparison.OrdinalIgnoreCase) ||
             rules.MaxLevel < 1 || items.GetValueOrDefault(rules.BlankId)?.ItemType != SwordService.BlankType ||
             rules.Forms.GetValueOrDefault(0) != rules.SwordId ||
@@ -39,6 +42,9 @@ public sealed record SwordContent(int SchemaVersion, string SourceVersion, strin
             !rules.Breaks.Keys.ToHashSet().SetEquals(levels) || rules.Breaks.Any(x =>
                 x.Key != x.Value.Level || x.Value.BreakCost < 0 || x.Value.RewardQty < 1 || !rules.RuneWeights.ContainsKey(x.Value.RewardId)) ||
             !rules.RuneWeights.Keys.ToHashSet().SetEquals(items.Values.Where(x => x.ItemType == SwordService.RuneType).Select(x => x.ItemId)) ||
+            rules.SchemaVersion == 3 && (rules.Picks.Count != elements.Count * levels.Count ||
+                !rules.Picks.Values.Select(pick => (pick.Element, pick.Level)).ToHashSet()
+                    .SetEquals(elements.SelectMany(element => levels.Select(level => (element, level))))) ||
             rules.RuneWeights.Values.Any(x => !x.Keys.ToHashSet().SetEquals(levels) ||
                 x.Values.Any(w => w.Length != elements.Count || w.Any(n => n < 0) || w.Sum() != 1_000_000)) ||
             rules.OptionGroups.Values.Any(x => !x.Keys.ToHashSet().SetEquals(levels)) ||

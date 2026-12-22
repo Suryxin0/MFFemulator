@@ -120,11 +120,5 @@ public sealed class TimelineState(TimelineContent content)
         return entries.OrderBy(row => row.Place).ThenBy(row => row.Player.Account.Id).ToArray();
     }
 
-    internal static long NextObservedWeeklyReset(long now)
-    {
-        var time = DateTimeOffset.FromUnixTimeSeconds(now);
-        var days = ((int)DayOfWeek.Friday - (int)time.DayOfWeek + 7) % 7;
-        var reset = new DateTimeOffset(time.Date.AddDays(days).AddHours(1), TimeSpan.Zero);
-        return (reset > time ? reset : reset.AddDays(7)).ToUnixTimeSeconds();
-    }
+    internal static long NextObservedWeeklyReset(long now) => GameCalendar.NextWeeklyReset(now);
 }

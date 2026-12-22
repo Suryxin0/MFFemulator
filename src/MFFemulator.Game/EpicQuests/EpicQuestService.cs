@@ -77,6 +77,31 @@ public sealed class EpicQuestService(IHeroGrowthAccountStore accounts, WarConten
     private static JsonArray ReadList(Account account, string name) =>
         AccountProgressFragments.Read(account, name)?.AsArray() ?? new JsonArray();
 
+    public Task<JsonObject?> ClaimAdditionalHeroAsync(AccountSession session, int group,
+        Func<JsonObject, long, JsonObject> respond, CancellationToken cancellationToken) =>
+        ExecuteAsync(session, "additional-hero", fingerprint: null, (account, now) =>
+        {
+            var conditions = content.EpicConditionalHeroes[group];
+            if (conditions.FirstOrDefault() is not { } rule ||
+                !higher.Heroes.TryGetValue(rule.Reward, out var target)) return null;
+            // Ownership is the original client's claim marker. Return the current
+            // hero on a retry so the callback never reapplies its older rank.
+            if (FindHero(account, target.Group) is { } owned)
+                return respond(HeroGrowthService.Snapshot(owned), now);
+
+            foreach (var condition in conditions)
+            {
+                var hero = FindHero(account, condition.HeroGroup);
+                if (hero is null || !higher.Heroes.TryGetValue(hero.CharacterId, out var form) ||
+                    form.Grade < condition.Grade || form.Tier < condition.Tier || hero.Level < condition.Level ||
+                    ((int?)JsonNode.Parse(hero.DetailsJson)?["aLv"] ?? 0) < condition.Mastery)
+                    return null;
+            }
+
+            return heroRewards.Recruit(account, rule.Reward, now)?.Hero is { } recruited
+                ? respond(recruited, now) : null;
+        }, cancellationToken);
+
     public Task<JsonObject?> ClaimDeluxeAsync(AccountSession session, int group, int? questId, string? fingerprint,
         Func<Account, WarMissionRewards, long, JsonObject> respond, CancellationToken cancellationToken) =>
         ExecuteAsync(session, questId is null ? "deluxe-all" : "deluxe", fingerprint, (account, now) =>
